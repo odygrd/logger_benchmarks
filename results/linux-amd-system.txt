@@ -1,0 +1,47 @@
+== os
+PRETTY_NAME="AlmaLinux 10.3 (Mauve Lion)"
+6.12.0-264.16.1.el10_3.x86_64
+== cpu
+CPU(s):                                  32
+On-line CPU(s) list:                     0-15
+Off-line CPU(s) list:                    16-31
+Model name:                              AMD Ryzen 9 9950X 16-Core Processor
+BIOS Model name:                         AMD Ryzen 9 9950X 16-Core Processor             Unknown CPU @ 4.3GHz
+Thread(s) per core:                      1
+CPU(s) scaling MHz:                      57%
+CPU max MHz:                             5756.4521
+CPU min MHz:                             0.0000
+L1d cache:                               768 KiB (16 instances)
+L2 cache:                                16 MiB (16 instances)
+L3 cache:                                64 MiB (2 instances)
+boost: 1
+pstate: active  driver: amd-pstate-epp
+epp cpu1: performance
+max/min khz cpu1: 5756452 624194
+isolated: 1-7 nohz_full: 1-7 smt: off
+== mem
+               total        used        free      shared  buff/cache   available
+Mem:             186           2         184           0           0         183
+      4 	Configured Memory Speed: 3600 MT/s
+      4 	Size: 48 GiB
+      4 	Speed: 5600 MT/s
+      4 	Type: DDR5
+== board/bios
+H13SRD-F
+1.9
+== cmdline
+BOOT_IMAGE=(mduuid/81a688fce98e3e999fdb2306660fe8d0)/boot/vmlinuz-6.12.0-264.16.1.el10_3.x86_64 root=UUID=9df65bc8-856c-4edb-a01c-a5d5092d0714 ro rd.md.uuid=81a688fc:e98e3e99:9fdb2306:660fe8d0 nosmt isolcpus=domain,managed_irq,1-7 nohz_full=1-7 rcu_nocbs=1-7 rcu_nocb_poll irqaffinity=0 mitigations=off transparent_hugepage=never nosoftlockup skew_tick=1 audit=0 nmi_watchdog=0 nowatchdog
+== compiler
+g++ (GCC) 14.4.1 20260724 (Red Hat 14.4.1-5)
+== irqbalance: inactive
+== tuned: inactive 
+== load
+ 11:37:24 up 0 min,  1 user,  load average: 1.29, 0.42, 0.15
+PSR %CPU COMMAND
+  0 18.1 systemd
+ 11  1.6 systemd
+ 14  0.4 kworker/u130:13-flush-259:0
+ 12  0.3 kworker/12:1-mm_percpu_wq
+  0  0.3 md0_resync
+  8  0.3 kworker/8:1-events
+  0  0.2 kworker/0:3-cgroup_free
