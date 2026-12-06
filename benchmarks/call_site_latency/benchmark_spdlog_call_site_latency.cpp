@@ -11,6 +11,7 @@
 #include "spdlog/spdlog.h"
 
 #include <string>
+#include <string_view>
 #include <vector>
 
 /***/
@@ -54,6 +55,13 @@ void spdlog_benchmark(std::vector<int32_t> thread_count_array, size_t num_iterat
 #elif defined(BENCH_VECTOR_LARGESTR)
   auto log_func = [logger](uint64_t i, uint64_t j, std::vector<std::string> const& s)
   { SPDLOG_LOGGER_INFO(logger, "Logging int: {}, int: {}, vector: {}", i, j, s); };
+#elif defined(BENCH_MULTI_STR)
+  auto log_func = [logger](uint64_t i, uint64_t j, BenchMultiStr const& ev)
+  {
+    SPDLOG_LOGGER_INFO(logger, "req={} latency={:.3f}ms endpoint={} trace={} region={} status={}",
+                       ev.req_id + i + j, ev.latency_ms, ev.endpoint, ev.trace_id,
+                       std::string_view{ev.region_owner}, ev.status);
+  };
 #endif
 
   auto on_start = [logger]()

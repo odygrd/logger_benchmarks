@@ -10,6 +10,7 @@
 
 #include <optional>
 #include <string>
+#include <string_view>
 
 // The calling thread reads the CPU timestamp counter, as Quill and fmtlog do
 #define BENCH_XTR_LOG(LEVEL, SINK, ...) XTR_LOGL_TSC(LEVEL, SINK, __VA_ARGS__)
@@ -49,6 +50,13 @@ void xtr_benchmark(std::vector<int32_t> thread_count_array, size_t num_iteration
 #elif defined(BENCH_VECTOR_LARGESTR)
   auto log_func = [](uint64_t i, uint64_t j, std::vector<std::string> const& s)
   { BENCH_XTR_LOG(info, *tl_sink, "Logging int: {}, int: {}, vector: {}", i, j, s); };
+#elif defined(BENCH_MULTI_STR)
+  auto log_func = [](uint64_t i, uint64_t j, BenchMultiStr const& ev)
+  {
+    BENCH_XTR_LOG(info, *tl_sink, "req={} latency={:.3f}ms endpoint={} trace={} region={} status={}",
+                  ev.req_id + i + j, ev.latency_ms, ev.endpoint, ev.trace_id,
+                  std::string_view{ev.region_owner}, ev.status);
+  };
 #endif
 
   auto on_start = []()

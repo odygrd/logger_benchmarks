@@ -16,6 +16,7 @@
 #include <boost/shared_ptr.hpp>
 #include <fstream>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <vector>
 
@@ -125,9 +126,19 @@ void boost_log_benchmark(std::vector<int32_t> thread_count_array, size_t num_ite
       logger.push_record(std::move(record));
     }
   };
+#elif defined(BENCH_MULTI_STR)
+  char const* benchmark_type = "[benchmark_type: multi_str]";
+
+  auto log_func = [&logger](uint64_t i, uint64_t j, BenchMultiStr const& ev)
+  {
+    BOOST_LOG_SEV(logger, logging::trivial::info)
+      << "req=" << (ev.req_id + i + j) << " latency=" << ev.latency_ms << "ms endpoint=" << ev.endpoint
+      << " trace=" << ev.trace_id << " region=" << std::string_view{ev.region_owner} << " status=" << ev.status;
+  };
 #else
   static_assert(false,
-                "define BENCH_INT_INT_DOUBLE or BENCH_INT_INT_LARGESTR or BENCH_VECTOR_LARGESTR");
+                "define BENCH_INT_INT_DOUBLE, BENCH_INT_INT_LARGESTR, BENCH_VECTOR_LARGESTR, or "
+                "BENCH_MULTI_STR");
 #endif
 
   auto on_start = [&logger, &sink]()

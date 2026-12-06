@@ -104,8 +104,11 @@ The `--update` path does not reapply or refresh `vendor_patches`; it stages the 
 ### Call Site Latency
 
 `benchmarks/call_site_latency` times the log call on the calling thread. Every library is built once per payload
-(`int_int_double`, `int_int_largestr`, `vector_largestr`) and scenario, as
-`benchmark_<library>_call_site_latency_<payload>_<scenario>`:
+(`int_int_double`, `int_int_largestr`, `vector_largestr`, `multi_str`) and scenario, as
+`benchmark_<library>_call_site_latency_<payload>_<scenario>`. `multi_str` logs six arguments: a `uint64_t`, a
+`double`, two `std::string` too long for the short string optimization, a `std::string_view` and a `char const*`.
+Every library prints the `double` with three decimals. Libraries without `std::string_view` support log the string
+it views: PlatformLab NanoLog as a C string, Iyengar NanoLog and Reckless as a `std::string`.
 
 | Scenario | Threads | What a sample is |
 |----------|---------|------------------|

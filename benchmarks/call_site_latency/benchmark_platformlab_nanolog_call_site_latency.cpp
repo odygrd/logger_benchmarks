@@ -31,6 +31,13 @@ void platformlab_nanolog(std::vector<int32_t> thread_count_array, size_t num_ite
   auto log_func = [](uint64_t i, uint64_t j, std::string const& s) {
     NANO_LOG(NOTICE, "Logging int: %lu, int: %lu, string: %s", i, j, s.data());
   };
+#elif defined(BENCH_MULTI_STR)
+  // NanoLog takes C strings only: the std::string_view argument is the string it views
+  auto log_func = [](uint64_t i, uint64_t j, BenchMultiStr const& ev) {
+    NANO_LOG(NOTICE, "req=%lu latency=%.3fms endpoint=%s trace=%s region=%s status=%s",
+             ev.req_id + i + j, ev.latency_ms, ev.endpoint.c_str(), ev.trace_id.c_str(),
+             ev.region_owner.c_str(), ev.status);
+  };
 #endif
 
   auto on_start = []()

@@ -4,7 +4,7 @@
 # benchmarks benchmark_<library>_call_site_latency_disabled and
 # benchmark_<library>_call_site_latency_disabled_argument.
 
-set(BENCH_ALL_PAYLOADS int_int_double int_int_largestr vector_largestr)
+set(BENCH_ALL_PAYLOADS int_int_double int_int_largestr vector_largestr multi_str)
 set(BENCH_ALL_SCENARIOS burst single cold)
 
 # add_call_site_latency_benchmark(<library> SOURCE <file> LIBRARIES <libs...>
@@ -72,14 +72,14 @@ add_call_site_latency_benchmark(quill_bounded_huge_pages
 if (NOT WIN32)
   add_call_site_latency_benchmark(platformlab DISABLED
     SOURCE benchmark_platformlab_nanolog_call_site_latency.cpp
-    LIBRARIES platformlab_nanolog rt Threads::Threads PAYLOADS int_int_double int_int_largestr)
+    LIBRARIES platformlab_nanolog rt Threads::Threads PAYLOADS int_int_double int_int_largestr multi_str)
 endif ()
 
 # Iyengar NanoLog does not compile with MSVC and has no std::vector support
 if (NOT WIN32)
   add_call_site_latency_benchmark(iyengar_nanolog DISABLED
     SOURCE benchmark_iyengar_nanolog_call_site_latency.cpp
-    LIBRARIES IyengarNanoLog Threads::Threads PAYLOADS int_int_double int_int_largestr)
+    LIBRARIES IyengarNanoLog Threads::Threads PAYLOADS int_int_double int_int_largestr multi_str)
 endif ()
 
 # Reckless does not compile with MSVC and the current Windows SDK, has no std::vector support and
@@ -87,7 +87,7 @@ endif ()
 if (NOT WIN32)
   add_call_site_latency_benchmark(reckless
     SOURCE benchmark_reckless_call_site_latency.cpp
-    LIBRARIES reckless Threads::Threads PAYLOADS int_int_double int_int_largestr)
+    LIBRARIES reckless Threads::Threads PAYLOADS int_int_double int_int_largestr multi_str)
 endif ()
 
 add_call_site_latency_benchmark(spdlog DISABLED
@@ -96,7 +96,8 @@ add_call_site_latency_benchmark(spdlog DISABLED
 # g3log has no std::vector support, and filters levels at runtime only when built with
 # G3_DYNAMIC_LOGGING
 add_call_site_latency_benchmark(g3log
-  SOURCE benchmark_g3log_call_site_latency.cpp LIBRARIES g3log PAYLOADS int_int_double int_int_largestr)
+  SOURCE benchmark_g3log_call_site_latency.cpp LIBRARIES g3log
+  PAYLOADS int_int_double int_int_largestr multi_str)
 
 add_call_site_latency_benchmark(ms_binlog DISABLED
   SOURCE benchmark_ms_binlog_call_site_latency.cpp LIBRARIES binlog Threads::Threads)
@@ -113,7 +114,7 @@ endif ()
 # BqLog has no std::vector support
 add_call_site_latency_benchmark(bqlog DISABLED
   SOURCE benchmark_bqlog_call_site_latency.cpp LIBRARIES bqlog Threads::Threads
-  PAYLOADS int_int_double int_int_largestr)
+  PAYLOADS int_int_double int_int_largestr multi_str)
 
 add_call_site_latency_benchmark(boost_log DISABLED
   SOURCE benchmark_boost_log_call_site_latency.cpp LIBRARIES boost_log Threads::Threads)

@@ -195,6 +195,26 @@ LATENCY_SECTION_METADATA = {
             "Boost.Log",
         },
     },
+    "multi_str": {
+        "title": "Logging Mixed Arguments",
+        "loggers": {
+            "Timer only",
+            "Quill - Bounded",
+            "Quill - Unbounded",
+            QUILL_MACRO_FREE_MODE,
+            "fmtlog",
+            "PlatformLab NanoLog",
+            "Ms binLog",
+            "XTR",
+            "Reckless",
+            "Bqlog",
+            "bqlog",
+            "Iyengar NanoLog",
+            "Spdlog",
+            "G3Log",
+            "Boost.Log",
+        },
+    },
 }
 
 
@@ -214,7 +234,7 @@ DISABLED_SCENARIOS = {
 # it is the cost of the argument, not the measurement floor
 ARGUMENT_ONLY_NAME = "Argument only (no logging)"
 
-PAYLOADS = ("int_int_double", "int_int_largestr", "vector_largestr")
+PAYLOADS = ("int_int_double", "int_int_largestr", "vector_largestr", "multi_str")
 PERCENTILES = ("p50", "p75", "p90", "p95", "p99", "p999")
 
 
@@ -249,6 +269,8 @@ def bench_name(bench_path: str) -> str:
 
 
 def payload_of(name: str) -> str:
+    if "multi_str" in name:
+        return "multi_str"
     if "vector_largestr" in name:
         return "vector_largestr"
     if "largestr" in name:

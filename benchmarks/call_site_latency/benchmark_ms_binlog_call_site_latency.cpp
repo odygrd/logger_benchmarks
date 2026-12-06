@@ -6,6 +6,7 @@
 #include "binlog/binlog.hpp"
 
 #include <string>
+#include <string_view>
 
 /***/
 void binlog_benchmark(std::vector<int32_t> thread_count_array, size_t num_iterations_per_thread)
@@ -54,6 +55,12 @@ void binlog_benchmark(std::vector<int32_t> thread_count_array, size_t num_iterat
 #elif defined(BENCH_VECTOR_LARGESTR)
   auto log_func = [](uint64_t i, uint64_t j, std::vector<std::string> const& s)
   { BINLOG_INFO("Logging int: {}, int: {}, vector: {}", i, j, s); };
+#elif defined(BENCH_MULTI_STR)
+  auto log_func = [](uint64_t i, uint64_t j, BenchMultiStr const& ev)
+  {
+    BINLOG_INFO("req={} latency={}ms endpoint={} trace={} region={} status={}", ev.req_id + i + j,
+                ev.latency_ms, ev.endpoint, ev.trace_id, std::string_view{ev.region_owner}, ev.status);
+  };
 #endif
 
   auto on_start = []()

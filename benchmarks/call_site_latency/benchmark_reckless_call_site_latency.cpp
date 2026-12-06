@@ -30,6 +30,12 @@ void reckless_benchmark(std::vector<int32_t> thread_count_array, size_t num_iter
   auto log_func = [&g_log](uint64_t i, uint64_t j, std::string const& s) {
     g_log.info("Logging int: %d, int: %d, string: %s", i, j, s);
   };
+#elif defined(BENCH_MULTI_STR)
+  // Reckless has no std::string_view: the std::string_view argument is the string it views
+  auto log_func = [&g_log](uint64_t i, uint64_t j, BenchMultiStr const& ev) {
+    g_log.info("req=%d latency=%.3fms endpoint=%s trace=%s region=%s status=%s", ev.req_id + i + j,
+               ev.latency_ms, ev.endpoint, ev.trace_id, ev.region_owner, ev.status);
+  };
 #endif
 
   auto on_start = [&g_log]()

@@ -9,6 +9,7 @@
 #include "quill/std/Vector.h"
 
 #include <string>
+#include <string_view>
 
 using frontend_t = quill::FrontendImpl<CustomFrontendOptions>;
 using logger_t = quill::LoggerImpl<CustomFrontendOptions>;
@@ -70,9 +71,18 @@ void quill_benchmark(std::vector<int32_t> thread_count_array, size_t num_iterati
 
   auto log_func = [logger](uint64_t i, uint64_t j, std::vector<std::string> const& s)
   { LOG_INFO(logger, "Logging int: {}, int: {}, vector: {}", i, j, s); };
+#elif defined(BENCH_MULTI_STR)
+  char const* benchmark_type = "[benchmark_type: multi_str]";
+
+  auto log_func = [logger](uint64_t i, uint64_t j, BenchMultiStr const& ev)
+  {
+    LOG_INFO(logger, "req={} latency={:.3f}ms endpoint={} trace={} region={} status={}", ev.req_id + i + j,
+             ev.latency_ms, ev.endpoint, ev.trace_id, std::string_view{ev.region_owner}, ev.status);
+  };
 #else
   static_assert(false,
-                "define BENCH_INT_INT_DOUBLE, BENCH_INT_INT_LARGESTR, or BENCH_VECTOR_LARGESTR");
+                "define BENCH_INT_INT_DOUBLE, BENCH_INT_INT_LARGESTR, BENCH_VECTOR_LARGESTR, or "
+                "BENCH_MULTI_STR");
 #endif
 
   auto on_start = [logger]()

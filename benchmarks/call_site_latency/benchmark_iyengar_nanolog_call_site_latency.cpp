@@ -32,6 +32,12 @@ void iyengar_nanoLog_benchmark(std::vector<int32_t> thread_count_array, size_t n
   auto log_func = [](uint64_t i, uint64_t j, std::string const& s){
     LOG_INFO << "Logging int: " << i << ", int: " << j << ", string: " << s;
   };
+#elif defined(BENCH_MULTI_STR)
+  // Iyengar NanoLog has no std::string_view: the std::string_view argument is the string it views
+  auto log_func = [](uint64_t i, uint64_t j, BenchMultiStr const& ev){
+    LOG_INFO << "req=" << (ev.req_id + i + j) << " latency=" << ev.latency_ms << "ms endpoint=" << ev.endpoint
+             << " trace=" << ev.trace_id << " region=" << ev.region_owner << " status=" << ev.status;
+  };
 #endif
 
   auto on_start = []()
