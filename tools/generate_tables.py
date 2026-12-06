@@ -375,6 +375,7 @@ def combine(results_list: list[dict], keys: tuple[str, ...], stat: str, best) ->
 
 def collect_latency_results(stat: str = "mean") -> dict:
     samples = defaultdict(lambda: defaultdict(list))
+    sweeps = defaultdict(set)
 
     for filepath in sorted(repo_root().glob("bench_results_*.txt")):
         bench_path, content = read_bench_file(filepath)
@@ -384,6 +385,16 @@ def collect_latency_results(stat: str = "mean") -> dict:
         for result in parse_latency_bench(bench_path, content):
             key = (result["scenario"], result["payload"], result["thread_count"])
             samples[key][result["logger"]].append(result)
+
+        for sweep in re.findall(r"^Cold cache check: sweeping \d+ KiB in (2 MiB pages|the default allocation)",
+                                content, re.MULTILINE):
+            sweeps[sweep].add(filepath.name)
+
+    # A cold run that swept a default allocation does not compare with one that swept 2 MiB pages
+    if len(sweeps) > 1:
+        fewer = min(sweeps, key=lambda sweep: len(sweeps[sweep]))
+        print(f"the cold sweep buffer of these runs is in {fewer}, unlike the others: "
+              f"{', '.join(sorted(sweeps[fewer]))}", file=sys.stderr)
 
     def best(results_list):
         # The single run with the lowest 90th percentile, then 95th, 99th and 99.9th

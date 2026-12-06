@@ -121,8 +121,14 @@ it views: PlatformLab NanoLog as a C string, Iyengar NanoLog and Reckless as a `
 - All threads follow the same schedule, so with four threads the calls of a sample are made at the same time.
 - Payloads are built before timing, and the first iterations are a warm-up that is not recorded.
 - Results are printed in nanoseconds with one decimal, including the worst sample.
-- The cold scenario prints how long a line read before the sweep takes to reload, to show that the sweep evicts
-  the L2 cache.
+- The cold sweep reads its buffer in 2 MiB pages when the system has them: on Linux reserve them before the runs
+  with `sudo sysctl vm.nr_hugepages=8`, on Windows give the user the "Lock pages in memory" privilege. Otherwise
+  the buffer is a default allocation, mostly in 4 KiB pages, and in some runs, depending on where the buffer and
+  the logger fall, the sweep also evicts some of the logger's address translations, which makes those runs slower.
+- Before its warm-up, the thread of the `cold` and `disabled_cold` scenarios prints whether its sweep buffer is in
+  2 MiB pages or the default allocation, and how long a line read before the sweep takes to reload, to show that
+  the sweep evicts the L2 cache. `tools/generate_tables.py` names on stderr the runs whose buffer differs from the
+  others: do not publish runs of both kinds together.
 - A disabled statement is a load of the logger's level, a comparison and a branch. The level does not change
   during a run, as in an application, so the branch is predicted correctly on every call: `disabled_hot` is the
   steady cost of the check and `disabled_cold` its cost when the level is loaded from L3, never a misprediction.
