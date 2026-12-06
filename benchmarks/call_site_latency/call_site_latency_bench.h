@@ -416,19 +416,24 @@ struct SampleMode
  * The timed region: CallsPerSample calls between two reads of the timestamp counter. Returns the
  * ticks between the two reads.
  *
- * It is a function of its own, never inlined, so that nothing of the harness is in the timed region:
+ * It is a function of its own, never inlined, to keep the harness's own work out of the timed
+ * region:
  * - What the calls need from the harness arrives in registers, as arguments. Inlined into the
  *   benchmark loop, the compiler kept the number of calls per sample on the stack for some
  *   libraries and read it back between the two timestamps, from a cache line that the cold
  *   scenarios had evicted.
  * - The number of calls is a constant: with one call per sample the region is the call alone,
- *   without the branches of a loop around it.
+ *   without the branches of a loop around it. With several calls the compiler can still keep the
+ *   loop counter on the stack, as it can at an application's call site in a loop.
  * - The region is compiled the same way whatever the rest of the harness does.
  */
 template <size_t CallsPerSample, typename TLogFunc>
 BENCH_NOINLINE uint64_t bench_timed_calls(TLogFunc const& log_func, size_t i, bench_payload_t const& v)
 {
-  uint64_t const start = serialized_rdtsc();
+  // A volatile, so every benchmark stores the start to the stack once, after the fence. Otherwise
+  // the compiler keeps it in a register or spills it, depending on the registers the calls need,
+  // and MSVC can spill it before the fence.
+  uint64_t volatile start = serialized_rdtsc();
   for (size_t j = 0; j < CallsPerSample; ++j)
   {
     log_func(i, j, v);

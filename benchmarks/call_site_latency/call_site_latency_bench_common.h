@@ -83,14 +83,30 @@ inline char const* bench_scenario_name() noexcept
 #endif
 }
 
-// RDTSC is not a serializing instruction. Fence both sides so the measured
-// logging calls cannot move into or out of the timed region.
+/**
+ * RDTSC is not a serializing instruction. Fence both sides so the measured logging calls cannot
+ * move into or out of the timed region.
+ *
+ * With GCC and Clang the fences and the read are one asm statement, so the compiler cannot put its
+ * own instructions between the read and the fence after it. _mm_lfence() orders only memory
+ * accesses for the compiler: GCC and Clang put the combining of the two halves of the counter,
+ * copies of the arguments and stack spills there, which delayed the timed calls, differently in
+ * each benchmark. MSVC has no inline assembly on x64, and its __rdtsc() always combines the halves
+ * before the fence, with the same two instructions.
+ */
 inline uint64_t serialized_rdtsc() noexcept
 {
+#if defined(_MSC_VER) && !defined(__clang__)
   _mm_lfence();
   uint64_t const timestamp = __rdtsc();
   _mm_lfence();
   return timestamp;
+#else
+  uint64_t low;
+  uint64_t high;
+  asm volatile("lfence\n\trdtsc\n\tlfence" : "=a"(low), "=d"(high) : : "memory");
+  return (high << 32) | low;
+#endif
 }
 
 /**
