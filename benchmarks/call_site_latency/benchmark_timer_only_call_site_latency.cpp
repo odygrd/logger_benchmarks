@@ -14,7 +14,7 @@ void timer_only_benchmark(std::vector<int32_t> thread_count_array, size_t num_it
 {
 #if defined(BENCH_DISABLED_EXPENSIVE_ARG)
   // The reference of the disabled argument scenario: the argument is computed on every call
-  auto log_func = [](uint64_t i, uint64_t j, double d)
+  auto log_func = [](uint64_t i, uint64_t j, double const& d)
   {
     [[maybe_unused]] volatile uintptr_t sink =
       static_cast<uintptr_t>(i + j) + static_cast<uintptr_t>(bench_expensive_argument(d));
