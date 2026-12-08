@@ -1,0 +1,20 @@
+bench: C:\Users\odygr\scratch\release-bench\lb\cmake-build-release\benchmarks\call_site_latency\benchmark_spdlog_call_site_latency_vector_largestr_burst.exe
+pass: 2
+seed: 3717365054
+position: 142
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Thread Count 1 - Total messages 202000 - Logger: Spdlog - Benchmark: Caller Thread Latency - Scenario: burst
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  10776.2  |  11029.1  |  11366.9  |  11575.2  |  13120.7  |  18942.9  |  25128.3  |
+
+Thread Count 4 - Total messages 808000 - Logger: Spdlog - Benchmark: Caller Thread Latency - Scenario: burst
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  10426.3  |  10546.1  |  10710.5  |  11068.5  |  12512.8  |  18081.1  |  27645.1  |
+
+
+exit code: 0
+wall time: 44.3 s
+delivery: spdlog_call_site_latency_percentile_linux_benchmark.log lines 1010005, expected >= 1010000: OK

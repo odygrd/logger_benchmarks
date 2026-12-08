@@ -1,0 +1,23 @@
+bench: C:\Users\odygr\scratch\release-bench\lb\cmake-build-release\benchmarks\call_site_latency\benchmark_quill_unbounded_call_site_latency_vector_largestr_cold.exe
+pass: 1
+seed: 3717365054
+position: 94
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Cold cache check: sweeping 8192 KiB in the default allocation, a line read before the sweep reloads in 9.83348 ns (median)
+Thread Count 1 - Total messages 20500 - Logger: Quill - Benchmark: Caller Thread Latency, Unbounded - [benchmark_type: vector_largestr] - Scenario: cold
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  161.7  |  194.2  |  261.0  |  339.6  |  602.8  |  4807.4  |  21896.3  |
+
+
+stderr:
+13:16:42 Quill INFO: Allocated a new SPSC queue with a capacity of 256 KiB (previously 128 KiB) from thread 38728
+13:16:42 Quill INFO: Allocated a new SPSC queue with a capacity of 512 KiB (previously 256 KiB) from thread 38728
+13:16:42 Quill INFO: Allocated a new SPSC queue with a capacity of 1024 KiB (previously 512 KiB) from thread 38728
+
+
+exit code: 0
+wall time: 3.3 s
+delivery: benchmark_quill_unbounded_call_site_latency.log lines 20501, expected >= 20500: OK

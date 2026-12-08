@@ -1,0 +1,20 @@
+bench: C:\Users\odygr\scratch\release-bench\lb\cmake-build-release\benchmarks\call_site_latency\benchmark_spdlog_call_site_latency_vector_largestr_single.exe
+pass: 2
+seed: 3717365054
+position: 72
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Thread Count 1 - Total messages 101000 - Logger: Spdlog - Benchmark: Caller Thread Latency - Scenario: single
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  10976.1  |  11176.3  |  11520.2  |  11954.8  |  14119.5  |  35936.6  |  289198.2  |
+
+Thread Count 4 - Total messages 404000 - Logger: Spdlog - Benchmark: Caller Thread Latency - Scenario: single
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  11131.8  |  11547.4  |  12060.6  |  12495.2  |  21074.3  |  35263.8  |  252550.6  |
+
+
+exit code: 0
+wall time: 42.0 s
+delivery: spdlog_call_site_latency_percentile_linux_benchmark.log lines 505005, expected >= 505000: OK

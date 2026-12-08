@@ -1,0 +1,21 @@
+bench: C:\Users\odygr\scratch\release-bench\lb\cmake-build-release\benchmarks\call_site_latency\benchmark_fmtlog_call_site_latency_disabled.exe
+pass: 2
+seed: 3717365054
+position: 32
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Thread Count 1 - Total messages 2500000 - Logger: fmtlog - Benchmark: Caller Thread Latency - Scenario: disabled_hot
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  0.2  |  0.2  |  0.2  |  0.4  |  0.4  |  0.5  |  1.0  |
+
+Cold cache check: sweeping 8192 KiB in the default allocation, a line read before the sweep reloads in 18.3276 ns (median)
+Thread Count 1 - Total messages 20500 - Logger: fmtlog - Benchmark: Caller Thread Latency - Scenario: disabled_cold
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  32.6  |  33.1  |  33.1  |  34.2  |  35.3  |  78.1  |  135.6  |
+
+
+exit code: 0
+wall time: 5.6 s
+delivery: not checked, disabled statements write nothing

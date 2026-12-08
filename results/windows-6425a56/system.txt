@@ -1,0 +1,21 @@
+Windows benchmark machine (odywin), logger_benchmarks 6425a569e98c3f181c0a7e74aa58ea8475bff6d9
+
+OS:          Windows 11 Home, version 26H2, build 26300.10075 (10.0.26300)
+CPU:         12th Gen Intel Core i5-12600K (6 P-cores + 4 E-cores, 16 logical processors), untuned, no isolated CPUs
+Memory:      2 x 16 GB DDR5 Kingston KF552C40-16, running at 4800 MT/s (configured clock speed 4800)
+Power plan:  Balanced (381b4222-f694-41f0-9685-ff5bb260df2e)
+Compiler:    MSVC 19.44.35217 for x64 (Visual Studio Community 2022 17.14.16, toolset 14.44.35207)
+Build:       CMake 3.31.6-msvc6, Ninja 1.12.1, Release, /DWIN32 /D_WINDOWS /EHsc /GR /utf-8 /arch:AVX2 /O2 /Ob2 /DNDEBUG
+Python:      3.12.15 (run_all.py, generate_tables.py)
+Large pages: SeLockMemoryPrivilege ("Lock pages in memory") not held, so every cold sweep buffer is the default
+             allocation (all 138 cold/disabled_cold runs report "default allocation")
+
+Run:         python tools/run_all.py --passes 3, seed 3717365054, one uninterrupted run
+             start 2026-12-08T12:37:39Z, end 2026-12-08T15:32:35Z, exit 0
+Results:     python tools/generate_tables.py --stat best --format json (stdout written by Python, UTF-8),
+             nothing on stderr
+
+Other processes while running (desktop session, not stopped): Microsoft Edge, T3 Code, Slack, NordVPN,
+Razer Synapse/Central, ASUS Armoury Crate, NVIDIA Share, OneDrive, JetBrains Toolbox, Adobe Collab Sync,
+Xilinx xic (java). No CLion, compiler, CMake or other build ran during the benchmarks. Total CPU load
+before the start: 3-9 %.

@@ -1,0 +1,20 @@
+bench: C:\Users\odygr\scratch\release-bench\lb\cmake-build-release\benchmarks\call_site_latency\benchmark_fmtlog_call_site_latency_vector_largestr_single.exe
+pass: 2
+seed: 3717365054
+position: 103
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Thread Count 1 - Total messages 101000 - Logger: fmtlog - Benchmark: Caller Thread Latency - Scenario: single
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  756.3  |  792.1  |  831.2  |  867.0  |  1069.9  |  3605.7  |  35417.9  |
+
+Thread Count 4 - Total messages 404000 - Logger: fmtlog - Benchmark: Caller Thread Latency - Scenario: single
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  801.3  |  842.0  |  883.8  |  915.8  |  1062.3  |  3027.4  |  157310.3  |
+
+
+exit code: 0
+wall time: 44.0 s
+delivery: fmtlog_call_site_latency_percentile_linux_benchmark.log lines 505005, expected >= 505000: OK

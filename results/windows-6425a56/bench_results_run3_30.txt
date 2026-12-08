@@ -1,0 +1,14 @@
+bench: C:\Users\odygr\scratch\release-bench\lb\cmake-build-release\benchmarks\backend_total_time\BENCHMARK_fmtlog_backend_total_time_4_threads.exe
+pass: 3
+seed: 3717365054
+position: 30
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+throughput is 1.29 million msgs/sec average, total time elapsed: 3089 ms, producer threads: 4, producers done after: 3016 ms, log file size 406.45 MB, expected log lines: 4000006
+
+
+exit code: 0
+wall time: 4.4 s
+delivery: benchmark_fmtlog_backend_total_time.log lines 4000006, expected == 4000006: OK

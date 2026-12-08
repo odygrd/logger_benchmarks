@@ -1,0 +1,17 @@
+bench: C:\Users\odygr\scratch\release-bench\lb\cmake-build-release\benchmarks\call_site_latency\benchmark_fmtlog_call_site_latency_int_int_double_cold.exe
+pass: 1
+seed: 3717365054
+position: 80
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Cold cache check: sweeping 8192 KiB in the default allocation, a line read before the sweep reloads in 10.4354 ns (median)
+Thread Count 1 - Total messages 20500 - Logger: fmtlog - Benchmark: Caller Thread Latency - Scenario: cold
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  83.6  |  93.9  |  108.5  |  118.3  |  139.4  |  183.9  |  28210.3  |
+
+
+exit code: 0
+wall time: 4.3 s
+delivery: fmtlog_call_site_latency_percentile_linux_benchmark.log lines 20501, expected >= 20500: OK

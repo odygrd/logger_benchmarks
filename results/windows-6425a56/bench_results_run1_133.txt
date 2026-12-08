@@ -1,0 +1,25 @@
+bench: C:\Users\odygr\scratch\release-bench\lb\cmake-build-release\benchmarks\call_site_latency\benchmark_g3log_call_site_latency_int_int_double_single.exe
+pass: 1
+seed: 3717365054
+position: 133
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Thread Count 1 - Total messages 101000 - Logger: G3Log - Benchmark: Caller Thread Latency - Scenario: single
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  3653.4  |  3845.5  |  4164.5  |  4988.1  |  7563.0  |  24268.8  |  326552.7  |
+
+Thread Count 4 - Total messages 404000 - Logger: G3Log - Benchmark: Caller Thread Latency - Scenario: single
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  7493.5  |  7978.0  |  8577.0  |  9032.2  |  10117.2  |  24777.7  |  290584.0  |
+
+
+stderr:
+g3log g3FileSink shutdown at: 13:31:55 560808
+Log file at: [./g2log_logger.g3log.20261208-133111.log]
+
+
+exit code: 0
+wall time: 43.8 s
+delivery: g2log_logger.g3log.20261208-133111.log lines 505011, expected >= 505000: OK

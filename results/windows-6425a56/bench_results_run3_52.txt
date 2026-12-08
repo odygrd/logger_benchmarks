@@ -1,0 +1,17 @@
+bench: C:\Users\odygr\scratch\release-bench\lb\cmake-build-release\benchmarks\call_site_latency\benchmark_boost_log_call_site_latency_int_int_double_cold.exe
+pass: 3
+seed: 3717365054
+position: 52
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Cold cache check: sweeping 8192 KiB in the default allocation, a line read before the sweep reloads in 17.8359 ns (median)
+Thread Count 1 - Total messages 20500 - Logger: Boost.Log - Benchmark: Caller Thread Latency, Async - [benchmark_type: int_int_double] - Scenario: cold
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  6745.4  |  6917.4  |  7373.6  |  7681.2  |  10983.7  |  35723.9  |  264766.5  |
+
+
+exit code: 0
+wall time: 2.5 s
+delivery: benchmark_boost_log_call_site_latency.log lines 20502, expected >= 20500: OK

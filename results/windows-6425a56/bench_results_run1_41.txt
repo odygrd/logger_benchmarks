@@ -1,0 +1,25 @@
+bench: C:\Users\odygr\scratch\release-bench\lb\cmake-build-release\benchmarks\call_site_latency\benchmark_g3log_call_site_latency_int_int_largestr_burst.exe
+pass: 1
+seed: 3717365054
+position: 41
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Thread Count 1 - Total messages 202000 - Logger: G3Log - Benchmark: Caller Thread Latency - Scenario: burst
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  1175.0  |  1204.5  |  1376.3  |  1546.0  |  1989.3  |  3288.2  |  14533.9  |
+
+Thread Count 4 - Total messages 808000 - Logger: G3Log - Benchmark: Caller Thread Latency - Scenario: burst
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  4576.8  |  4781.8  |  5256.0  |  5611.7  |  6327.7  |  7582.1  |  42445.3  |
+
+
+stderr:
+g3log g3FileSink shutdown at: 12:54:03 448756
+Log file at: [./g2log_logger.g3log.20261208-125317.log]
+
+
+exit code: 0
+wall time: 45.9 s
+delivery: g2log_logger.g3log.20261208-125317.log lines 1010011, expected >= 1010000: OK

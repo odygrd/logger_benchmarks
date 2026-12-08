@@ -1,0 +1,22 @@
+bench: C:\Users\odygr\scratch\release-bench\lb\cmake-build-release\benchmarks\call_site_latency\benchmark_bqlog_call_site_latency_disabled.exe
+pass: 2
+seed: 3717365054
+position: 137
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+[Bq]platform capabilities: mmap=1 multi_process=1 file_lock=1 crash_handler=0 backtrace=1 dirent=1 thread_name=1 default_base_dir=1 user_counter=1 base_dir=C:\Users\odygr\scratch\release-bench\lb
+Thread Count 1 - Total messages 2500000 - Logger: bqlog - Benchmark: Caller Thread Latency - Scenario: disabled_hot
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  2.2  |  2.2  |  2.2  |  2.3  |  2.3  |  3.0  |  4.6  |
+
+Cold cache check: sweeping 8192 KiB in the default allocation, a line read before the sweep reloads in 11.851 ns (median)
+Thread Count 1 - Total messages 20500 - Logger: bqlog - Benchmark: Caller Thread Latency - Scenario: disabled_cold
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  80.8  |  92.2  |  108.0  |  112.3  |  136.7  |  261.5  |  8299.2  |
+
+
+exit code: 0
+wall time: 3.0 s
+delivery: not checked, disabled statements write nothing

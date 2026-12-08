@@ -1,0 +1,3136 @@
+{
+ "stat": "best",
+ "percentiles": [
+  "p50",
+  "p75",
+  "p90",
+  "p95",
+  "p99",
+  "p999"
+ ],
+ "latency": [
+  {
+   "scenario": "single",
+   "payload": "int_int_double",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      13.6,
+      14.1,
+      14.1,
+      14.6,
+      15.2,
+      17.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      26.0,
+      26.0,
+      34.7,
+      40.7,
+      89.5,
+      230.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      26.0,
+      32.0,
+      38.0,
+      50.5,
+      106.9,
+      261.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      27.1,
+      28.2,
+      41.2,
+      46.1,
+      111.8,
+      300.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      29.8,
+      37.4,
+      42.9,
+      54.3,
+      110.7,
+      316.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      41.2,
+      54.8,
+      64.6,
+      71.6,
+      119.4,
+      421.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      105.8,
+      117.7,
+      137.8,
+      157.9,
+      374.9,
+      1595.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      1379.7,
+      1424.2,
+      1544.1,
+      1729.1,
+      2564.6,
+      11990.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "g3log",
+     "url": "https://github.com/KjellKod/g3log",
+     "values": [
+      3571.5,
+      3667.6,
+      3880.2,
+      4570.9,
+      6790.9,
+      20928.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      3766.8,
+      3876.4,
+      4117.9,
+      4981.0,
+      7210.3,
+      23173.4
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "single",
+   "payload": "int_int_double",
+   "threads": 4,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      14.6,
+      15.2,
+      15.2,
+      15.7,
+      15.7,
+      19.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      27.1,
+      27.7,
+      38.5,
+      41.8,
+      110.1,
+      268.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      27.1,
+      28.2,
+      40.1,
+      55.3,
+      115.6,
+      242.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      28.2,
+      28.8,
+      40.7,
+      45.6,
+      117.7,
+      255.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      30.9,
+      32.6,
+      42.9,
+      57.0,
+      124.8,
+      300.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      49.9,
+      58.1,
+      70.0,
+      78.7,
+      142.1,
+      328.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      140.5,
+      153.0,
+      176.9,
+      201.3,
+      335.3,
+      1473.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      1462.7,
+      1948.8,
+      2339.4,
+      2748.5,
+      10201.3,
+      19926.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      6573.4,
+      7031.3,
+      7554.8,
+      7956.3,
+      9033.2,
+      26821.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "g3log",
+     "url": "https://github.com/KjellKod/g3log",
+     "values": [
+      7493.5,
+      7978.0,
+      8577.0,
+      9032.2,
+      10117.2,
+      24777.7
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "single",
+   "payload": "int_int_largestr",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      13.6,
+      14.1,
+      14.1,
+      14.6,
+      15.2,
+      17.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      27.7,
+      29.8,
+      52.6,
+      67.8,
+      136.2,
+      320.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      28.2,
+      43.4,
+      56.4,
+      73.8,
+      159.5,
+      362.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      37.4,
+      40.1,
+      57.5,
+      67.8,
+      141.6,
+      397.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      29.3,
+      39.1,
+      62.4,
+      72.2,
+      151.9,
+      366.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      43.4,
+      55.3,
+      68.4,
+      83.6,
+      190.4,
+      530.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      103.1,
+      112.3,
+      153.0,
+      179.0,
+      418.3,
+      1430.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      1359.1,
+      1403.5,
+      1500.1,
+      1682.4,
+      2418.1,
+      11115.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "g3log",
+     "url": "https://github.com/KjellKod/g3log",
+     "values": [
+      3365.9,
+      3450.5,
+      3628.5,
+      4083.1,
+      6239.2,
+      19617.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      3412.6,
+      3486.3,
+      3695.8,
+      4330.5,
+      6537.6,
+      19236.2
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "single",
+   "payload": "int_int_largestr",
+   "threads": 4,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      14.6,
+      15.2,
+      15.2,
+      15.7,
+      15.7,
+      62.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      29.8,
+      34.2,
+      53.7,
+      76.0,
+      155.2,
+      332.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      29.3,
+      31.5,
+      55.3,
+      72.2,
+      137.3,
+      285.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      29.3,
+      35.8,
+      55.9,
+      72.2,
+      141.6,
+      293.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      39.6,
+      43.4,
+      62.4,
+      83.6,
+      162.8,
+      357.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      55.3,
+      63.5,
+      77.0,
+      104.7,
+      197.5,
+      520.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      145.9,
+      164.4,
+      198.6,
+      227.3,
+      403.1,
+      1516.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      1448.0,
+      1965.1,
+      2391.0,
+      2849.4,
+      11220.2,
+      20371.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      4966.9,
+      5396.6,
+      5899.0,
+      6250.0,
+      7188.6,
+      16126.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "g3log",
+     "url": "https://github.com/KjellKod/g3log",
+     "values": [
+      5939.2,
+      6353.1,
+      6805.6,
+      7137.6,
+      8153.8,
+      20829.1
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "single",
+   "payload": "vector_largestr",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      13.6,
+      14.1,
+      14.1,
+      14.6,
+      14.6,
+      16.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      94.4,
+      114.5,
+      138.9,
+      162.8,
+      292.4,
+      654.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      101.5,
+      122.1,
+      140.5,
+      162.2,
+      274.0,
+      614.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      96.0,
+      125.3,
+      144.9,
+      164.9,
+      285.9,
+      752.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      169.3,
+      212.1,
+      239.3,
+      265.8,
+      487.7,
+      1535.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      756.3,
+      792.1,
+      831.2,
+      867.0,
+      1069.9,
+      3605.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      6705.2,
+      6856.6,
+      7200.0,
+      7790.3,
+      11463.8,
+      35437.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      11094.3,
+      11222.4,
+      11490.4,
+      11827.9,
+      14013.7,
+      40398.4
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "single",
+   "payload": "vector_largestr",
+   "threads": 4,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      14.6,
+      15.2,
+      15.2,
+      15.2,
+      15.7,
+      19.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      103.6,
+      125.3,
+      148.7,
+      175.8,
+      292.4,
+      598.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      100.4,
+      127.0,
+      149.7,
+      172.5,
+      290.3,
+      584.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      101.5,
+      130.8,
+      154.6,
+      183.9,
+      313.0,
+      732.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      196.4,
+      230.6,
+      263.1,
+      294.1,
+      453.6,
+      1373.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      801.3,
+      842.0,
+      883.8,
+      915.8,
+      1062.3,
+      3027.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      10233.3,
+      10830.7,
+      11481.7,
+      11933.1,
+      13162.5,
+      28922.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      11131.8,
+      11547.4,
+      12060.6,
+      12495.2,
+      21074.3,
+      35263.8
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "single",
+   "payload": "multi_str",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      13.6,
+      14.1,
+      14.1,
+      14.6,
+      15.2,
+      17.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      39.1,
+      73.8,
+      94.9,
+      107.4,
+      197.5,
+      469.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      49.4,
+      79.2,
+      108.5,
+      118.8,
+      232.7,
+      542.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      53.2,
+      102.0,
+      110.7,
+      120.4,
+      250.7,
+      608.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      52.1,
+      91.7,
+      115.0,
+      124.8,
+      232.7,
+      512.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      61.8,
+      97.7,
+      126.4,
+      138.3,
+      259.9,
+      694.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      118.3,
+      166.0,
+      202.4,
+      221.9,
+      410.2,
+      1656.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      1586.4,
+      1634.7,
+      1770.3,
+      2012.8,
+      2899.9,
+      11150.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "g3log",
+     "url": "https://github.com/KjellKod/g3log",
+     "values": [
+      4108.1,
+      4210.1,
+      4411.4,
+      4840.5,
+      7244.0,
+      22443.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      4164.0,
+      4275.2,
+      4497.1,
+      5013.1,
+      7564.6,
+      24904.7
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "single",
+   "payload": "multi_str",
+   "threads": 4,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      14.6,
+      15.2,
+      15.2,
+      15.2,
+      15.7,
+      19.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      35.8,
+      70.0,
+      99.8,
+      113.9,
+      202.9,
+      427.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      46.1,
+      79.2,
+      111.2,
+      124.2,
+      238.2,
+      507.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      48.3,
+      77.6,
+      115.0,
+      128.6,
+      226.8,
+      453.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      52.6,
+      82.5,
+      118.8,
+      133.5,
+      253.4,
+      493.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      58.6,
+      88.4,
+      124.2,
+      141.6,
+      265.3,
+      587.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      157.9,
+      191.0,
+      221.4,
+      247.9,
+      448.1,
+      1592.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      1650.4,
+      2075.2,
+      2522.8,
+      2902.0,
+      9589.4,
+      23636.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      5554.5,
+      5994.5,
+      6465.4,
+      6831.1,
+      8105.5,
+      21674.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "g3log",
+     "url": "https://github.com/KjellKod/g3log",
+     "values": [
+      6697.6,
+      7130.6,
+      7596.1,
+      7971.5,
+      9178.1,
+      25105.4
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "burst",
+   "payload": "int_int_double",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      1.5,
+      2.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      11.0,
+      12.5,
+      14.1,
+      16.3,
+      25.0,
+      69.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      11.4,
+      12.2,
+      14.1,
+      16.5,
+      25.0,
+      42.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      12.3,
+      13.4,
+      14.9,
+      17.2,
+      25.1,
+      75.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      13.8,
+      15.0,
+      17.3,
+      20.3,
+      32.4,
+      136.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      15.9,
+      16.7,
+      18.9,
+      22.2,
+      32.9,
+      86.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      62.4,
+      67.7,
+      75.5,
+      84.3,
+      116.4,
+      445.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      237.7,
+      253.7,
+      300.8,
+      342.4,
+      458.9,
+      1378.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "g3log",
+     "url": "https://github.com/KjellKod/g3log",
+     "values": [
+      1510.8,
+      1778.9,
+      1882.4,
+      2041.6,
+      2478.2,
+      4257.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      1602.2,
+      2197.8,
+      2368.6,
+      2489.8,
+      2904.3,
+      5628.1
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "burst",
+   "payload": "int_int_double",
+   "threads": 4,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      0.9,
+      0.9,
+      1.0,
+      1.0,
+      1.7,
+      4.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      10.6,
+      12.4,
+      14.0,
+      16.2,
+      24.7,
+      46.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      12.1,
+      13.1,
+      15.2,
+      18.5,
+      36.4,
+      59.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      12.9,
+      14.9,
+      17.0,
+      19.8,
+      28.3,
+      42.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      14.4,
+      16.0,
+      17.9,
+      20.1,
+      28.0,
+      124.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      16.7,
+      18.0,
+      20.2,
+      23.2,
+      31.0,
+      108.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      76.4,
+      84.3,
+      96.4,
+      106.0,
+      126.4,
+      358.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      1117.9,
+      1307.3,
+      1499.4,
+      1652.5,
+      2420.7,
+      3701.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      6592.0,
+      6772.5,
+      7502.9,
+      7684.8,
+      7980.7,
+      10634.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "g3log",
+     "url": "https://github.com/KjellKod/g3log",
+     "values": [
+      7333.5,
+      7786.1,
+      8616.6,
+      9098.5,
+      9751.6,
+      13797.1
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "burst",
+   "payload": "int_int_largestr",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      1.2,
+      2.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      15.6,
+      17.3,
+      22.1,
+      26.9,
+      38.5,
+      96.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      16.2,
+      18.3,
+      22.2,
+      28.6,
+      43.5,
+      101.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      16.2,
+      18.4,
+      23.1,
+      28.8,
+      42.8,
+      71.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      19.0,
+      21.4,
+      25.8,
+      33.6,
+      51.8,
+      123.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      21.1,
+      22.9,
+      29.1,
+      36.8,
+      49.6,
+      135.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      66.2,
+      72.2,
+      82.0,
+      91.4,
+      125.1,
+      365.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      272.8,
+      310.8,
+      348.6,
+      380.2,
+      474.2,
+      1559.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "g3log",
+     "url": "https://github.com/KjellKod/g3log",
+     "values": [
+      1175.0,
+      1204.5,
+      1376.3,
+      1546.0,
+      1989.3,
+      3288.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      1279.9,
+      1573.1,
+      1865.5,
+      1988.3,
+      2357.5,
+      4311.7
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "burst",
+   "payload": "int_int_largestr",
+   "threads": 4,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      0.9,
+      1.0,
+      1.0,
+      1.0,
+      2.1,
+      6.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      17.3,
+      19.3,
+      22.9,
+      28.1,
+      39.5,
+      166.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      16.9,
+      19.1,
+      23.6,
+      27.9,
+      37.1,
+      108.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      16.5,
+      18.8,
+      24.3,
+      28.9,
+      38.2,
+      93.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      19.8,
+      22.7,
+      27.0,
+      33.4,
+      46.8,
+      127.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      22.4,
+      24.5,
+      29.5,
+      35.0,
+      45.2,
+      922.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      72.7,
+      81.8,
+      93.2,
+      104.5,
+      128.6,
+      875.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      1057.5,
+      1220.9,
+      1401.4,
+      1526.1,
+      1913.1,
+      2939.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      4580.9,
+      4809.2,
+      5039.2,
+      5264.4,
+      5661.3,
+      8567.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "g3log",
+     "url": "https://github.com/KjellKod/g3log",
+     "values": [
+      4577.5,
+      4860.7,
+      5225.2,
+      5562.4,
+      6292.3,
+      7852.2
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "burst",
+   "payload": "vector_largestr",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      0.9,
+      0.9,
+      0.9,
+      1.0,
+      1.7,
+      2.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      72.9,
+      76.8,
+      84.5,
+      94.1,
+      126.4,
+      308.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      72.7,
+      78.3,
+      90.1,
+      113.7,
+      132.3,
+      208.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      74.4,
+      79.4,
+      90.4,
+      105.3,
+      129.3,
+      207.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      108.4,
+      115.8,
+      127.0,
+      139.6,
+      176.5,
+      376.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      585.4,
+      609.1,
+      627.3,
+      644.5,
+      727.9,
+      1523.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      4466.5,
+      4572.6,
+      4819.4,
+      5226.4,
+      6108.2,
+      9338.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      10576.9,
+      10813.3,
+      11042.8,
+      11310.0,
+      14452.4,
+      19441.8
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "burst",
+   "payload": "vector_largestr",
+   "threads": 4,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      0.9,
+      1.0,
+      1.0,
+      1.0,
+      1.9,
+      4.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      75.0,
+      79.9,
+      88.9,
+      100.3,
+      132.8,
+      319.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      77.1,
+      81.0,
+      89.5,
+      102.2,
+      135.1,
+      242.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      77.7,
+      83.9,
+      93.6,
+      103.7,
+      131.7,
+      294.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      116.9,
+      126.2,
+      139.0,
+      152.9,
+      186.1,
+      979.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      663.0,
+      709.8,
+      755.7,
+      792.3,
+      1058.8,
+      2070.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      6782.1,
+      7167.3,
+      7537.9,
+      7799.7,
+      8539.1,
+      12496.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      10404.3,
+      10517.2,
+      10652.3,
+      10931.1,
+      12374.3,
+      17092.3
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "burst",
+   "payload": "multi_str",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      1.4,
+      2.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      25.8,
+      29.7,
+      38.4,
+      48.2,
+      68.3,
+      372.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      30.8,
+      33.7,
+      41.5,
+      50.1,
+      68.0,
+      123.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      31.2,
+      34.6,
+      41.7,
+      50.2,
+      73.7,
+      689.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      34.1,
+      38.3,
+      48.1,
+      59.8,
+      83.4,
+      238.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      35.6,
+      42.1,
+      54.3,
+      63.9,
+      85.0,
+      688.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      91.9,
+      100.2,
+      111.6,
+      124.2,
+      159.0,
+      499.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      429.3,
+      472.1,
+      520.6,
+      559.0,
+      676.4,
+      1805.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "g3log",
+     "url": "https://github.com/KjellKod/g3log",
+     "values": [
+      1643.4,
+      1689.0,
+      1949.1,
+      2175.6,
+      2700.4,
+      4868.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      1830.6,
+      1885.7,
+      2230.7,
+      2544.6,
+      3004.3,
+      4797.3
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "burst",
+   "payload": "multi_str",
+   "threads": 4,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      0.9,
+      0.9,
+      1.0,
+      1.0,
+      1.6,
+      4.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      27.1,
+      31.1,
+      39.1,
+      46.4,
+      63.5,
+      801.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      32.5,
+      36.6,
+      44.5,
+      51.9,
+      67.8,
+      901.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      32.6,
+      37.2,
+      45.9,
+      53.8,
+      69.1,
+      564.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      36.3,
+      41.0,
+      49.1,
+      56.9,
+      73.6,
+      896.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      36.1,
+      41.2,
+      50.6,
+      59.5,
+      78.1,
+      536.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      91.8,
+      102.9,
+      114.4,
+      128.3,
+      164.4,
+      1235.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      1228.4,
+      1421.6,
+      1615.0,
+      1772.0,
+      2566.8,
+      4076.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      4424.7,
+      4609.4,
+      4843.8,
+      5054.3,
+      5496.6,
+      9219.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "g3log",
+     "url": "https://github.com/KjellKod/g3log",
+     "values": [
+      4640.8,
+      4969.7,
+      5376.3,
+      5761.4,
+      6292.1,
+      7783.8
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "cold",
+   "payload": "int_int_double",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      22.2,
+      22.8,
+      22.8,
+      22.8,
+      23.3,
+      25.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      78.7,
+      87.3,
+      98.2,
+      105.3,
+      123.2,
+      179.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      83.0,
+      91.1,
+      98.2,
+      105.8,
+      136.7,
+      247.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      81.9,
+      95.5,
+      105.3,
+      111.2,
+      128.0,
+      185.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      86.3,
+      98.7,
+      111.2,
+      120.4,
+      168.2,
+      1711.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      86.3,
+      99.3,
+      112.3,
+      119.4,
+      142.1,
+      263.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      150.3,
+      169.8,
+      367.3,
+      447.6,
+      615.8,
+      2117.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      2987.2,
+      3126.6,
+      3333.4,
+      3533.5,
+      4251.9,
+      12421.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "g3log",
+     "url": "https://github.com/KjellKod/g3log",
+     "values": [
+      6462.7,
+      6650.4,
+      6933.6,
+      7279.2,
+      10603.9,
+      37494.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      6679.2,
+      6904.3,
+      7287.4,
+      7629.2,
+      10587.1,
+      19784.7
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "cold",
+   "payload": "int_int_largestr",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      21.7,
+      22.2,
+      22.8,
+      23.3,
+      24.4,
+      27.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      97.7,
+      109.0,
+      125.3,
+      155.2,
+      226.2,
+      398.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      87.9,
+      100.4,
+      130.2,
+      170.4,
+      234.9,
+      462.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      99.3,
+      116.6,
+      139.4,
+      178.5,
+      239.8,
+      362.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      112.8,
+      128.0,
+      148.7,
+      183.9,
+      249.0,
+      452.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      110.7,
+      125.3,
+      153.5,
+      190.4,
+      294.6,
+      1289.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      173.1,
+      198.0,
+      442.2,
+      524.6,
+      668.4,
+      4579.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      3084.3,
+      3231.9,
+      3420.7,
+      3593.8,
+      4184.1,
+      12211.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "g3log",
+     "url": "https://github.com/KjellKod/g3log",
+     "values": [
+      5819.2,
+      5973.9,
+      6189.8,
+      6510.4,
+      9188.9,
+      18379.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      6058.5,
+      6206.6,
+      6585.9,
+      6974.3,
+      9009.9,
+      24354.5
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "cold",
+   "payload": "vector_largestr",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      21.7,
+      22.2,
+      22.8,
+      22.8,
+      23.9,
+      26.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      144.3,
+      163.8,
+      199.1,
+      259.9,
+      378.1,
+      651.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      151.9,
+      171.4,
+      219.7,
+      266.9,
+      462.8,
+      763.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      156.3,
+      179.6,
+      251.2,
+      300.6,
+      504.6,
+      730.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      231.1,
+      265.3,
+      352.6,
+      542.5,
+      800.8,
+      2834.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      815.4,
+      874.6,
+      959.2,
+      1041.1,
+      1413.3,
+      3097.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      9296.9,
+      9659.3,
+      10225.8,
+      10717.3,
+      14415.2,
+      35442.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      13123.4,
+      13372.5,
+      13706.7,
+      14036.5,
+      17088.9,
+      43050.4
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "cold",
+   "payload": "multi_str",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      21.7,
+      22.2,
+      22.8,
+      22.8,
+      23.9,
+      25.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      103.1,
+      122.1,
+      159.5,
+      261.5,
+      340.7,
+      667.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      98.7,
+      116.6,
+      182.3,
+      259.9,
+      489.9,
+      784.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      111.2,
+      137.3,
+      189.3,
+      259.3,
+      481.2,
+      895.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      115.0,
+      141.1,
+      215.9,
+      281.6,
+      458.4,
+      777.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      131.8,
+      161.1,
+      221.9,
+      288.6,
+      537.1,
+      1399.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      180.1,
+      205.1,
+      316.8,
+      570.7,
+      1028.1,
+      4972.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      3369.2,
+      3529.7,
+      3739.7,
+      3928.5,
+      4647.9,
+      14837.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "g3log",
+     "url": "https://github.com/KjellKod/g3log",
+     "values": [
+      6844.1,
+      7024.2,
+      7399.1,
+      7710.5,
+      10379.8,
+      32977.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      6931.5,
+      7096.9,
+      7516.3,
+      7910.2,
+      10548.6,
+      21797.0
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "disabled_hot",
+   "payload": "int_int_double",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.3,
+      0.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.4,
+      0.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      1.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      2.1,
+      2.2,
+      2.2,
+      2.2,
+      2.2,
+      3.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      5.0,
+      5.2,
+      5.3,
+      5.5,
+      9.3,
+      11.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      6.3,
+      6.4,
+      6.6,
+      6.6,
+      6.9,
+      9.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      77.4,
+      79.5,
+      80.9,
+      82.1,
+      90.2,
+      134.6
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "disabled_cold",
+   "payload": "int_int_double",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      21.7,
+      22.2,
+      22.2,
+      22.8,
+      23.3,
+      73.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      32.6,
+      33.1,
+      33.1,
+      34.2,
+      35.3,
+      78.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      53.7,
+      68.4,
+      75.4,
+      86.3,
+      103.6,
+      153.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      71.6,
+      76.5,
+      77.6,
+      79.2,
+      87.9,
+      127.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      60.2,
+      73.2,
+      79.2,
+      90.1,
+      101.5,
+      186.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      61.3,
+      77.6,
+      81.9,
+      84.6,
+      143.8,
+      222.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      52.1,
+      74.3,
+      83.6,
+      99.3,
+      157.9,
+      256.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      427.5,
+      462.2,
+      690.7,
+      782.9,
+      1194.7,
+      2232.5
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "disabled_argument",
+   "payload": "int_int_double",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.4
+     ],
+     "runs": 3,
+     "argument_evaluated": false
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.3,
+      0.4
+     ],
+     "runs": 3,
+     "argument_evaluated": false
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      3.5,
+      3.5,
+      3.5,
+      3.5,
+      3.7,
+      6.7
+     ],
+     "runs": 3,
+     "argument_evaluated": false
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      77.5,
+      78.0,
+      79.2,
+      80.9,
+      86.2,
+      157.3
+     ],
+     "runs": 3,
+     "argument_evaluated": false
+    },
+    {
+     "name": "Argument only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      80.1,
+      80.1,
+      81.8,
+      83.1,
+      104.5,
+      169.5
+     ],
+     "runs": 3,
+     "argument_evaluated": true
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      79.8,
+      80.8,
+      83.2,
+      84.2,
+      91.1,
+      133.7
+     ],
+     "runs": 3,
+     "argument_evaluated": true
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      83.2,
+      83.2,
+      83.2,
+      85.0,
+      88.0,
+      158.2
+     ],
+     "runs": 3,
+     "argument_evaluated": true
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      83.2,
+      83.2,
+      83.3,
+      85.3,
+      92.1,
+      152.1
+     ],
+     "runs": 3,
+     "argument_evaluated": true
+    }
+   ]
+  }
+ ],
+ "throughput": [
+  {
+   "threads": 1,
+   "rows": [
+    {
+     "name": "MS BinLog (binary log)",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "logger": "MS BinLog (binary log)",
+     "threads": 1,
+     "throughput": 15.55,
+     "elapsed_ms": 257.0,
+     "producers_ms": 257.0,
+     "runs": 3
+    },
+    {
+     "name": "BqLog (binary log)",
+     "url": "https://github.com/Tencent/BqLog",
+     "logger": "BqLog (binary log)",
+     "threads": 1,
+     "throughput": 14.81,
+     "elapsed_ms": 270.0,
+     "producers_ms": 270.0,
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "logger": "BqLog",
+     "threads": 1,
+     "throughput": 6.25,
+     "elapsed_ms": 640.0,
+     "producers_ms": 638.0,
+     "runs": 3
+    },
+    {
+     "name": "Quill",
+     "url": "https://github.com/odygrd/quill",
+     "logger": "Quill",
+     "threads": 1,
+     "throughput": 5.06,
+     "elapsed_ms": 789.0,
+     "producers_ms": 157.0,
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "logger": "Quill - Macro Free Mode",
+     "threads": 1,
+     "throughput": 4.65,
+     "elapsed_ms": 860.0,
+     "producers_ms": 188.0,
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "logger": "spdlog",
+     "threads": 1,
+     "throughput": 1.78,
+     "elapsed_ms": 2247.0,
+     "producers_ms": 2244.0,
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "logger": "fmtlog",
+     "threads": 1,
+     "throughput": 1.39,
+     "elapsed_ms": 2886.0,
+     "producers_ms": 2869.0,
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "logger": "Boost.Log",
+     "threads": 1,
+     "throughput": 0.5,
+     "elapsed_ms": 7941.0,
+     "producers_ms": 7941.0,
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "threads": 4,
+   "rows": [
+    {
+     "name": "MS BinLog (binary log)",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "logger": "MS BinLog (binary log)",
+     "threads": 4,
+     "throughput": 66.6,
+     "elapsed_ms": 60.0,
+     "producers_ms": 59.0,
+     "runs": 3
+    },
+    {
+     "name": "BqLog (binary log)",
+     "url": "https://github.com/Tencent/BqLog",
+     "logger": "BqLog (binary log)",
+     "threads": 4,
+     "throughput": 14.02,
+     "elapsed_ms": 285.0,
+     "producers_ms": 285.0,
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "logger": "BqLog",
+     "threads": 4,
+     "throughput": 5.94,
+     "elapsed_ms": 673.0,
+     "producers_ms": 673.0,
+     "runs": 3
+    },
+    {
+     "name": "Quill",
+     "url": "https://github.com/odygrd/quill",
+     "logger": "Quill",
+     "threads": 4,
+     "throughput": 5.02,
+     "elapsed_ms": 797.0,
+     "producers_ms": 42.0,
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "logger": "Quill - Macro Free Mode",
+     "threads": 4,
+     "throughput": 4.47,
+     "elapsed_ms": 895.0,
+     "producers_ms": 51.0,
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "logger": "fmtlog",
+     "threads": 4,
+     "throughput": 1.34,
+     "elapsed_ms": 2979.0,
+     "producers_ms": 2905.0,
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "logger": "spdlog",
+     "threads": 4,
+     "throughput": 0.8,
+     "elapsed_ms": 4982.0,
+     "producers_ms": 4980.0,
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "logger": "Boost.Log",
+     "threads": 4,
+     "throughput": 0.51,
+     "elapsed_ms": 7907.0,
+     "producers_ms": 5353.0,
+     "runs": 3
+    }
+   ]
+  }
+ ]
+}

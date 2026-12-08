@@ -1,0 +1,17 @@
+bench: C:\Users\odygr\scratch\release-bench\lb\cmake-build-release\benchmarks\call_site_latency\benchmark_timer_only_call_site_latency_vector_largestr_cold.exe
+pass: 3
+seed: 3717365054
+position: 83
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Cold cache check: sweeping 8192 KiB in the default allocation, a line read before the sweep reloads in 12.5123 ns (median)
+Thread Count 1 - Total messages 20500 - Logger: Timer only - Benchmark: Caller Thread Latency - Scenario: cold
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  21.7  |  22.8  |  25.0  |  27.1  |  28.2  |  29.3  |  33.1  |
+
+
+exit code: 0
+wall time: 2.2 s
+delivery: no log file found
