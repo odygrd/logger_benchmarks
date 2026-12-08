@@ -52,6 +52,7 @@ public:
               : (size > (std::numeric_limits<uint32_t>::max)() ? (std::numeric_limits<uint32_t>::max)()
                                                                : static_cast<uint32_t>(size))}
   {
+    // A buffer of 4 GiB or larger cannot fit in a 32-bit address space.
     static_assert(sizeof(U) == 1, "BinaryData only accepts byte-sized element types");
   }
 
@@ -84,8 +85,8 @@ QUILL_END_EXPORT
  * 1. Copying the raw binary data to the log queue on the hot path (critical section)
  * 2. Deferring the actual formatting to the backend thread (non-critical section)
  *
- * Since the library always writes to human-readable log files, binary data must be formatted
- * appropriately in the formatter implementation :
+ * This codec writes the binary data as text, so the formatter must format it. To write the bytes
+ * themselves, use LOG_BINARY, BinaryWriter or PcapWriter instead. The formatter can:
  *
  * 1. Parse the binary data into a meaningful text representation
  *    (e.g., decode a protocol message into its fields)

@@ -35,7 +35,7 @@ namespace detail
  *
  * Displays elapsed time as seconds (double) or any specified duration type.
  *
- * Can use either TSC-based or system clock-based timing, depending on the
+ * Can use either TSC-based or steady clock-based timing, depending on the
  * template parameter `ClockType`.
  *
  * Example:
@@ -89,6 +89,7 @@ public:
   {
     if constexpr (ClockType == ClockSourceType::Tsc)
     {
+      // TSC elapsed time assumes the counter is monotonic across cores.
       return std::chrono::duration_cast<T>(std::chrono::nanoseconds{
         static_cast<uint64_t>(static_cast<double>(rdtsc() - _start_tp) * _ns_per_tick)});
     }
@@ -122,12 +123,13 @@ private:
 /**
  * Stopwatch using TSC (Time Stamp Counter) for high-resolution timing.
  * The first StopWatchTsc in a process calibrates the TSC on the constructing thread, which takes
- * about 10 ms; construct one early, e.g. at startup, if that matters for the first measurement.
+ * about 10 ms on x86; construct one early, e.g. at startup, if that matters for the first
+ * measurement. AArch64 reads the counter frequency instead.
  */
 using StopWatchTsc = detail::StopWatch<ClockSourceType::Tsc>;
 
 /**
- * Stopwatch using the system clock for timing based on `std::chrono`.
+ * Stopwatch using the steady clock, `std::chrono::steady_clock`.
  */
 using StopWatchChrono = detail::StopWatch<ClockSourceType::System>;
 

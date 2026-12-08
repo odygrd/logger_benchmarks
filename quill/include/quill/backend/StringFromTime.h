@@ -131,7 +131,7 @@ public:
         // minutes ensures coverage for all possible timezones without additional computations.
         _next_recalculation_timestamp = _next_quarter_hour_timestamp(timestamp);
       }
-      else if (_time_zone == Timezone::GmtTime)
+      else
       {
         // otherwise we will only recalculate every noon and midnight. the reason for this is in
         // case user is using PM, AM format etc
@@ -203,6 +203,9 @@ public:
     _prev_minutes = minutes;
     _prev_seconds = seconds;
 
+    // %I and %l
+    uint32_t const hours_12 = (hours == 0) ? 12 : ((hours > 12) ? (hours - 12) : hours);
+
     for (auto const& index : _cached_indexes)
     {
       // for each cached index we have, replace it when the new value
@@ -229,15 +232,13 @@ public:
       case format_type::I:
         if (hours_changed)
         {
-          fmtquill::format_to(&_pre_formatted_ts[index.first], "{:02}",
-                              (hours == 0 ? 12 : (hours > 12 ? hours - 12 : hours)));
+          fmtquill::format_to(&_pre_formatted_ts[index.first], "{:02}", hours_12);
         }
         break;
       case format_type::l:
         if (hours_changed)
         {
-          fmtquill::format_to(&_pre_formatted_ts[index.first], "{:2}",
-                              (hours == 0 ? 12 : (hours > 12 ? hours - 12 : hours)));
+          fmtquill::format_to(&_pre_formatted_ts[index.first], "{:2}", hours_12);
         }
         break;
       case format_type::k:
@@ -571,6 +572,7 @@ protected:
   /***/
   QUILL_NODISCARD static time_t _next_quarter_hour_timestamp(time_t timestamp) noexcept
   {
+    // Log timestamps come from uint64_t nanoseconds, well below the end of 64-bit time_t.
     time_t const next_quarter_hour_ts = _nearest_quarter_hour_timestamp(timestamp) + 900;
     return next_quarter_hour_ts;
   }

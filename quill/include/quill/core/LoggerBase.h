@@ -167,28 +167,46 @@ public:
 
   /**
    * Checks if the given log_statement_level can be logged by this logger
-   * @return bool if a statement can be logged based on the current log level
+   * @return bool if a statement can be logged based on the current log level. Never for
+   * LogLevel::None
    */
   template <LogLevel log_statement_level>
   QUILL_NODISCARD QUILL_ATTRIBUTE_HOT bool should_log_statement() const noexcept
   {
-    return log_statement_level >= get_log_level();
+    if constexpr (log_statement_level >= LogLevel::None)
+    {
+      return false;
+    }
+    else
+    {
+      return log_statement_level >= get_log_level();
+    }
   }
 
   /**
    * Checks if the given log_statement_level can be logged by this logger
    * @param log_statement_level The log level of the log statement to be logged
-   * @return bool if a statement can be logged based on the current log level
+   * @return bool if a statement can be logged based on the current log level. Never for
+   * LogLevel::None
    */
   QUILL_NODISCARD QUILL_ATTRIBUTE_HOT bool should_log_statement(LogLevel log_statement_level) const noexcept
   {
-    return log_statement_level >= get_log_level();
+    return (log_statement_level < LogLevel::None) && (log_statement_level >= get_log_level());
   }
 
   /***/
   QUILL_NODISCARD static bool is_current_thread_backend_thread() noexcept
   {
     return _backend_thread_flag();
+  }
+
+  /**
+   * True from the end of the backend worker's initialization until its final drain has finished.
+   * flush_log() and remove_logger_blocking() do not queue a request while it is false.
+   */
+  QUILL_NODISCARD static bool is_backend_running() noexcept
+  {
+    return _backend_running_flag().load(std::memory_order_acquire);
   }
 
 protected:
@@ -204,12 +222,17 @@ protected:
     _backend_thread_flag() = value;
   }
 
-  // The exported accessor keeps its thread-local state shared with DLL consumers.
-  QUILL_EXPORT static inline bool& _backend_thread_flag() noexcept
+  // The two flags are defined once, in the setup headers: see quill/core/ThreadContextManager.h
+  static bool& _backend_thread_flag() noexcept { return backend_thread_flag(); }
+
+  /***/
+  static void set_backend_running(bool value) noexcept
   {
-    static QUILL_THREAD_LOCAL bool is_backend_thread{false};
-    return is_backend_thread;
+    _backend_running_flag().store(value, std::memory_order_release);
   }
+
+  /***/
+  static std::atomic<bool>& _backend_running_flag() noexcept { return backend_running_flag(); }
 
   static inline QUILL_THREAD_LOCAL ThreadContext* _thread_context = nullptr; /* Set and accessed by the frontend */
 

@@ -32,6 +32,9 @@ QUILL_BEGIN_EXPORT
 template <typename T>
 struct Codec<T, std::enable_if_t<detail::is_wide_string_v<T>>>
 {
+  /** Marks the built-in codec, see detail::framed_record_v */
+  using quill_builtin_codec = Codec;
+
   static size_t compute_encoded_size(SizeCacheVector& conditional_arg_size_cache, T const& arg)
   {
     size_t len;
@@ -99,6 +102,7 @@ struct Codec<T, std::enable_if_t<detail::is_wide_string_v<T>>>
     uint32_t len;
     std::memcpy(&len, buffer, sizeof(len));
     buffer += sizeof(len);
+    // This view may be unaligned. utf8_encode copies the bytes to aligned storage before reading.
     auto arg = std::wstring_view{reinterpret_cast<wchar_t const*>(buffer), len};
     buffer += len * sizeof(wchar_t);
     return arg;
@@ -107,7 +111,11 @@ struct Codec<T, std::enable_if_t<detail::is_wide_string_v<T>>>
   static void decode_and_store_arg(std::byte*& buffer, DynamicFormatArgStore* args_store)
   {
     std::wstring_view const arg = decode_arg(buffer);
-    args_store->push_back(detail::utf8_encode(reinterpret_cast<std::byte const*>(arg.data()), arg.size()));
+
+    if (QUILL_LIKELY(args_store != nullptr))
+    {
+      args_store->push_back(detail::utf8_encode(reinterpret_cast<std::byte const*>(arg.data()), arg.size()));
+    }
   }
 };
 

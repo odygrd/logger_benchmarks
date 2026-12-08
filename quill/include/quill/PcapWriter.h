@@ -170,8 +170,9 @@ public:
    * or if the file already has a sink that does not write the pcap file header of this writer or
    * that has a binary record framing.
    * The sink checks every file that it opens later in the same way, e.g. after the file was
-   * removed, and stays closed for a file that fails the check. Writers that are given the same
-   * file name share its sink, as the other writers do.
+   * removed, and stays closed for a file that fails the check. In `QUILL_NO_EXCEPTIONS` builds a
+   * file that fails the check, also when the sink opens it later, invokes Quill's fatal error path
+   * instead. Writers that are given the same file name share its sink, as the other writers do.
    */
   explicit PcapWriterImpl(std::string const& filename, FileSinkConfig const& sink_config = FileSinkConfig{},
                           uint32_t link_type = link_type_ethernet, uint32_t snapshot_length = default_snapshot_length,
@@ -300,7 +301,10 @@ public:
   void close() { _writer.close(); }
 
   /**
-   * @brief Blocks the caller thread until the packets written so far are flushed to the file.
+   * @brief Blocks the calling thread until the packets it has written so far are flushed to the
+   * file.
+   * @note Without a running backend it returns at once, and the packets stay queued until a
+   * backend runs.
    */
   void flush() { _writer.flush(); }
 

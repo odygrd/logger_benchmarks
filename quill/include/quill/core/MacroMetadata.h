@@ -16,6 +16,18 @@
   #include <string_view>
 #endif
 
+// Defined where the compiler offers __builtin_is_constant_evaluated(), which Clang 8 does not.
+// Asked with __has_builtin where the preprocessor has it, else known for GCC 9 and MSVC, but not
+// under nvcc, whose front end can lack it with a host compiler that has it
+#if defined(__has_builtin)
+  #if __has_builtin(__builtin_is_constant_evaluated)
+    #define QUILL_DETAIL_HAS_IS_CONSTANT_EVALUATED
+  #endif
+#elif !defined(__CUDACC__) &&                                                                      \
+  ((defined(__GNUC__) && (__GNUC__ >= 9)) || (defined(_MSC_VER) && (_MSC_VER >= 1928)))
+  #define QUILL_DETAIL_HAS_IS_CONSTANT_EVALUATED
+#endif
+
 QUILL_BEGIN_NAMESPACE
 
 namespace detail
@@ -35,6 +47,20 @@ QUILL_NODISCARD constexpr std::string_view c_string_view(char const* str) noexce
   }
 #endif
   return std::string_view{str};
+}
+
+/**
+ * @return true in a constant evaluation, e.g. the one of the metadata of a logging macro, and
+ * false at run time, also where the compiler cannot tell: a scan can then find a fact only at
+ * compile time without costing the metadata that is constructed at run time
+ */
+QUILL_NODISCARD constexpr bool is_constant_evaluated() noexcept
+{
+#if defined(QUILL_DETAIL_HAS_IS_CONSTANT_EVALUATED)
+  return __builtin_is_constant_evaluated();
+#else
+  return false;
+#endif
 }
 } // namespace detail
 
@@ -140,6 +166,26 @@ public:
     return (_format_flags & _only_empty_fields_flag) != 0;
   }
 
+  /**
+   * @return true if each character of message_format() is printable ASCII, from ' ' to '~'. The
+   * backend reads it only for a format string that has_only_empty_fields(), so it can be false for
+   * a printable format string with named fields or that fmt rejects
+   */
+  QUILL_NODISCARD constexpr bool has_printable_ascii_format() const noexcept
+  {
+    return (_format_flags & _printable_ascii_flag) != 0;
+  }
+
+  /**
+   * @return true if message_format() can be written between the quotes of a JSON string as it is:
+   * printable ASCII without '"' or '\\'. It is true also for a format string with named fields.
+   * It is found only for metadata constructed at compile time, e.g. the one of a logging macro
+   */
+  QUILL_NODISCARD constexpr bool has_json_safe_format() const noexcept
+  {
+    return (_format_flags & _json_safe_flag) != 0;
+  }
+
   QUILL_NODISCARD Event event() const noexcept { return _event; }
 
   QUILL_NODISCARD bool is_rate_limited() const noexcept { return _is_rate_limited; }
@@ -208,11 +254,15 @@ private:
   /** The flags that _scan_format() finds in a format string */
   static constexpr uint8_t _named_args_flag{1u};
   static constexpr uint8_t _only_empty_fields_flag{2u};
+  static constexpr uint8_t _printable_ascii_flag{4u};
+  static constexpr uint8_t _json_safe_flag{8u};
 
   /**
    * @return _named_args_flag if `fmt` contains named args, else _only_empty_fields_flag if each of
-   * its braces is in a "{}" field, else 0. Both are found in one pass: the macro-free functions
-   * construct the metadata of every record at run time
+   * its braces is in a "{}" field and _printable_ascii_flag if each of its characters is printable
+   * ASCII, with _json_safe_flag in both cases if it is printable ASCII without '"' or '\\'. They
+   * are found in one pass: the macro-free functions construct the metadata of every record at run
+   * time, where _json_safe_flag is not looked for, so that the JSON sinks alone pay for it
    */
   QUILL_NODISCARD static constexpr uint8_t _scan_format(std::string_view fmt) noexcept
   {
@@ -220,13 +270,30 @@ private:
     // member as a function, for every character of every log statement
     char const* const data = fmt.data();
     size_t const size = fmt.size();
+    // Not const: the initializer of a const bool is itself a constant evaluation, where
+    // is_constant_evaluated() is always true. It starts false at run time, which never looks for it
+    bool is_json_safe{detail::is_constant_evaluated()};
+    bool has_named_args{false};
     bool has_only_empty_fields{true};
+    bool is_printable_ascii{true};
     size_t pos{0};
 
     while (pos < size)
     {
       char const c = data[pos];
       ++pos;
+
+      // The most common case, printable ASCII below the braces, takes the fewest tests: each test
+      // costs much more in a constant evaluation, which runs for every log statement
+      if ((c >= ' ') && (c < '{'))
+      {
+        // The JSON sinks escape these two
+        if (is_json_safe && ((c == '"') || (c == '\\')))
+        {
+          is_json_safe = false;
+        }
+        continue;
+      }
 
       if (c == '}')
       {
@@ -237,12 +304,14 @@ private:
 
       if (c != '{')
       {
+        // '|' and '~' are the printable ASCII characters left
+        is_printable_ascii = is_printable_ascii && ((c == '|') || (c == '~'));
         continue;
       }
 
       if (pos >= size)
       {
-        return 0;
+        return has_named_args ? _named_args_flag : 0u;
       }
 
       // first character after the {
@@ -266,11 +335,26 @@ private:
       // such as the dynamic width in "{:{}} {name}" cannot hide a named field that follows it
       if ((fc >= 'a' && fc <= 'z') || (fc >= 'A' && fc <= 'Z') || (fc == '_'))
       {
-        return _named_args_flag;
+        // At run time, or after a '"' or '\\'
+        if (!is_json_safe)
+        {
+          return _named_args_flag;
+        }
+
+        // Scan on for the JSON sinks, which write the format string of a named args message
+        has_named_args = true;
       }
     }
 
-    return has_only_empty_fields ? _only_empty_fields_flag : uint8_t{0};
+    uint8_t const json_safe = (is_printable_ascii && is_json_safe) ? _json_safe_flag : 0u;
+
+    if (has_named_args)
+    {
+      return static_cast<uint8_t>(_named_args_flag | json_safe);
+    }
+
+    return static_cast<uint8_t>((has_only_empty_fields ? _only_empty_fields_flag : 0u) |
+                                (is_printable_ascii ? _printable_ascii_flag : 0u) | json_safe);
   }
 
   /** @return the position after the last path separator of `str`, 0 without one */
@@ -345,12 +429,12 @@ namespace detail
  * The record of a macro-free call whose format string is a literal, see LogFunctions.h: the
  * pointers to the strings of the call and the facts about them that the backend needs.
  *
- * packed holds, from the lowest bit:
- *   line          20 bits
- *   fmt_len       16 bits
- *   file_len      14 bits
- *   file_name_pos 12 bits
- *   format_flags   2 bits, MacroMetadata::format_flags()
+ * A copied record holds its full line in fields.source and zero in fields.format.
+ * For a literal, fields.source holds its line (low 20 bits) and file name position (high 12).
+ * The other word holds the format length (low 16), file length (next 14) and format flags
+ * (high 2). It is nonzero: even an empty format has the only-empty-fields flag.
+ * Named args (1) and only empty fields (2) are exclusive, so 3 can represent only empty
+ * fields in a printable format (6). The JSON sinks escape the format of a literal record.
  */
 struct StaticRuntimeMetadata
 {
@@ -359,54 +443,63 @@ struct StaticRuntimeMetadata
   static constexpr size_t max_file_len{(1u << 14u) - 1u};
   static constexpr size_t max_file_name_pos{(1u << 12u) - 1u};
 
-  /**
-   * @return the facts packed, or 0 if one is above its maximum, e.g. the line of generated code.
-   * A call that does not fit copies its format string and source location instead. A packed value
-   * is never 0: a format string has a length or, when it is empty, only empty fields
-   */
-  QUILL_NODISCARD static constexpr uint64_t pack(uint32_t line, size_t fmt_len, size_t file_len,
-                                                 size_t file_name_pos, uint8_t format_flags) noexcept
+  struct PackedFields
+  {
+    uint32_t source;
+    uint32_t format;
+  };
+
+  /** A fact above its limit makes this a copied record, with its full source line. */
+  QUILL_NODISCARD static constexpr PackedFields pack(uint32_t line, size_t fmt_len, size_t file_len,
+                                                     size_t file_name_pos, uint8_t format_flags) noexcept
   {
     if ((line > max_line) || (fmt_len > max_fmt_len) || (file_len > max_file_len) ||
         (file_name_pos > max_file_name_pos))
     {
-      return 0;
+      return {line, 0};
     }
 
-    return static_cast<uint64_t>(line) | (static_cast<uint64_t>(fmt_len) << 20u) |
-      (static_cast<uint64_t>(file_len) << 36u) | (static_cast<uint64_t>(file_name_pos) << 50u) |
-      (static_cast<uint64_t>(format_flags) << 62u);
+    uint32_t const flags = ((format_flags & 6u) == 6u) ? 3u : (format_flags & 3u);
+    return {line | static_cast<uint32_t>(file_name_pos << 20u),
+            static_cast<uint32_t>(fmt_len) | (static_cast<uint32_t>(file_len) << 16u) | (flags << 30u)};
   }
 
-  QUILL_NODISCARD constexpr uint32_t line() const noexcept
+  /** @return true if the record refers to the literals of the call, false if it copies them */
+  QUILL_NODISCARD constexpr bool has_literal_metadata() const noexcept
   {
-    return static_cast<uint32_t>(packed & max_line);
+    return fields.format != 0;
   }
+
+  QUILL_NODISCARD constexpr uint32_t line() const noexcept { return fields.source & max_line; }
+
+  /** @return the line of a call that copies its format string, see has_literal_metadata() */
+  QUILL_NODISCARD constexpr uint32_t copied_line() const noexcept { return fields.source; }
 
   QUILL_NODISCARD constexpr uint32_t fmt_len() const noexcept
   {
-    return static_cast<uint32_t>((packed >> 20u) & max_fmt_len);
+    return fields.format & max_fmt_len;
   }
 
   QUILL_NODISCARD constexpr uint16_t file_len() const noexcept
   {
-    return static_cast<uint16_t>((packed >> 36u) & max_file_len);
+    return static_cast<uint16_t>((fields.format >> 16u) & max_file_len);
   }
 
   QUILL_NODISCARD constexpr uint16_t file_name_pos() const noexcept
   {
-    return static_cast<uint16_t>((packed >> 50u) & max_file_name_pos);
+    return static_cast<uint16_t>(fields.source >> 20u);
   }
 
   QUILL_NODISCARD constexpr uint8_t format_flags() const noexcept
   {
-    return static_cast<uint8_t>(packed >> 62u);
+    auto const flags = static_cast<uint8_t>(fields.format >> 30u);
+    return (flags == 3u) ? static_cast<uint8_t>(6u) : flags;
   }
 
   char const* fmt;
   char const* file;
   char const* function;
-  uint64_t packed;
+  PackedFields fields;
 };
 } // namespace detail
 

@@ -27,6 +27,7 @@
 #include "quill/core/Attributes.h"
 #include "quill/core/BoundedSPSCQueue.h"
 #include "quill/core/BufferUtilities.h"
+#include "quill/core/ByteScan.h"
 #include "quill/core/ChronoTimeUtils.h"
 #include "quill/core/Codec.h"
 #include "quill/core/Common.h"
@@ -50,7 +51,6 @@
 
 #ifndef QUILL_MODULE
   #include <algorithm>
-  #include <array>
   #include <atomic>
   #include <chrono>
   #include <condition_variable>
@@ -123,6 +123,7 @@ public:
    */
   QUILL_NODISCARD uint64_t time_since_epoch(uint64_t rdtsc_value) const
   {
+    // Clock conversions keep the last configuration check until the next backend start.
     if (QUILL_UNLIKELY(!_is_rdtsc_clock_config_valid.load(std::memory_order_relaxed)))
     {
       QUILL_THROW(
@@ -246,6 +247,8 @@ public:
     std::thread worker(
       [this, options]()
       {
+        // Initialization can invoke callbacks before the worker is published as running.
+        LoggerBase::set_current_thread_is_backend_thread(true);
         QUILL_TRY { _init(options); }
 #if !defined(QUILL_NO_EXCEPTIONS)
         QUILL_CATCH(std::exception const& e)
@@ -318,7 +321,11 @@ public:
 
         // exit
         _run_guarded([&]() { _exit(); });
+        _clear_backend_thread_flag();
 
+        // Before the thread-local destructors of this thread run: one that logs with immediate
+        // flush would queue a flush that no backend processes, and stop() would wait forever
+        _clear_backend_running_flag();
         _has_worker_thread_exited.store(true);
       });
 
@@ -361,8 +368,12 @@ public:
     {
       // The backend thread was terminated externally without completing its exit sequence.
       // This can happen on Windows when Quill is used inside a DLL
-      // Drain any remaining log messages on this thread as a best-effort fallback.
+      // Drain any remaining log messages on this thread as a best-effort fallback, marked as the
+      // backend thread so a sink callback that logs does not wait for itself.
+      LoggerBase::set_current_thread_is_backend_thread(true);
       _run_guarded([&]() { _exit(); });
+      _clear_backend_thread_flag();
+      _clear_backend_running_flag();
     }
 
     _worker_thread_id.store(0);
@@ -405,7 +416,13 @@ private:
    */
   QUILL_ATTRIBUTE_COLD void _release_scratch_state() noexcept
   {
-    _release_memory(_logger_removal_flags);
+    // A remove_logger_blocking() call whose request was read still waits for its flag: keep the
+    // entries, so that a backend started later sets the flag when it removes the logger
+    if (_logger_removal_flags.empty())
+    {
+      _release_memory(_logger_removal_flags);
+    }
+
     _release_memory(_removed_loggers);
     _release_memory(_loggers_pending_removal);
     _logger_removal_reads_queues = false;
@@ -419,6 +436,8 @@ private:
     _active_sinks_cache_generation = 0;
     _named_arg_value_buffer = fmtquill::memory_buffer{};
     _named_args_template_cache.clear();
+    _release_memory(_runtime_named_format);
+    _release_memory(_runtime_arg_names);
     _release_memory(_dynamic_metric_labels);
     _release_memory(_mdc_fields);
     _release_memory(_mdc_keys);
@@ -458,13 +477,6 @@ private:
     _options.check_printable_char = nullptr;
   }
 
-  /** check_printable_char() evaluated once for each byte value */
-  struct PrintableChars
-  {
-    std::array<bool, 256> printable{};
-    bool printable_ascii{false}; /**< every byte from ' ' to '~' is printable */
-  };
-
   /** A sink of the loggers */
   struct ActiveSink
   {
@@ -478,10 +490,27 @@ private:
   {
     QUILL_TRY { fn(); }
 #if !defined(QUILL_NO_EXCEPTIONS)
-    QUILL_CATCH(std::exception const& e) { _notify_error(e.what()); }
-    QUILL_CATCH_ALL() { _notify_error(std::string{"Caught unhandled exception."}); }
+    QUILL_CATCH_ALL() { _notify_current_exception(); }
 #endif
   }
+
+#if !defined(QUILL_NO_EXCEPTIONS)
+  /**
+   * Reports the exception that is being handled. Best effort: a failure to report it, e.g. to
+   * allocate the message, is ignored, so that the caller's handling completes
+   */
+  QUILL_ATTRIBUTE_COLD QUILL_NOINLINE void _notify_current_exception(
+    char const* prefix = "") noexcept
+  {
+    QUILL_TRY
+    {
+      QUILL_TRY { throw; }
+      QUILL_CATCH(std::exception const& e) { _notify_error(std::string{prefix} + e.what()); }
+      QUILL_CATCH_ALL() { _notify_error(std::string{prefix} + "Caught unhandled exception."); }
+    }
+    QUILL_CATCH_ALL() {}
+  }
+#endif
 
 #if defined(QUILL_NO_EXCEPTIONS)
   /**
@@ -714,6 +743,7 @@ private:
           // set the flag back to false since we woke up here
           _wake_up_flag = false;
 
+          // Only notify() contends with the short resync under the wake-up mutex.
           // After waking up resync rdtsc clock again and resume
           _resync_rdtsc_clock();
         }
@@ -735,6 +765,7 @@ private:
       }
     }
 
+    // An allocation failure before a record is decoded can exit this poll before the end hook runs.
     // poll hook
     if (QUILL_UNLIKELY(static_cast<bool>(_options.backend_worker_on_poll_end)))
     {
@@ -786,12 +817,17 @@ private:
 
     (void)get_thread_name();
 
-    // Keeps get_scoped_thread_context_impl() emitted with the backend, in both worker modes, for
-    // compilers without QUILL_ATTRIBUTE_USED (MSVC). The pointer must be volatile: MSVC drops an
-    // unused address and then does not emit the function, so the files that log fail to link.
-    // Not called, which would give this thread a thread context
+    // Keeps get_scoped_thread_context_impl() and the two flags of LoggerBase emitted with the
+    // backend, in both worker modes, for compilers without QUILL_ATTRIBUTE_USED (MSVC). The
+    // pointers must be volatile: MSVC drops an unused address and then does not emit the function,
+    // so the files that log fail to link. The first is not called, which would give this thread a
+    // thread context, and calls of the flags below can be inlined
     auto const volatile scoped_thread_context_impl{&get_scoped_thread_context_impl};
+    auto const volatile backend_thread_flag_impl{&backend_thread_flag};
+    auto const volatile backend_running_flag_impl{&backend_running_flag};
     (void)scoped_thread_context_impl;
+    (void)backend_thread_flag_impl;
+    (void)backend_running_flag_impl;
 
     // Zero limits make no sense as we can't process anything; normalize them to 1
     if (_options.transit_events_hard_limit == 0)
@@ -826,6 +862,7 @@ private:
     uint32_t const worker_thread_id = get_thread_id();
     _worker_thread_id.store(worker_thread_id);
     LoggerBase::set_current_thread_is_backend_thread(true);
+    LoggerBase::set_backend_running(true);
   }
 
   /***/
@@ -833,6 +870,12 @@ private:
   {
     LoggerBase::set_current_thread_is_backend_thread(false);
   }
+
+  /**
+   * Called once the final drain has finished, so flush_log() and remove_logger_blocking() return
+   * instead of queuing a request that no backend would process and waiting for it forever.
+   */
+  void _clear_backend_running_flag() noexcept { LoggerBase::set_backend_running(false); }
 
   /**
    * Logging thread exit function that flushes everything after stop() is called
@@ -866,6 +909,8 @@ private:
         continue;
       }
 
+      // An allocation failure before a record is decoded can end the drain early. FileSink still
+      // flushes on destruction.
       // The frontend threads are expected to have stopped logging, so there is nothing to wait for
       size_t const cached_transit_events_count = _populate_transit_events_from_frontend_queues(false);
       if (cached_transit_events_count > 0)
@@ -883,7 +928,6 @@ private:
     _cleanup_invalidated_thread_contexts();
 
     _draining_shutdown_diagnostics = false;
-    _clear_backend_thread_flag();
   }
 
   /**
@@ -924,7 +968,7 @@ private:
 
       if (cached_transit_events_count != 0)
       {
-        _thread_contexts_with_cached_transit_events.push_back(thread_context);
+        _add_thread_context_with_cached_events(*thread_context);
         total_cached_transit_events_count += cached_transit_events_count;
       }
     }
@@ -1003,7 +1047,7 @@ private:
 
       if (!_populate_transit_event_from_frontend_queue(read_pos, thread_context, ts_now, steady_ts_now, head_deferred))
       {
-        // If _get_transit_event_from_queue returns false, stop reading
+        // If _populate_transit_event_from_frontend_queue returns false, stop reading
         break;
       }
 
@@ -1026,6 +1070,30 @@ private:
     }
 
     return thread_context->_transit_event_buffer->size();
+  }
+
+  /**
+   * Lazy initialization of the rdtsc clock on the backend thread, only if a logger uses it.
+   * Calibrating the tick rate the first time takes about 10 ms.
+   * @return the clock, now published in _rdtsc_clock
+   */
+  QUILL_ATTRIBUTE_COLD QUILL_NOINLINE RdtscClock const* _init_rdtsc_clock()
+  {
+    if (!_rdtsc_clock_owner)
+    {
+      _rdtsc_clock_owner = std::make_unique<RdtscClock>(_options.rdtsc_resync_interval);
+    }
+    else
+    {
+      _rdtsc_clock_owner->reconfigure(_options.rdtsc_resync_interval);
+    }
+
+    // Publish only after construction or reconfiguration has completed. The allocation remains
+    // stable across every backend stop/start cycle.
+    _rdtsc_clock.store(_rdtsc_clock_owner.get(), std::memory_order_release);
+    _last_rdtsc_resync_time = std::chrono::steady_clock::now();
+
+    return _rdtsc_clock_owner.get();
   }
 
   /**
@@ -1088,6 +1156,28 @@ private:
     return word;
   }
 
+  /**
+   * Decodes the arguments of the record at read_pos into _format_args_store. When decoding throws,
+   * reports the error and moves read_pos past the arguments: the record is dropped, as decoding it
+   * again could read objects that were already moved out of the queue
+   * @return false if the record is dropped
+   */
+  QUILL_NODISCARD QUILL_ATTRIBUTE_HOT bool _decode_args(FormatArgsDecoder format_args_decoder, std::byte*& read_pos)
+  {
+    QUILL_MAYBE_UNUSED std::byte* const args_begin = read_pos;
+    QUILL_TRY { format_args_decoder(read_pos, &_format_args_store); }
+#if !defined(QUILL_NO_EXCEPTIONS)
+    QUILL_CATCH_ALL()
+    {
+      read_pos = args_begin;
+      format_args_decoder(read_pos, nullptr);
+      _notify_current_exception("Quill ERROR: Dropped a record that failed to decode: ");
+      return false;
+    }
+#endif
+    return true;
+  }
+
   /***/
   QUILL_ATTRIBUTE_HOT bool _populate_transit_event_from_frontend_queue(std::byte*& read_pos,
                                                                        ThreadContext* thread_context,
@@ -1098,15 +1188,15 @@ private:
                  "transit_event_buffer is nullptr in "
                  "BackendWorker::_populate_transit_event_from_frontend_queue()");
 
-    // Clear the decoded arguments on every exit. If decoding throws, the record stays in the
-    // queue and is decoded again on the next poll, which must not append to stale arguments,
-    // and must find the objects that a DeferredFormatCodec formats in the queue alive.
+    // Clear the decoded arguments on every exit, also destroying the objects that a
+    // DeferredFormatCodec formats in the queue. A record whose decoding fails is dropped, see
+    // _decode_args(). Only a failure before its arguments are decoded, e.g. to allocate a transit
+    // event or to copy runtime metadata, leaves the record to be read again on the next poll.
     struct FormatArgsStoreClearer
     {
-      ~FormatArgsStoreClearer() { store.clear(destroy_queued_objects); }
+      ~FormatArgsStoreClearer() { store.clear(); }
       DynamicFormatArgStore& store;
-      bool destroy_queued_objects;
-    } format_args_store_clearer{_format_args_store, false};
+    } format_args_store_clearer{_format_args_store};
 
     // Allocate a new TransitEvent or use an existing one to store the message from the queue
     TransitEvent* transit_event{nullptr};
@@ -1121,6 +1211,7 @@ private:
       // attempt succeeds at the current capacity without allocating.
       // Pass a literal here: formatting a message could allocate and throw again, and an
       // exception escaping this handler would skip event processing and prevent recovery.
+      // Converting the literal to std::string can still throw if memory remains exhausted.
       _notify_error(
         "Quill ERROR: Failed to expand the transit event buffer (allocation failure). "
         "The log message remains in the thread queue and will be retried");
@@ -1173,33 +1264,23 @@ private:
       // If using the rdtsc clock, convert the value to nanoseconds since epoch.
       // This conversion ensures that every transit inserted in the buffer below has a timestamp in
       // nanoseconds since epoch, allowing compatibility with Logger objects using different clocks.
-      if (QUILL_UNLIKELY(!_rdtsc_clock.load(std::memory_order_relaxed)))
-      {
-        // Lazy initialization of rdtsc clock on the backend thread only if the user decides to use
-        // it. Calibrating the tick rate the first time takes about 10 ms.
-        if (!_rdtsc_clock_owner)
-        {
-          _rdtsc_clock_owner = std::make_unique<RdtscClock>(_options.rdtsc_resync_interval);
-        }
-        else
-        {
-          _rdtsc_clock_owner->reconfigure(_options.rdtsc_resync_interval);
-        }
+      RdtscClock const* rdtsc_clock = _rdtsc_clock.load(std::memory_order_relaxed);
 
-        // Publish only after construction or reconfiguration has completed. The allocation remains
-        // stable across every backend stop/start cycle.
-        _rdtsc_clock.store(_rdtsc_clock_owner.get(), std::memory_order_release);
-        _last_rdtsc_resync_time = std::chrono::steady_clock::now();
+      if (QUILL_UNLIKELY(!rdtsc_clock))
+      {
+        rdtsc_clock = _init_rdtsc_clock();
       }
 
       // Convert the rdtsc value to nanoseconds since epoch.
-      transit_event->timestamp =
-        _rdtsc_clock.load(std::memory_order_relaxed)->time_since_epoch(transit_event->timestamp);
+      transit_event->timestamp = rdtsc_clock->time_since_epoch(transit_event->timestamp);
     }
 
-    bool const is_mdc_event = (transit_event->macro_metadata->event() == MacroMetadata::Event::MdcSet) ||
-      (transit_event->macro_metadata->event() == MacroMetadata::Event::MdcErase) ||
-      (transit_event->macro_metadata->event() == MacroMetadata::Event::MdcClear);
+    // The event of the record as the frontend wrote it. Decoding a dynamic metric and applying
+    // runtime metadata replace macro_metadata, which then holds a Metric and a Log event
+    MacroMetadata::Event const event = transit_event->macro_metadata->event();
+
+    bool const is_mdc_event = (event == MacroMetadata::Event::MdcSet) ||
+      (event == MacroMetadata::Event::MdcErase) || (event == MacroMetadata::Event::MdcClear);
 
     // Custom epoch time is authoritative; built-in clocks and custom clocks of raw ticks or of wall
     // time use normal ordering. An MDC event changes the state of its thread and is not written,
@@ -1230,7 +1311,7 @@ private:
       }
     }
 
-    if (transit_event->macro_metadata->event() == MacroMetadata::Event::DynamicMetric)
+    if (event == MacroMetadata::Event::DynamicMetric)
     {
       if (!_decode_dynamic_metric(read_pos, transit_event))
       {
@@ -1238,7 +1319,7 @@ private:
       }
     }
 
-    if (transit_event->macro_metadata->event() != MacroMetadata::Event::Metric)
+    if ((event != MacroMetadata::Event::Metric) && (event != MacroMetadata::Event::DynamicMetric))
     {
       uintptr_t const decoder_bits = static_cast<uintptr_t>(_load_header_word(header, 3));
       FormatArgsDecoder format_args_decoder;
@@ -1246,30 +1327,32 @@ private:
 
       if (is_mdc_event)
       {
-        _apply_mdc_event(*thread_context, transit_event->macro_metadata->event(), format_args_decoder, read_pos);
+        _apply_mdc_event(*thread_context, event, format_args_decoder, read_pos);
       }
       else
       {
-        MacroMetadata::Event const record_event = transit_event->macro_metadata->event();
-        bool const is_static_runtime_metadata =
-          (record_event == MacroMetadata::Event::LogWithStaticRuntimeMetadata);
+        bool const is_static_runtime_metadata = (event == MacroMetadata::Event::LogWithStaticRuntimeMetadata);
         bool const is_dynamic_runtime_metadata =
-          (record_event == MacroMetadata::Event::LogWithRuntimeMetadataDeepCopy) ||
-          (record_event == MacroMetadata::Event::LogWithRuntimeMetadataShallowCopy) ||
-          (record_event == MacroMetadata::Event::LogWithRuntimeMetadataHybridCopy);
+          (event == MacroMetadata::Event::LogWithRuntimeMetadataDeepCopy) ||
+          (event == MacroMetadata::Event::LogWithRuntimeMetadataShallowCopy) ||
+          (event == MacroMetadata::Event::LogWithRuntimeMetadataHybridCopy);
 
         if (is_static_runtime_metadata || is_dynamic_runtime_metadata)
         {
-          _apply_runtime_metadata(read_pos, transit_event);
+          _apply_runtime_metadata(read_pos, transit_event, *thread_context->_transit_event_buffer);
         }
 
-        // we need to check and do not try to format the flush events as that wouldn't be valid,
-        // nor the binary records, which are written as they are
-        if ((transit_event->macro_metadata->event() != MacroMetadata::Event::Flush) &&
-            (transit_event->macro_metadata->event() != MacroMetadata::Event::LoggerRemovalRequest) &&
-            (transit_event->macro_metadata->event() != MacroMetadata::Event::Binary))
+        switch (event)
         {
-          format_args_decoder(read_pos, _format_args_store);
+        default:
+        {
+          // A log record, with or without runtime metadata, or a backtrace event, which is
+          // formatted. Flush and logger removal events are not, and binary records are written
+          // as they are
+          if (!_decode_args(format_args_decoder, read_pos))
+          {
+            return true;
+          }
 
           MacroMetadata const& macro_metadata = *transit_event->macro_metadata;
 
@@ -1293,12 +1376,13 @@ private:
               // Runtime metadata format strings are user generated and can be unique per call;
               // caching them would grow the cache without bound for the lifetime of the backend, so
               // process them without caching
-              auto const [message_format, arg_names] = process_named_args_format_message(std::string_view{
-                macro_metadata.message_format(), macro_metadata.message_format_size()});
+              process_named_args_format_message(
+                {macro_metadata.message_format(), macro_metadata.message_format_size()},
+                _runtime_named_format, _runtime_arg_names);
 
-              (void)_populate_formatted_named_args(transit_event, arg_names);
-              _populate_formatted_log_message(transit_event, formatted_msg, message_format.data(),
-                                              message_format.size(), nullptr);
+              (void)_populate_formatted_named_args(transit_event, _runtime_arg_names);
+              _populate_formatted_log_message(transit_event, formatted_msg, _runtime_named_format.data(),
+                                              _runtime_named_format.size(), nullptr);
               _sanitize_named_arg_values(transit_event);
             }
             else
@@ -1313,11 +1397,18 @@ private:
 
               std::string const& positional_format = named_args_template.format();
 
-              _populate_formatted_log_message(
+              bool const built_from_values = has_all_values && named_args_template.can_build_from_values();
+              bool const values_need_check = _populate_formatted_log_message(
                 transit_event, formatted_msg, positional_format.data(), positional_format.size(),
-                (has_all_values && named_args_template.can_build_from_values()) ? &named_args_template : nullptr);
+                built_from_values ? &named_args_template : nullptr);
 
-              _sanitize_named_arg_values(transit_event);
+              // Each named value occurs verbatim in a successfully assembled message. When that
+              // message contained no rejected byte, only additional, unprinted values need checking.
+              if (!built_from_values || values_need_check ||
+                  (transit_event->extra_data->named_args.size() != named_args_template.arg_names().size()))
+              {
+                _sanitize_named_arg_values(transit_event);
+              }
             }
 
             _set_transit_event_mdc(*thread_context, transit_event);
@@ -1334,8 +1425,9 @@ private:
             _clear_named_args(transit_event);
           }
 #endif
+          break;
         }
-        else if (transit_event->macro_metadata->event() == MacroMetadata::Event::Binary)
+        case MacroMetadata::Event::Binary:
         {
           // The bytes are kept where a formatted message is, until the event is processed
           std::string_view const bytes = Codec<std::string_view>::decode_arg(read_pos);
@@ -1364,8 +1456,9 @@ private:
             return true;
           }
 #endif
+          break;
         }
-        else if (transit_event->macro_metadata->event() == MacroMetadata::Event::Flush)
+        case MacroMetadata::Event::Flush:
         {
           // if this is a flush event then we do not need to format anything for the
           // transit_event, but we need to set the transit event's flush_flag pointer instead
@@ -1373,8 +1466,9 @@ private:
           std::memcpy(&flush_flag_tmp, read_pos, sizeof(uintptr_t));
           transit_event->set_flush_flag(reinterpret_cast<std::atomic<bool>*>(flush_flag_tmp));
           read_pos += sizeof(uintptr_t);
+          break;
         }
-        else if (transit_event->macro_metadata->event() == MacroMetadata::Event::LoggerRemovalRequest)
+        case MacroMetadata::Event::LoggerRemovalRequest:
         {
           // Store the logger name and the sync flag
           uintptr_t logger_removal_flag_tmp;
@@ -1384,12 +1478,8 @@ private:
 
           _logger_removal_flags.emplace(
             std::string{logger_name}, reinterpret_cast<std::atomic<bool>*>(logger_removal_flag_tmp));
+          break;
         }
-        else
-        {
-          QUILL_ASSERT(
-            false,
-            "Unhandled event type in BackendWorker::_populate_transit_event_from_frontend_queue()");
         }
       }
     }
@@ -1406,9 +1496,6 @@ private:
       // commit this transit event
       thread_context->_transit_event_buffer->push_back();
     }
-
-    // The record is consumed and is not decoded again
-    format_args_store_clearer.destroy_queued_objects = true;
 
     return true;
   }
@@ -1450,6 +1537,16 @@ private:
     _batch_interrupted = ((processed_events == max_events) || (_batch_reads_left == 0)) &&
       !_thread_contexts_with_cached_transit_events.empty();
   }
+
+  /**
+   * A thread with cached transit events and the timestamp of its oldest one. A read adds events
+   * after it, and only _process_lowest_timestamp_transit_event() removes it, so it is updated there
+   */
+  struct CachedThreadContext
+  {
+    uint64_t front_timestamp;
+    ThreadContext* thread_context;
+  };
 
   /** The queue reads of one batch check */
   struct BatchReads
@@ -1638,7 +1735,7 @@ private:
 
       if (cached_transit_events_count != 0)
       {
-        _thread_contexts_with_cached_transit_events.push_back(&thread_context);
+        _add_thread_context_with_cached_events(thread_context);
         return true;
       }
 
@@ -1664,6 +1761,13 @@ private:
     return true;
   }
 
+  /** Adds a thread with cached events to _thread_contexts_with_cached_transit_events */
+  void _add_thread_context_with_cached_events(ThreadContext& thread_context)
+  {
+    _thread_contexts_with_cached_transit_events.push_back(CachedThreadContext{
+      thread_context._transit_event_buffer->front()->timestamp, &thread_context});
+  }
+
   QUILL_NODISCARD static bool _is_queue_empty(ThreadContext& thread_context) noexcept
   {
     return thread_context.has_unbounded_queue_type()
@@ -1681,8 +1785,10 @@ private:
 
   /**
    * Processes the cached transit event with the minimum timestamp
-   * @param max_timestamp the newest timestamp that can be processed, see _batch_timestamp_limit
+   * @param max_timestamp the newest timestamp that can be processed, see _batch_timestamp_limit.
+   * The events of custom clocks of epoch time are processed past it
    * @return false when there is no cached event, or when the oldest is newer than max_timestamp
+   * and none is of a custom clock of epoch time
    */
   QUILL_ATTRIBUTE_HOT bool _process_lowest_timestamp_transit_event(
     uint64_t max_timestamp = (std::numeric_limits<uint64_t>::max)())
@@ -1694,28 +1800,34 @@ private:
     }
 
     // Get the lowest timestamp. Only the threads with cached events are compared, so that the
-    // cost of an event does not grow with the number of the threads that are not logging
-    size_t lowest_timestamp_index{0};
-    uint64_t min_ts{_thread_contexts_with_cached_transit_events[0]->_transit_event_buffer->front()->timestamp};
+    // cost of an event does not grow with the number of the threads that are not logging. The
+    // timestamp of the oldest event of each is kept next to it, so the comparison reads one array.
+    // Which thread is oldest changes from one event to the next when several threads log, so the
+    // oldest entry is selected with conditional expressions, which the compiler can turn into
+    // conditional moves instead of an often mispredicted branch. The first of equal timestamps is kept
+    CachedThreadContext* const first = _thread_contexts_with_cached_transit_events.data();
+    CachedThreadContext* const end = first + _thread_contexts_with_cached_transit_events.size();
+    CachedThreadContext* oldest{first};
+    uint64_t min_ts{oldest->front_timestamp};
 
-    for (size_t i = 1; i < _thread_contexts_with_cached_transit_events.size(); ++i)
+    for (CachedThreadContext* it = first + 1; it != end; ++it)
     {
-      uint64_t const timestamp =
-        _thread_contexts_with_cached_transit_events[i]->_transit_event_buffer->front()->timestamp;
+      uint64_t const timestamp = it->front_timestamp;
+      oldest = (timestamp < min_ts) ? it : oldest;
+      min_ts = (timestamp < min_ts) ? timestamp : min_ts;
+    }
 
-      if (min_ts > timestamp)
+    if (QUILL_UNLIKELY(min_ts > max_timestamp))
+    {
+      oldest = _find_oldest_custom_epoch_clock_event();
+
+      if (!oldest)
       {
-        min_ts = timestamp;
-        lowest_timestamp_index = i;
+        return false;
       }
     }
 
-    if (min_ts > max_timestamp)
-    {
-      return false;
-    }
-
-    ThreadContext* thread_context = _thread_contexts_with_cached_transit_events[lowest_timestamp_index];
+    ThreadContext* thread_context = oldest->thread_context;
     TransitEvent* transit_event = thread_context->_transit_event_buffer->front();
     QUILL_ASSERT(
       transit_event,
@@ -1757,13 +1869,19 @@ private:
 
     thread_context->_transit_event_buffer->pop_front();
 
-    if (QUILL_UNLIKELY(thread_context->_transit_event_buffer->empty()))
+    // The event that followed is now the oldest of the thread. Processing an event does not add
+    // events to the buffer, so it is where it was
+    if (QUILL_UNLIKELY(!next_event))
     {
-      _thread_contexts_with_cached_transit_events.erase(_thread_contexts_with_cached_transit_events.begin() +
-                                                        static_cast<std::ptrdiff_t>(lowest_timestamp_index));
+      _thread_contexts_with_cached_transit_events.erase(
+        _thread_contexts_with_cached_transit_events.begin() + (oldest - first));
 
       // Records still in its queue can be older than the next cached event
       _batch_drained_thread_context = thread_context;
+    }
+    else
+    {
+      oldest->front_timestamp = next_event->timestamp;
     }
 
     if (flush_flag)
@@ -1831,9 +1949,10 @@ private:
         {
           // this is a backtrace log and we will store the transit event
           // the storage keeps a copy of transit_event and not the existing
-          // the transit events are reused
+          // the transit events are reused. transit_event is the front() of the thread's buffer
           transit_event.logger_base->_backtrace_storage->store(
-            transit_event, thread_context.thread_id(), thread_context.thread_name());
+            transit_event, thread_context._transit_event_buffer->stores_front_metadata(),
+            thread_context.thread_id(), thread_context.thread_name());
         }
         else
         {
@@ -1857,6 +1976,7 @@ private:
         transit_event.logger_base->_backtrace_storage = std::make_shared<BacktraceStorage>();
       }
 
+      // The frontend formats this capacity from a uint32_t as an unsigned decimal.
       transit_event.logger_base->_backtrace_storage->set_capacity(
         static_cast<uint32_t>(std::stoul(std::string{transit_event.formatted_msg})));
     }
@@ -1888,6 +2008,7 @@ private:
     }
     else if (transit_event.macro_metadata->event() == MacroMetadata::Event::Metric)
     {
+      // Metric decoding sets the payload before this event can be processed.
       _check_output_timestamp_order(transit_event);
       _write_metric_sample(transit_event, thread_context.thread_id(), thread_context.thread_name());
 
@@ -1904,15 +2025,43 @@ private:
     }
   }
 
+  /**
+   * The events of a custom clock of epoch time, e.g. the time of a simulation, never wait for the
+   * grace period, and their timestamps are not ordered with those of other clocks. A batch limited
+   * to the events up to a cutoff of system time, see _batch_timestamp_limit, still writes them: the
+   * oldest event of a thread is taken only, so the order of each thread is kept.
+   * @return the thread with the oldest such event first in its cache, or nullptr
+   */
+  QUILL_ATTRIBUTE_COLD QUILL_NOINLINE CachedThreadContext* _find_oldest_custom_epoch_clock_event() noexcept
+  {
+    CachedThreadContext* oldest{nullptr};
+
+    for (CachedThreadContext& cached : _thread_contexts_with_cached_transit_events)
+    {
+      if (_has_custom_epoch_clock(*cached.thread_context->_transit_event_buffer->front()) &&
+          (!oldest || (cached.front_timestamp < oldest->front_timestamp)))
+      {
+        oldest = &cached;
+      }
+    }
+
+    return oldest;
+  }
+
+  /***/
+  QUILL_NODISCARD static bool _has_custom_epoch_clock(TransitEvent const& transit_event) noexcept
+  {
+    UserClockSource const* const user_clock = transit_event.logger_base->_user_clock;
+    return user_clock && (user_clock->timestamp_type() == TimestampType::EpochNanoseconds);
+  }
+
   /** Checks regular output records after selection, leaving the transit buffers in timestamp order. */
   QUILL_ATTRIBUTE_HOT void _check_output_timestamp_order(TransitEvent& transit_event)
   {
     // A simulation can use an arbitrary epoch while another logger in the same process uses wall
     // time, so the timestamps of custom epoch clocks are not compared with the other ones. Custom
     // wall clocks use the normal timeline.
-    auto const* user_clock = transit_event.logger_base->_user_clock;
-    bool const has_custom_epoch_clock =
-      user_clock && (user_clock->timestamp_type() == TimestampType::EpochNanoseconds);
+    bool const has_custom_epoch_clock = _has_custom_epoch_clock(transit_event);
 
     if (_options.ensure_monotonic_output_timestamps)
     {
@@ -2734,98 +2883,86 @@ private:
   void _apply_mdc_event(ThreadContext& thread_context, MacroMetadata::Event event,
                         FormatArgsDecoder format_args_decoder, std::byte*& read_pos)
   {
+    // Once the arguments are decoded, a failure is reported and the record is not read again:
+    // decoding it again would read objects that were moved out of the queue
     if (event == MacroMetadata::Event::MdcSet)
     {
-      format_args_decoder(read_pos, _format_args_store);
+      if (!_decode_args(format_args_decoder, read_pos))
+      {
+        return;
+      }
 
       QUILL_ASSERT((_format_args_store.size() % 2) == 0,
                    "MdcSet decoded argument count mismatch in BackendWorker::_apply_mdc_event()");
 
-      if (!thread_context._backend_mdc_state)
-      {
-        thread_context._backend_mdc_state = std::make_shared<BackendMdcState>(_options.mdc_format_pattern);
-      }
-
-      BackendMdcState& mdc_state = *thread_context._backend_mdc_state;
-      auto const field_count = static_cast<uint32_t>(_format_args_store.size() / 2);
-
-      _mdc_fields.clear();
-      _mdc_fields.reserve(field_count);
-
-      QUILL_TRY
-      {
-        for (uint32_t i = 0; i < field_count; ++i)
+      _run_guarded(
+        [&]()
         {
-          int const key_index = static_cast<int>(i * 2u);
-          _mdc_fields.emplace_back(_format_arg_as_string(key_index), _format_arg_as_string(key_index + 1));
-        }
-      }
-#if !defined(QUILL_NO_EXCEPTIONS)
-      QUILL_CATCH(std::exception const& e)
-      {
-        _notify_error(e.what());
-        return;
-      }
-      QUILL_CATCH_ALL()
-      {
-        _notify_error(std::string{"Caught unhandled exception."});
-        return;
-      }
-#endif
+          if (!thread_context._backend_mdc_state)
+          {
+            thread_context._backend_mdc_state = std::make_shared<BackendMdcState>(_options.mdc_format_pattern);
+          }
 
-      for (auto const& [key, value] : _mdc_fields)
-      {
-        mdc_state.set(key, value);
-      }
+          BackendMdcState& mdc_state = *thread_context._backend_mdc_state;
+          auto const field_count = static_cast<uint32_t>(_format_args_store.size() / 2);
 
-      _run_guarded([&]() { mdc_state.rebuild_formatted_mdc(); });
+          _mdc_fields.clear();
+          _mdc_fields.reserve(field_count);
+
+          for (uint32_t i = 0; i < field_count; ++i)
+          {
+            int const key_index = static_cast<int>(i * 2u);
+            _mdc_fields.emplace_back(_format_arg_as_string(key_index), _format_arg_as_string(key_index + 1));
+          }
+
+          for (auto const& [key, value] : _mdc_fields)
+          {
+            mdc_state.set(key, value);
+          }
+
+          mdc_state.rebuild_formatted_mdc();
+        });
     }
     else if (event == MacroMetadata::Event::MdcErase)
     {
-      format_args_decoder(read_pos, _format_args_store);
+      if (!_decode_args(format_args_decoder, read_pos))
+      {
+        return;
+      }
 
       QUILL_ASSERT(_format_args_store.size() >= 1,
                    "MdcErase decoded argument count mismatch in BackendWorker::_apply_mdc_event()");
 
-      if (thread_context._backend_mdc_state)
+      if (!thread_context._backend_mdc_state)
       {
-        _mdc_keys.clear();
-        _mdc_keys.reserve(static_cast<size_t>(_format_args_store.size()));
+        return;
+      }
 
-        QUILL_TRY
+      _run_guarded(
+        [&]()
         {
+          _mdc_keys.clear();
+          _mdc_keys.reserve(static_cast<size_t>(_format_args_store.size()));
+
           for (int i = 0; i < _format_args_store.size(); ++i)
           {
             _mdc_keys.emplace_back(_format_arg_as_string(i));
           }
-        }
-#if !defined(QUILL_NO_EXCEPTIONS)
-        QUILL_CATCH(std::exception const& e)
-        {
-          _notify_error(e.what());
-          return;
-        }
-        QUILL_CATCH_ALL()
-        {
-          _notify_error(std::string{"Caught unhandled exception."});
-          return;
-        }
-#endif
 
-        for (std::string const& key : _mdc_keys)
-        {
-          thread_context._backend_mdc_state->erase(key);
-        }
+          for (std::string const& key : _mdc_keys)
+          {
+            thread_context._backend_mdc_state->erase(key);
+          }
 
-        if (thread_context._backend_mdc_state->empty())
-        {
-          thread_context._backend_mdc_state.reset();
-        }
-        else
-        {
-          _run_guarded([&]() { thread_context._backend_mdc_state->rebuild_formatted_mdc(); });
-        }
-      }
+          if (thread_context._backend_mdc_state->empty())
+          {
+            thread_context._backend_mdc_state.reset();
+          }
+          else
+          {
+            thread_context._backend_mdc_state->rebuild_formatted_mdc();
+          }
+        });
     }
     else if (event == MacroMetadata::Event::MdcClear)
     {
@@ -2847,45 +2984,90 @@ private:
     }
   }
 
+  /** Writes the common default-formatted values into the string the record owns. */
+  struct NamedValueWriter
+  {
+    void operator()(fmtquill::string_view text) const
+    {
+      if (text.size() != 0)
+      {
+        value.assign(text.data(), text.size());
+      }
+    }
+
+    template <typename T>
+    void operator()(T arg) const
+    {
+      if constexpr (std::is_same_v<T, int> || std::is_same_v<T, unsigned int> ||
+                    std::is_same_v<T, long long> || std::is_same_v<T, unsigned long long>)
+      {
+        fmtquill::format_int const digits{arg};
+        value.assign(digits.data(), digits.size());
+      }
+      else
+      {
+        fmtquill::detail::default_arg_formatter<char>{fmtquill::appender{buffer}}(arg);
+        value.assign(buffer.data(), buffer.size());
+      }
+    }
+
+    std::string& value;
+    fmtquill::memory_buffer& buffer;
+  };
+
   /**
-   * Formats each named-arg value individually using the corresponding argument tail.
-   * @param value_buffer scratch buffer that each value is formatted into before it is copied into
-   * its string, which keeps the capacity of both
+   * Formats each named-arg value individually. A value with a format spec is formatted with all the
+   * arguments of the statement, as in the message: a formatter of its own can read the other
+   * arguments through its format context, e.g. a precision. fmt gives a field without a spec no
+   * other arguments.
+   * @param user_arg_count the number of arguments of the log statement. A rate-limited record has
+   * its occurrence count after them, which is the value of the last named arg
+   * @param value_buffer scratch buffer for the values that fmt formats before they are copied into
+   * their strings; strings and integers of {} fields are written to their strings directly
    */
   static void _format_and_split_arguments(std::vector<std::pair<std::string, std::string>> const& orig_arg_names,
                                           std::vector<std::pair<std::string, std::string>>& named_args,
                                           DynamicFormatArgStore const& format_args_store,
-                                          fmtquill::memory_buffer& value_buffer)
+                                          size_t user_arg_count, fmtquill::memory_buffer& value_buffer)
   {
-    for (size_t i = 0; i < named_args.size(); ++i)
+    // Written first, so that the count is kept when formatting a value of the statement throws
+    if (user_arg_count < static_cast<size_t>(format_args_store.size()))
     {
-      if (i >= static_cast<size_t>(format_args_store.size()))
-      {
-        break;
-      }
+      format_args_store.data()[user_arg_count].visit(NamedValueWriter{named_args.back().second, value_buffer});
+    }
 
-      fmtquill::format_args const format_args{format_args_store.data() + static_cast<std::ptrdiff_t>(i),
-                                              format_args_store.size() - static_cast<int>(i)};
+    fmtquill::format_args const format_args{format_args_store.data(), static_cast<int>(user_arg_count)};
+
+    for (size_t i = 0; i < user_arg_count; ++i)
+    {
       value_buffer.clear();
 
       // orig_arg_names[i].second stores the normalized format syntax, for example ":.2f" or ":{}".
       if ((i < orig_arg_names.size()) && !orig_arg_names[i].second.empty())
       {
-        fmtquill::basic_memory_buffer<char, 64> field_format;
-        field_format.push_back('{');
-        append_to_buffer(field_format, orig_arg_names[i].second);
-        field_format.push_back('}');
+        std::string_view const spec = std::string_view{orig_arg_names[i].second}.substr(1);
+        fmtquill::basic_memory_buffer<char, 64> field_spec;
+        append_to_buffer(field_spec, spec);
+        field_spec.push_back('}');
 
-        fmtquill::detail::vformat_to(
-          value_buffer, fmtquill::string_view{field_format.data(), field_format.size()}, format_args);
+        // Start after the field's automatic index, just as in the full message. Custom
+        // formatters can inspect both the original spec and the complete argument list.
+        char const* const begin = field_spec.data();
+        char const* const end = begin + field_spec.size();
+        fmtquill::detail::format_handler<char> handler{
+          fmtquill::format_parse_context{fmtquill::string_view{begin, field_spec.size()},
+                                         static_cast<int>(i + 1)},
+          fmtquill::format_context{fmtquill::appender{value_buffer}, format_args}};
+        if (handler.on_format_specs(static_cast<int>(i), begin, end) != end - 1)
+        {
+          fmtquill::report_error("unknown format specifier");
+        }
+        named_args[i].second.assign(value_buffer.data(), value_buffer.size());
       }
       else
       {
-        // What vformat_to() does for "{}"
-        format_args.get(0).visit(fmtquill::detail::default_arg_formatter<char>{fmtquill::appender{value_buffer}});
+        format_args_store.data()[i].visit(NamedValueWriter{named_args[i].second, value_buffer});
       }
-
-      named_args[i].second.assign(value_buffer.data(), value_buffer.size());
     }
   }
 
@@ -2893,9 +3075,8 @@ private:
    * Formats the value of each named argument. The values are sanitized after the message is built
    * from them, see _sanitize_named_arg_values()
    * @return true if the message can be built from the values: each named argument has its value,
-   * and no argument is formatted by a formatter of its own. Such a formatter can read the other
-   * arguments through its format context, e.g. a precision, and a value is formatted without the
-   * arguments before it.
+   * and no argument is formatted by a formatter of its own. The message of such an argument is
+   * formatted from the arguments, as fmt formats it.
    */
   bool _populate_formatted_named_args(TransitEvent* transit_event,
                                       std::vector<std::pair<std::string, std::string>> const& arg_names)
@@ -2944,7 +3125,7 @@ private:
 
     QUILL_TRY
     {
-      _format_and_split_arguments(arg_names, *named_args, _format_args_store, _named_arg_value_buffer);
+      _format_and_split_arguments(arg_names, *named_args, _format_args_store, user_arg_count, _named_arg_value_buffer);
       values_formatted = true;
     }
 #if !defined(QUILL_NO_EXCEPTIONS)
@@ -2992,8 +3173,9 @@ private:
    * @param message_format_size the length of message_format
    * @param named_args_template when not nullptr, the message is built from the values of the
    * event's named arguments instead of formatting the arguments again
+   * @return true if the message was sanitized for non-printable characters or formatting failed
    */
-  QUILL_ATTRIBUTE_HOT void _populate_formatted_log_message(TransitEvent* transit_event,
+  QUILL_ATTRIBUTE_HOT bool _populate_formatted_log_message(TransitEvent* transit_event,
                                                            fmtquill::detail::buffer<char>& formatted_msg,
                                                            char const* message_format, size_t message_format_size,
                                                            NamedArgsTemplate const* named_args_template)
@@ -3005,6 +3187,11 @@ private:
                  "A rate-limited log event must contain its occurrence count");
     int const user_arg_count = _format_args_store.size() - static_cast<int>(is_rate_limited);
 
+    // The message is checked for non-printable characters when an argument is a string, a
+    // character or of a user-defined type
+    bool check_printable = _options.check_printable_char && _format_args_store.has_string_related_type();
+
+    bool sanitized{false};
     QUILL_TRY
     {
       if (named_args_template)
@@ -3014,8 +3201,24 @@ private:
       else if (transit_event->macro_metadata->has_only_empty_fields())
       {
         // The metadata describes message_format: only the one of named args, which it does not
-        // flag, is rewritten
-        _format_empty_fields(formatted_msg, message_format, message_format_size, user_arg_count);
+        // flag, is rewritten.
+        //
+        // The message needs no check when the check accepts printable ASCII and each byte of the
+        // message is one: the bytes of the format string are, and so are those that "{}" writes
+        // for a number, a bool or a pointer. A string or a character argument is checked as it is
+        // written. The output of a user-defined type is known only once formatted, so its message
+        // is checked whole
+        bool const check_arguments = check_printable && _printable_chars.printable_ascii &&
+          transit_event->macro_metadata->has_printable_ascii_format() &&
+          !_format_args_store.has_custom_type();
+
+        bool has_non_printable_argument{false};
+        _format_empty_fields(formatted_msg, message_format, message_format_size, user_arg_count,
+                             check_arguments ? &_printable_chars : nullptr, has_non_printable_argument);
+
+        // Not an if statement, which costs GCC 14 about 5% more instructions on a message that is
+        // then checked whole
+        check_printable = check_printable && (!check_arguments || has_non_printable_argument);
       }
       else
       {
@@ -3024,9 +3227,9 @@ private:
           fmtquill::basic_format_args<fmtquill::format_context>{_format_args_store.data(), user_arg_count});
       }
 
-      if (_options.check_printable_char && _format_args_store.has_string_related_type())
+      if (check_printable)
       {
-        sanitize_non_printable_chars(formatted_msg, _printable_chars);
+        sanitized = sanitize_non_printable_chars(formatted_msg, _printable_chars);
       }
 
       if (is_rate_limited)
@@ -3035,6 +3238,7 @@ private:
                              fmtquill::basic_format_args<fmtquill::format_context>{
                                _format_args_store.data() + user_arg_count, 1});
       }
+      return sanitized;
     }
 #if !defined(QUILL_NO_EXCEPTIONS)
     QUILL_CATCH(std::exception const& e)
@@ -3046,26 +3250,74 @@ private:
       _set_format_error_message(transit_event, formatted_msg, "Caught unhandled exception.");
     }
 #endif
+    return true;
   }
+
+  /**
+   * Writes the argument of a "{}" field as fmt's default_arg_formatter does. A string or a
+   * character is appended here, which costs less than fmt's appender, and the other types go to
+   * fmt. The store holds a C string as a std::string, which comes here as a string
+   */
+  struct EmptyFieldWriter
+  {
+    void operator()(fmtquill::basic_string_view<char> value) const
+    {
+      append_to_buffer(out, std::string_view{value.data(), value.size()});
+
+      if (printable_chars &&
+          printable_chars->contains_non_printable(std::string_view{value.data(), value.size()}))
+      {
+        has_non_printable = true;
+      }
+    }
+
+    void operator()(char value) const
+    {
+      out.push_back(value);
+
+      if (printable_chars && !printable_chars->printable[static_cast<unsigned char>(value)])
+      {
+        has_non_printable = true;
+      }
+    }
+
+    template <typename T>
+    void operator()(T value) const
+    {
+      fmtquill::detail::default_arg_formatter<char>{fmtquill::appender{out}}(value);
+    }
+
+    fmtquill::detail::buffer<char>& out;
+    PrintableChars const* printable_chars; /** Checks the strings and the characters if not nullptr */
+    bool& has_non_printable;               /** Set when one of them has a non-printable character */
+  };
 
   /**
    * Formats a message whose fields are all "{}" as vformat_to() does, without parsing the text
    * between them one byte at a time: each argument is formatted with the formatter of "{}". A
-   * message with more fields than arguments is formatted by vformat_to(), which reports it
+   * message with more fields than arguments reports the error of vformat_to(). With
+   * `printable_chars`, `has_non_printable` is set when a string or a character argument has a
+   * non-printable character
    */
   void _format_empty_fields(fmtquill::detail::buffer<char>& formatted_msg, char const* message_format,
-                            size_t message_format_size, int user_arg_count)
+                            size_t message_format_size, int user_arg_count,
+                            PrintableChars const* printable_chars, bool& has_non_printable)
   {
     char const* text = message_format;
     char const* const end = message_format + message_format_size;
     int arg_index{0};
 
-    while (true)
+    while (text != end)
     {
+#if defined(_MSC_VER) && !defined(__clang__)
+      // MSVC's std::find looks for a byte 32 at a time with AVX2, faster than its memchr()
+      char const* const field = std::find(text, end, '{');
+      if (field == end)
+#else
       auto const* const field =
         static_cast<char const*>(std::memchr(text, '{', static_cast<size_t>(end - text)));
-
       if (!field)
+#endif
       {
         append_to_buffer(formatted_msg, std::string_view{text, static_cast<size_t>(end - text)});
         return;
@@ -3073,16 +3325,11 @@ private:
 
       if (QUILL_UNLIKELY(arg_index == user_arg_count))
       {
-        formatted_msg.clear();
-        fmtquill::vformat_to(
-          std::back_inserter(formatted_msg), fmtquill::string_view{message_format, message_format_size},
-          fmtquill::basic_format_args<fmtquill::format_context>{_format_args_store.data(), user_arg_count});
-        return;
+        fmtquill::report_error("argument not found");
       }
 
       append_to_buffer(formatted_msg, std::string_view{text, static_cast<size_t>(field - text)});
-      _format_args_store.data()[arg_index].visit(
-        fmtquill::detail::default_arg_formatter<char>{fmtquill::appender{formatted_msg}});
+      _format_args_store.data()[arg_index].visit(EmptyFieldWriter{formatted_msg, printable_chars, has_non_printable});
 
       // Past the "{}" field
       ++arg_index;
@@ -3127,7 +3374,7 @@ private:
 #endif
   }
 
-  void _apply_runtime_metadata(std::byte*& read_pos, TransitEvent* transit_event)
+  void _apply_runtime_metadata(std::byte*& read_pos, TransitEvent* transit_event, TransitEventBuffer& transit_event_buffer)
   {
     if (transit_event->macro_metadata->event() == MacroMetadata::Event::LogWithStaticRuntimeMetadata)
     {
@@ -3136,9 +3383,7 @@ private:
       read_pos += sizeof(meta);
 
       LogLevel const log_level = transit_event->macro_metadata->log_level();
-      TransitEvent::RuntimeMetadata& runtime_metadata = transit_event->ensure_runtime_metadata();
-      runtime_metadata.set_static(meta, log_level);
-      transit_event->macro_metadata = &runtime_metadata.macro_metadata;
+      transit_event_buffer.set_back_static_runtime_metadata(meta, log_level);
       return;
     }
 
@@ -3184,57 +3429,12 @@ private:
     transit_event->macro_metadata = &runtime_metadata.macro_metadata;
   }
 
-  /** @return true if `text` has a byte that is not printable */
-  QUILL_NODISCARD static bool _contains_non_printable_char(std::string_view text,
-                                                           PrintableChars const& printable_chars) noexcept
-  {
-    size_t pos = 0;
-
-    if (printable_chars.printable_ascii)
-    {
-      // Check 8 bytes at a time. The high bit of a byte of `outside` is set for a byte below ' ' or
-      // above '~', e.g. a new line. A borrow or a carry only comes from such a byte, so it cannot
-      // hide one, and only words that contain one are looked up byte by byte.
-      constexpr uint64_t ones{0x0101010101010101ull};
-      constexpr uint64_t high_bits{0x8080808080808080ull};
-
-      for (; (pos + sizeof(uint64_t)) <= text.size(); pos += sizeof(uint64_t))
-      {
-        uint64_t word;
-        std::memcpy(&word, text.data() + pos, sizeof(word));
-
-        uint64_t const outside = ((word - (ones * ' ')) & ~word) | (word + ones) | word;
-
-        if (QUILL_UNLIKELY((outside & high_bits) != 0))
-        {
-          for (size_t i = pos; i < (pos + sizeof(uint64_t)); ++i)
-          {
-            if (!printable_chars.printable[static_cast<unsigned char>(text[i])])
-            {
-              return true;
-            }
-          }
-        }
-      }
-    }
-
-    for (; pos < text.size(); ++pos)
-    {
-      if (!printable_chars.printable[static_cast<unsigned char>(text[pos])])
-      {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
   template <typename TFormattedMsg>
-  static void sanitize_non_printable_chars(TFormattedMsg& formatted_msg, PrintableChars const& printable_chars)
+  static bool sanitize_non_printable_chars(TFormattedMsg& formatted_msg, PrintableChars const& printable_chars)
   {
-    if (!_contains_non_printable_char(std::string_view{formatted_msg.data(), formatted_msg.size()}, printable_chars))
+    if (!printable_chars.contains_non_printable(std::string_view{formatted_msg.data(), formatted_msg.size()}))
     {
-      return;
+      return false;
     }
 
     // in this rare event we will replace the non-printable chars with their hex values
@@ -3258,6 +3458,7 @@ private:
         formatted_msg.push_back(hex[byte & 0xF]);
       }
     }
+    return true;
   }
 
 private:
@@ -3282,12 +3483,14 @@ private:
 
   DynamicFormatArgStore _format_args_store; /** Format args tmp storage as member to avoid reallocation */
   LogRecord _log_record; /** The record passed to the sinks, refilled for each log statement */
+  std::string _runtime_named_format; /** The positional format of a macro-free named-args record */
+  std::vector<std::pair<std::string, std::string>> _runtime_arg_names; /** Its names and specs */
   NamedArgsTemplateCache _named_args_template_cache; /** Named-args format strings, rewritten once */
   std::vector<MetricLabel> _dynamic_metric_labels;   /** Runtime metric label scratch storage */
   std::vector<std::string> _removed_loggers; /** Even an empty vector causes an allocation on Windows */
   std::vector<LoggerBase const*> _loggers_pending_removal; /** Sorted. The loggers that are removed when the records logged before their removal are processed */
   std::vector<ThreadContext*> _active_thread_contexts_cache;
-  std::vector<ThreadContext*> _thread_contexts_with_cached_transit_events; /** Subset of _active_thread_contexts_cache */
+  std::vector<CachedThreadContext> _thread_contexts_with_cached_transit_events; /** Subset of _active_thread_contexts_cache */
   std::vector<ThreadContext*> _batch_idle_thread_contexts; /** Valid threads with nothing cached or queued, looked at before each batch event */
   std::vector<ThreadContext*> _new_thread_contexts; /** Threads whose transit buffer was created since the last batch check */
   ThreadContext* _batch_drained_thread_context{nullptr}; /** Thread whose cached events ran out in the last batch event */
@@ -3300,8 +3503,9 @@ private:
   // needs no limit: with a normal clock, a record that is still waiting is newer than any record
   // already read.
   // When the clock jumps backwards, the records already written are newer than the ones that
-  // follow, so the order cannot be kept anyway, and custom epoch clocks keep their own time.
-  // Keeping the limit across polls for them only made records wait as long as the clock jump.
+  // follow, so the order cannot be kept anyway, and custom epoch clocks keep their own time: their
+  // events are written past the limit. Keeping the limit across polls for them only made records
+  // wait as long as the clock jump.
   uint64_t _batch_timestamp_limit{(std::numeric_limits<uint64_t>::max)()}; /** The newest timestamp that the current batch writes, see above */
   size_t _batch_reads_left{0}; /** The queue reads that the current batch can still take records with */
   bool _batch_full_check_needed{true};

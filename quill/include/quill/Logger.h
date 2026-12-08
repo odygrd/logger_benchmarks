@@ -73,9 +73,10 @@ private:
   static constexpr size_t max_by_value_size = sizeof(uintptr_t) * 2u;
 #endif
 
+  // An array is passed by reference. One of unknown bound, such as char[], has no size
   static constexpr bool by_value = std::is_trivially_copyable_v<arg_t> &&
     std::is_trivially_copy_constructible_v<arg_t> && !std::is_array_v<arg_t> &&
-    (sizeof(arg_t) <= max_by_value_size);
+    (sizeof(std::conditional_t<std::is_array_v<arg_t>, char, arg_t>) <= max_by_value_size);
 
 public:
   using type = std::conditional_t<by_value, arg_t, Arg&&>;
@@ -119,8 +120,19 @@ QUILL_ATTRIBUTE_HOT inline void encode_static_runtime_metadata(std::byte*& buffe
               sizeof(metadata.file));
   std::memcpy(buffer + offsetof(detail::StaticRuntimeMetadata, function), &metadata.function,
               sizeof(metadata.function));
-  std::memcpy(buffer + offsetof(detail::StaticRuntimeMetadata, packed), &metadata.packed,
-              sizeof(metadata.packed));
+#if defined(_MSC_VER) && !defined(__clang__)
+  // MSVC writes the two 32-bit fields of a call site's FormatString with two 4-byte stores. One
+  // 8-byte load of both cannot be forwarded from them and waits until both reach the cache, so
+  // they are copied one at a time. GCC and clang write them with one 8-byte store
+  constexpr size_t fields_offset = offsetof(detail::StaticRuntimeMetadata, fields);
+  std::memcpy(buffer + fields_offset + offsetof(detail::StaticRuntimeMetadata::PackedFields, source),
+              &metadata.fields.source, sizeof(metadata.fields.source));
+  std::memcpy(buffer + fields_offset + offsetof(detail::StaticRuntimeMetadata::PackedFields, format),
+              &metadata.fields.format, sizeof(metadata.fields.format));
+#else
+  std::memcpy(buffer + offsetof(detail::StaticRuntimeMetadata, fields), &metadata.fields,
+              sizeof(metadata.fields));
+#endif
   buffer += sizeof(detail::StaticRuntimeMetadata);
 }
 
@@ -198,8 +210,7 @@ public:
 
   /**
    * Push a log message to the spsc queue to be logged by the backend thread.
-   * One spsc queue per caller thread. This function is enabled only when all arguments are
-   * fundamental types.
+   * One spsc queue per caller thread.
    * This is the fastest way possible to log
    * @note This function is thread-safe.
    * @param macro_metadata metadata of the log message
@@ -240,7 +251,7 @@ public:
 
     queue_t& queue = thread_context->get_spsc_queue<frontend_options_t::queue_type>();
 
-    size_t const total_size = s_header_size +
+    size_t const total_size = s_header_size + detail::args_size_prefix_v<Args...> +
       detail::compute_encoded_size_and_cache_string_lengths(
                                 thread_context->get_conditional_arg_size_cache(), fmt_args...);
 
@@ -261,6 +272,7 @@ public:
 
     std::byte* write_buffer = reservation.write_buffer + s_header_size;
 
+    detail::encode_args_size<detail::framed_record_v<Args...>>(write_buffer, reservation.write_buffer + total_size);
     detail::encode(write_buffer, thread_context->get_conditional_arg_size_cache(),
                    static_cast<decltype(fmt_args)&&>(fmt_args)...);
 
@@ -272,9 +284,7 @@ public:
     _encode_header<true>(reservation.write_buffer, macro_metadata,
                          reinterpret_cast<uintptr_t>(detail::decoder_ptr<Args...>));
 
-    // Commit through the cached queue pointer: encoding may alias UnboundedSPSCQueue::_producer,
-    // so looking it up again here would otherwise require a pointer reload.
-    reservation.bounded_queue->finish_and_commit_write(total_size);
+    queue.finish_and_commit_write(total_size);
 
     _flush_after_log_statement_if_needed(macro_metadata);
     return true;
@@ -410,8 +420,8 @@ public:
 
     _encode_header<true>(reservation.write_buffer, metric_metadata, value_bits);
 
-    // Commit through the cached queue pointer to avoid reloading the producer node
-    reservation.bounded_queue->finish_and_commit_write_reservation(reservation.writer_pos + total_size);
+    // Commit from the reserved position, so that the write position is not loaded again
+    queue.finish_and_commit_write_reservation(reservation.writer_pos + total_size);
     return true;
   }
 
@@ -451,7 +461,8 @@ public:
    * subsequent log messages from the same frontend thread until erased or cleared.
    *
    * This operation is not on the hot path. On frontend threads, if a dropping queue is configured
-   * and is temporarily full, this function retries until the control event is queued.
+   * and is temporarily full, this function retries until the control event is queued. While no
+   * backend runs, a full dropping queue drops the event instead.
    * An event larger than a bounded queue's capacity is rejected with QuillError.
    */
   template <typename... Args>
@@ -472,7 +483,7 @@ public:
    * Erases one or more MDC fields for the calling thread.
    *
    * Missing keys are ignored. On frontend threads, the operation retries until queued when a
-   * dropping queue is temporarily full.
+   * dropping queue is temporarily full. While no backend runs, a full dropping queue drops it.
    */
   template <typename... Keys>
   void erase_mdc(Keys&&... keys)
@@ -489,7 +500,7 @@ public:
    * Clears all MDC fields for the calling thread.
    *
    * On frontend threads, the operation retries until queued when a dropping queue is temporarily
-   * full.
+   * full. While no backend runs, a full dropping queue drops it.
    */
   void clear_mdc()
   {
@@ -506,7 +517,7 @@ public:
    * @note This function is thread-safe.
    * @param log_level Severity level of the log message
    * @param format The format string, source location and line of the call. When its
-   * `metadata.packed` is not 0 the strings are literals that the record refers to, as the record of
+   * `metadata.has_literal_metadata()` is true the strings are literals that the record refers to, as the record of
    * a macro refers to its metadata. Otherwise the format string is copied with the tags, as by
    * log_statement_runtime_metadata() with MacroMetadata::Event::LogWithRuntimeMetadataHybridCopy
    * @param tags Tags of the call, or nullptr. A call with tags copies its format string
@@ -519,8 +530,7 @@ public:
                                                     char const* tags, Args&&... fmt_args)
   {
     auto const& metadata = format.metadata;
-    uint32_t const line = format.line;
-    QUILL_ASSERT((metadata.packed == 0) || (tags == nullptr),
+    QUILL_ASSERT(!metadata.has_literal_metadata() || (tags == nullptr),
                  "log_statement_macro_free() copies the format string of a call with tags");
 
     QUILL_ASSERT(_valid.load(std::memory_order_acquire),
@@ -528,7 +538,7 @@ public:
 
     if constexpr (Format::supports_literal_records)
     {
-      if (metadata.packed != 0)
+      if (metadata.has_literal_metadata())
       {
         // The record of a literal format string is the one of log_statement() with the metadata after
         // the header, and it takes the same slow path. Its metadata holds the level, None for an invalid one
@@ -560,6 +570,7 @@ public:
         queue_t& queue = thread_context->get_spsc_queue<frontend_options_t::queue_type>();
 
         size_t const total_size = s_header_size + sizeof(detail::StaticRuntimeMetadata) +
+          detail::args_size_prefix_v<Args...> +
           detail::compute_encoded_size_and_cache_string_lengths(
                                     thread_context->get_conditional_arg_size_cache(), fmt_args...);
 
@@ -581,6 +592,8 @@ public:
 
         detail::encode_static_runtime_metadata(write_buffer, metadata);
 
+        detail::encode_args_size<detail::framed_record_v<Args...>>(
+          write_buffer, reservation.write_buffer + total_size);
         detail::encode(write_buffer, thread_context->get_conditional_arg_size_cache(),
                        static_cast<decltype(fmt_args)&&>(fmt_args)...);
 
@@ -593,10 +606,10 @@ public:
         _encode_header<true>(reservation.write_buffer, macro_metadata,
                              reinterpret_cast<uintptr_t>(detail::decoder_ptr<Args...>));
 
-        // Commit through the cached queue pointer, which also rounds the record up to its alignment
-        reservation.bounded_queue->finish_and_commit_write(total_size);
+        // Also rounds the record up to its alignment
+        queue.finish_and_commit_write(total_size);
 
-        _flush_after_log_statement_if_needed(macro_metadata);
+        _flush_after_log_statement_if_needed();
         return true;
       }
     }
@@ -609,11 +622,12 @@ public:
     detail::ThreadContext* const thread_context = _thread_context;
     queue_t& queue = thread_context->get_spsc_queue<frontend_options_t::queue_type>();
 
+    uint32_t const line = metadata.copied_line();
     uint32_t const fmt_size = detail::clamp_encoded_string_length(detail::safe_strnlen(metadata.fmt) + 1u);
     uint32_t const tags_size = detail::clamp_encoded_string_length(detail::safe_strnlen(tags) + 1u);
 
     size_t const total_size = s_header_size + fmt_size + (sizeof(void const*) * 2u) + tags_size +
-      sizeof(line) + sizeof(log_level) +
+      sizeof(line) + sizeof(log_level) + detail::args_size_prefix_v<Args...> +
       detail::compute_encoded_size_and_cache_string_lengths(
                                 thread_context->get_conditional_arg_size_cache(), fmt_args...);
 
@@ -635,6 +649,7 @@ public:
     detail::encode_hybrid_copy_metadata(write_buffer, metadata.fmt, fmt_size, metadata.file,
                                         metadata.function, tags, tags_size, line, log_level);
 
+    detail::encode_args_size<detail::framed_record_v<Args...>>(write_buffer, write_begin + total_size);
     detail::encode(write_buffer, thread_context->get_conditional_arg_size_cache(),
                    static_cast<decltype(fmt_args)&&>(fmt_args)...);
 
@@ -676,12 +691,6 @@ public:
                                                           char const* tags, uint32_t line_number,
                                                           LogLevel log_level, Args&&... fmt_args)
   {
-    QUILL_ASSERT(macro_metadata->event() == MacroMetadata::Event::LogWithRuntimeMetadataDeepCopy ||
-                   macro_metadata->event() == MacroMetadata::Event::LogWithRuntimeMetadataHybridCopy ||
-                   macro_metadata->event() == MacroMetadata::Event::LogWithRuntimeMetadataShallowCopy,
-                 "log_statement_runtime_metadata() should only be called with "
-                 "MacroMetadata::Event::LogWithRuntimeMetadata");
-
     QUILL_ASSERT(_valid.load(std::memory_order_acquire),
                  "Attempting to log with an invalidated logger");
 
@@ -693,7 +702,7 @@ public:
     detail::ThreadContext* const thread_context = _thread_context;
     queue_t& queue = thread_context->get_spsc_queue<frontend_options_t::queue_type>();
 
-    size_t total_size{s_header_size};
+    size_t total_size{s_header_size + detail::args_size_prefix_v<Args...>};
     uint32_t hybrid_fmt_len{0};
     uint32_t hybrid_tags_len{0};
     MacroMetadata::Event const event = macro_metadata->event();
@@ -725,6 +734,9 @@ public:
     }
     else
     {
+      QUILL_ASSERT(false,
+                   "log_statement_runtime_metadata() should only be called with "
+                   "MacroMetadata::Event::LogWithRuntimeMetadata");
       return false;
     }
 
@@ -746,8 +758,34 @@ public:
     {
       detail::encode_hybrid_copy_metadata(write_buffer, fmt, hybrid_fmt_len, file_path, function_name,
                                           tags, hybrid_tags_len, line_number, log_level);
+      detail::encode_args_size<detail::framed_record_v<Args...>>(write_buffer, write_begin + total_size);
       detail::encode(write_buffer, thread_context->get_conditional_arg_size_cache(),
                      static_cast<decltype(fmt_args)&&>(fmt_args)...);
+    }
+    else if constexpr (detail::framed_record_v<Args...>)
+    {
+      // The size of the arguments goes between the metadata and the arguments. Built-in arguments
+      // are encoded with the metadata in one call, as splitting it makes compilers inline this
+      // function into every call site. The two parts share the size cache, so continue its index.
+      // A deep copy stores the strings in the queue, a shallow copy only their pointers
+      uint32_t cache_index{0};
+
+      if (event == MacroMetadata::Event::LogWithRuntimeMetadataDeepCopy)
+      {
+        detail::encode_from_cache_index(write_buffer, thread_context->get_conditional_arg_size_cache(), cache_index,
+                                        fmt, file_path, function_name, tags, line_number, log_level);
+      }
+      else
+      {
+        detail::encode_from_cache_index(
+          write_buffer, thread_context->get_conditional_arg_size_cache(), cache_index,
+          static_cast<void const*>(fmt), static_cast<void const*>(file_path),
+          static_cast<void const*>(function_name), static_cast<void const*>(tags), line_number, log_level);
+      }
+
+      detail::encode_args_size<true>(write_buffer, write_begin + total_size);
+      detail::encode_from_cache_index(write_buffer, thread_context->get_conditional_arg_size_cache(),
+                                      cache_index, static_cast<decltype(fmt_args)&&>(fmt_args)...);
     }
     else if (event == MacroMetadata::Event::LogWithRuntimeMetadataDeepCopy)
     {
@@ -816,23 +854,28 @@ public:
   }
 
   /**
-   * Blocks the calling thread until all log messages up to the current timestamp are flushed.
+   * Blocks the calling thread until the backend has written the records that this thread logged
+   * before the call and has flushed the sinks of all loggers.
    *
-   * The backend thread will invoke the write operation on all sinks for all loggers up to the point
-   * (timestamp) when this function is invoked.
+   * A record that another thread logged earlier can still be pending: to wait for it, call
+   * flush_log() on that thread after the record.
    *
-   * @param sleep_duration_ns The duration in nanoseconds to sleep between retries when the
-   * blocking queue is full, and between checks for the flush completion. Default is 100 nanoseconds.
-   * The first checks yield instead of sleeping. A sleep cannot be shorter than the OS timer
-   * granularity, about 50 us on Linux and 1 ms or more on Windows. 0 always yields.
+   * @param sleep_duration_ns The requested sleep in nanoseconds between retries when a dropping
+   * queue is full and between checks for flush completion. Default is 100 nanoseconds.
+   * The initial checks yield. On Windows a sleep is rounded up to whole milliseconds.
+   * 0 always yields. A full blocking queue is retried as for a log record, every
+   * FrontendOptions::blocking_queue_retry_interval_ns.
    *
    * @warning Do not call this function from the destructor of a static object. This may lead to application crashes if the thread-local ThreadContext is destroyed before the static object invoking `flush_log`.
-   * @note This function should only be called when the backend worker is running after Backend::start(...)
-   * @note This function will block the calling thread until the flush message is processed by the backend thread.
-   *       The calling thread can block for up to backend_options.sleep_duration. If you configure a custom
-   *       long sleep duration on the backend thread, e.g., backend_options.sleep_duration = std::chrono::minutes{1},
-   *       then you should ideally avoid calling this function as you can block for long period of times unless
-   *       you use another thread that calls Backend::notify()
+   * @note Returns at once, without flushing, when no backend worker is running: before
+   *       Backend::start(...), after Backend::stop(), or in a DLL or shared library with its own copy
+   *       of Quill (see QUILL_DLL_EXPORT). Queued records stay queued until a backend runs. A call
+   *       that has queued its request, or waits for space in a full blocking queue, when the
+   *       backend stops keeps waiting for a backend, as a log call on that queue does.
+   * @note This function will block the calling thread until the flush message is processed by the backend thread,
+   *       with no timeout. An idle backend reads the message when its backend_options.sleep_duration ends: with a
+   *       long sleep duration, e.g. std::chrono::minutes{1}, avoid calling this function or wake the backend with
+   *       Backend::notify() from another thread.
    */
   // Not inlined: every log statement reaches this through the immediate-flush check, and inlining
   // the wait loops there costs each call site a stack frame and saved registers on its hot path.
@@ -849,6 +892,12 @@ public:
     // The same check as log_statement()
     QUILL_ASSERT(_valid.load(std::memory_order_acquire),
                  "Attempting to log with an invalidated logger");
+
+    if (QUILL_UNLIKELY(!detail::LoggerBase::is_backend_running()))
+    {
+      // No backend would process the request
+      return;
+    }
 
     static constexpr MacroMetadata macro_metadata{
       "", "", "", nullptr, LogLevel::Critical, MacroMetadata::Event::Flush};
@@ -868,10 +917,19 @@ public:
         }
       }
 
+      if (QUILL_UNLIKELY(!detail::LoggerBase::is_backend_running()))
+      {
+        // A full dropping queue that no backend would drain. A blocking queue waits for space
+        // in _enqueue_flush_event() instead, as for any log record
+        return;
+      }
+
       detail::backoff_wait(attempt, sleep_duration_ns);
     }
 
-    // The caller thread keeps checking the flag until the backend thread flushes
+    // The caller thread keeps checking the flag until the backend thread flushes. The queued
+    // request holds the address of backend_thread_flushed, so this waits even if the backend stops
+    // meanwhile: a backend started later processes the request.
     attempt = 0;
     while (!backend_thread_flushed.load())
     {
@@ -886,12 +944,14 @@ private:
   /**
    * Enqueues a control event that must not be dropped, retrying while a dropping queue is full.
    * The backend thread cannot wait for itself to drain the queue, so there a full queue returns
-   * false without enqueuing. So does an event larger than an unbounded queue that could not
-   * grow, which is dropped and counted because retrying could never enqueue it.
+   * false without enqueuing. So does a full queue while no backend runs, and an event larger than
+   * an unbounded queue that could not grow, which is dropped and counted because retrying could
+   * never enqueue it.
    */
   template <typename... Args>
   bool _enqueue_control_event(MacroMetadata const* macro_metadata, Args&&... args)
   {
+    uint32_t attempt{0};
     while (!this->log_statement(macro_metadata, static_cast<Args&&>(args)...))
     {
       if (QUILL_UNLIKELY(detail::LoggerBase::is_current_thread_backend_thread()))
@@ -904,7 +964,14 @@ private:
         return false;
       }
 
-      detail::sleep_for_ns(100);
+      if (QUILL_UNLIKELY(!detail::LoggerBase::is_backend_running()))
+      {
+        // A full dropping queue that no backend would drain
+        return false;
+      }
+
+      // The backend can be slow to make room, e.g. while a sink waits for its file or console
+      detail::backoff_wait(attempt, 100);
     }
 
     return true;
@@ -1058,7 +1125,7 @@ private:
     if (total_size == 0)
     {
       size_t const metadata_size = static_runtime_metadata ? sizeof(detail::StaticRuntimeMetadata) : 0u;
-      total_size = s_header_size + metadata_size +
+      total_size = s_header_size + metadata_size + detail::args_size_prefix_v<OriginalArgs...> +
         detail::compute_encoded_size_and_cache_string_lengths(
                      thread_context->get_conditional_arg_size_cache(), fmt_args...);
     }
@@ -1083,6 +1150,7 @@ private:
       detail::encode_static_runtime_metadata(write_buffer, *static_runtime_metadata);
     }
 
+    detail::encode_args_size<detail::framed_record_v<OriginalArgs...>>(write_buffer, write_begin + total_size);
     detail::encode(write_buffer, thread_context->get_conditional_arg_size_cache(),
                    static_cast<OriginalArgs&&>(fmt_args)...);
 
@@ -1251,13 +1319,15 @@ private:
       // not counted: their callers retry in a loop until the event is enqueued, so a failed
       // attempt would report a phantom drop for an event that is eventually delivered
       MacroMetadata::Event const event = macro_metadata->event();
+      bool const counts_as_drop = (event == MacroMetadata::Event::Log) ||
+        (event == MacroMetadata::Event::LogWithRuntimeMetadataDeepCopy) ||
+        (event == MacroMetadata::Event::LogWithRuntimeMetadataHybridCopy) ||
+        (event == MacroMetadata::Event::LogWithRuntimeMetadataShallowCopy) ||
+        (event == MacroMetadata::Event::LogWithStaticRuntimeMetadata) ||
+        (event == MacroMetadata::Event::Metric) || (event == MacroMetadata::Event::DynamicMetric) ||
+        (event == MacroMetadata::Event::Binary);
 
-      if ((event == MacroMetadata::Event::Log) || (event == MacroMetadata::Event::LogWithRuntimeMetadataDeepCopy) ||
-          (event == MacroMetadata::Event::LogWithRuntimeMetadataHybridCopy) ||
-          (event == MacroMetadata::Event::LogWithRuntimeMetadataShallowCopy) ||
-          (event == MacroMetadata::Event::LogWithStaticRuntimeMetadata) ||
-          (event == MacroMetadata::Event::Metric) ||
-          (event == MacroMetadata::Event::DynamicMetric) || (event == MacroMetadata::Event::Binary))
+      if (counts_as_drop)
       {
         thread_context->increment_failure_counter();
       }
@@ -1271,46 +1341,24 @@ private:
         }
       }
     }
-    else if constexpr (frontend_options_t::queue_type == QueueType::BoundedBlocking)
+    else if constexpr ((frontend_options_t::queue_type == QueueType::BoundedBlocking) ||
+                       (frontend_options_t::queue_type == QueueType::UnboundedBlocking))
     {
-      if (QUILL_UNLIKELY(total_size > queue.capacity()))
+      if constexpr (frontend_options_t::queue_type == QueueType::BoundedBlocking)
       {
-        QUILL_THROW(
-          QuillError{"Logging a single message larger than the configured bounded "
-                     "queue capacity is not possible.\n"
-                     "Message size: " +
-                     std::to_string(total_size) +
-                     " bytes\n"
-                     "Configured bounded queue capacity: " +
-                     std::to_string(queue.capacity()) + " bytes"});
-      }
-
-      if (QUILL_UNLIKELY(detail::LoggerBase::is_current_thread_backend_thread()))
-      {
-        // The backend is the only consumer of this queue, so waiting here would self-deadlock.
-        // Do not increment the failure counter: reporting this drop through error_notifier could
-        // recursively fill the same queue.
-        return nullptr;
-      }
-
-      // Both log and metric events bump the counter; blocked events are reported as blocking
-      // occurrences, so unlike the dropping-queue branch no control-event exclusion is needed.
-      (void)macro_metadata;
-      thread_context->increment_failure_counter();
-
-      do
-      {
-        if constexpr (frontend_options_t::blocking_queue_retry_interval_ns > 0)
+        if (QUILL_UNLIKELY(total_size > queue.capacity()))
         {
-          detail::sleep_for_ns(frontend_options_t::blocking_queue_retry_interval_ns);
+          QUILL_THROW(
+            QuillError{"Logging a single message larger than the configured bounded "
+                       "queue capacity is not possible.\n"
+                       "Message size: " +
+                       std::to_string(total_size) +
+                       " bytes\n"
+                       "Configured bounded queue capacity: " +
+                       std::to_string(queue.capacity()) + " bytes"});
         }
+      }
 
-        // not enough space to push to queue, keep trying
-        write_buffer = queue.prepare_write(total_size);
-      } while (write_buffer == nullptr);
-    }
-    else if constexpr (frontend_options_t::queue_type == QueueType::UnboundedBlocking)
-    {
       if (QUILL_UNLIKELY(detail::LoggerBase::is_current_thread_backend_thread()))
       {
         // The backend is the only consumer of this queue, so waiting here would self-deadlock.
@@ -1319,11 +1367,14 @@ private:
         return nullptr;
       }
 
-      if (QUILL_UNLIKELY(thread_context->drop_event_if_larger_than_queue(total_size, queue.producer_capacity())))
+      if constexpr (frontend_options_t::queue_type == QueueType::UnboundedBlocking)
       {
-        // The queue could not grow and the event does not fit in it even when empty, so waiting
-        // for the backend to drain it would never end.
-        return nullptr;
+        if (QUILL_UNLIKELY(thread_context->drop_event_if_larger_than_queue(total_size, queue.producer_capacity())))
+        {
+          // The queue could not grow and the event does not fit in it even when empty, so waiting
+          // for the backend to drain it would never end.
+          return nullptr;
+        }
       }
 
       // Both log and metric events bump the counter; blocked events are reported as blocking

@@ -192,8 +192,9 @@ public:
       {
         QUILL_THROW(QuillError{"Logger with name \"" + logger_name +
                                "\" is pending removal and cannot be recreated until the backend "
-                               "completes logger cleanup. Use remove_logger_blocking() if you need "
-                               "to recreate the logger synchronously."});
+                               "completes logger cleanup. Use remove_logger_blocking() while the "
+                               "backend is running if you need to recreate the logger "
+                               "synchronously."});
       }
 
       if (logger_ptr)
@@ -241,8 +242,9 @@ public:
       {
         QUILL_THROW(QuillError{"Logger with name \"" + logger_name +
                                "\" is pending removal and cannot be recreated until the backend "
-                               "completes logger cleanup. Use remove_logger_blocking() if you need "
-                               "to recreate the logger synchronously."});
+                               "completes logger cleanup. Use remove_logger_blocking() while the "
+                               "backend is running if you need to recreate the logger "
+                               "synchronously."});
       }
 
       if (logger_ptr)
@@ -392,6 +394,7 @@ public:
     return _next_unique_logger_id.fetch_add(1, std::memory_order_relaxed);
   }
 
+  // Public for tests. The library calls it with _spinlock held.
   QUILL_ATTRIBUTE_COLD void parse_log_level_from_env()
   {
     constexpr char const* field = "QUILL_LOG_LEVEL";

@@ -109,10 +109,12 @@ struct Codec<UnorderedSetType<Key, Hash, KeyEqual, Allocator>,
     {
       using ReturnType = decltype(Codec<Key>::decode_arg(buffer));
       using ReboundHash =
-        typename std::conditional<std::is_same<Hash, std::hash<Key>>::value, std::hash<ReturnType>, Hash>::type;
+        std::conditional_t<std::is_same_v<Hash, std::hash<Key>>, std::hash<ReturnType>, Hash>;
       using ReboundKeyEqual =
-        typename std::conditional<std::is_same<KeyEqual, std::equal_to<Key>>::value, std::equal_to<ReturnType>, KeyEqual>::type;
+        std::conditional_t<std::is_same_v<KeyEqual, std::equal_to<Key>>, std::equal_to<ReturnType>, KeyEqual>;
       using ReboundAllocator = typename std::allocator_traits<Allocator>::template rebind_alloc<ReturnType>;
+      // Rebuild for container formatting with default hash, equality and allocator objects.
+      // The decoded keys must preserve the frontend's key equivalence.
       UnorderedSetType<ReturnType, ReboundHash, ReboundKeyEqual, ReboundAllocator> arg;
 
       // Read the size of the set
@@ -122,14 +124,7 @@ struct Codec<UnorderedSetType<Key, Hash, KeyEqual, Allocator>,
       for (size_t i = 0; i < number_of_elements; ++i)
       {
         auto elem = Codec<Key>::decode_arg(buffer);
-        if constexpr (std::is_move_constructible_v<ReturnType>)
-        {
-          arg.emplace(std::move(elem));
-        }
-        else
-        {
-          arg.emplace(elem);
-        }
+        arg.emplace(detail::move_if_movable(elem));
       }
 
       return arg;

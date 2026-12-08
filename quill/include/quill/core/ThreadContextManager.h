@@ -62,6 +62,14 @@ QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED extern uint32_t get_thread_id(
 QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED extern ThreadContext* get_scoped_thread_context_impl(
   FrontendOptionsValues const& frontend_options);
 
+/**
+ * The flags of LoggerBase, defined once with get_scoped_thread_context_impl(). With MinGW,
+ * QUILL_EXPORT is only visibility("default"), which DLLs ignore, so an inline function's static
+ * would be a copy per module; this gives one copy, as MSVC's dllexport/dllimport already did.
+ */
+QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED extern bool& backend_thread_flag() noexcept;
+QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED extern std::atomic<bool>& backend_running_flag() noexcept;
+
 #if defined(__GNUC__) || defined(__clang__) || defined(__MINGW32__)
   #pragma GCC diagnostic pop
 #endif
@@ -263,6 +271,9 @@ public:
 private:
   friend class detail::BackendWorker;
 
+  // Separating the cached thread strings from the size cache would require padding.
+  // Reordering these members gave no measurable gain. The queue stays first, so that a log
+  // statement reaches the producer's fields at the start of the queue with one-byte offsets.
   SpscQueueUnion _spsc_queue_union;            /**< queue for this thread */
   SizeCacheVector _conditional_arg_size_cache; /**< cache for storing sizes needed for specific operations, such as when calling `strn` functions or when a loop is required e.g. caching the size of a type */
   std::string _thread_id = std::to_string(get_thread_id());  /**< cached thread id */

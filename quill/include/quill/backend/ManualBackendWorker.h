@@ -115,7 +115,10 @@ public:
       "ManualBackendWorker::shutdown() must be called from the same thread that called init() "
       "unless thread migration is enabled");
 
-    _backend_worker->_exit();
+    // As Backend::stop(): an error of the final drain is reported, and the worker still stops
+    _backend_worker->_run_guarded([this]() { _backend_worker->_exit(); });
+    _backend_worker->_clear_backend_thread_flag();
+    _backend_worker->_clear_backend_running_flag();
     _backend_worker->_worker_thread_id.store(0);
     _backend_worker->_release_scratch_state();
     _backend_worker->_release_option_callables();
@@ -147,14 +150,7 @@ public:
       "ManualBackendWorker::poll_one() must be called from the thread that called init() unless "
       "thread migration is enabled");
 
-    QUILL_TRY { _backend_worker->_poll(); }
-#if !defined(QUILL_NO_EXCEPTIONS)
-    QUILL_CATCH(std::exception const& e) { _backend_worker->_notify_error(e.what()); }
-    QUILL_CATCH_ALL()
-    {
-      _backend_worker->_notify_error(std::string{"Caught unhandled exception."});
-    }
-#endif
+    _backend_worker->_run_guarded([this]() { _backend_worker->_poll(); });
   }
 
   /**
@@ -184,9 +180,12 @@ public:
     {
       poll_one();
 
-      auto const now = std::chrono::steady_clock::now();
+      // Compared in whole microseconds first, as a timeout such as microseconds::max() overflows
+      // the nanoseconds of the steady clock
+      auto const elapsed = std::chrono::steady_clock::now() - start;
+      auto const elapsed_us = std::chrono::duration_cast<std::chrono::microseconds>(elapsed);
 
-      if ((now - start) > timeout)
+      if ((elapsed_us > timeout) || ((elapsed_us == timeout) && (elapsed > elapsed_us)))
       {
         // Out of budget with records still pending, the next call resumes the drain
         return;
@@ -203,16 +202,11 @@ private:
    */
   QUILL_NODISCARD bool _queues_and_cached_events_empty()
   {
-    QUILL_TRY { return _backend_worker->_check_frontend_queues_and_cached_transit_events_empty(); }
-#if !defined(QUILL_NO_EXCEPTIONS)
-    QUILL_CATCH(std::exception const& e) { _backend_worker->_notify_error(e.what()); }
-    QUILL_CATCH_ALL()
-    {
-      _backend_worker->_notify_error(std::string{"Caught unhandled exception."});
-    }
-#endif
-
-    return true;
+    bool empty{true};
+    _backend_worker->_run_guarded(
+      [this, &empty]()
+      { empty = _backend_worker->_check_frontend_queues_and_cached_transit_events_empty(); });
+    return empty;
   }
 
   /**

@@ -65,6 +65,14 @@ public:
       __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(freq));
       // freq is typically exactly 24000000, 50000000, or 1000000000 depending on the SoC
       _ns_per_tick = 1e9 / static_cast<double>(freq);
+#elif defined(_MSC_VER) && defined(_M_ARM64)
+      // CNTFRQ_EL0, read through MSVC's intrinsic as rdtsc() reads CNTVCT_EL0
+      uint64_t const freq = static_cast<uint64_t>(_ReadStatusReg(ARM64_SYSREG(3, 3, 14, 0, 0)));
+      _ns_per_tick = 1e9 / static_cast<double>(freq);
+#elif (defined(__ARM_ARCH) && !defined(_MSC_VER)) || defined(_M_ARM) || defined(_M_ARM64) ||       \
+  defined(__PPC64__) || defined(__PPC__)
+      // rdtsc() reads the steady clock in nanoseconds here, see Rdtsc.h
+      _ns_per_tick = 1.0;
 #else
       // Measure the tick rate against the steady clock between two points 10 ms apart. Each point
       // takes the tightest of several rdtsc/clock/rdtsc reads, so preemption between the points
@@ -144,6 +152,7 @@ public:
       // try to resync again with higher lag
       if (!resync(_ticks_of(resync_lag_ns * 2u)))
       {
+        // Later resyncs while processing records or waiting idle can establish a valid snapshot.
         std::fprintf(stderr, "Failed to sync RdtscClock. Timestamps will be incorrect\n");
       }
     }
@@ -173,6 +182,7 @@ public:
   }
 
   /***/
+  // The second base read hits the same cache line. This conversion is off the logging path.
   uint64_t time_since_epoch_safe(uint64_t rdtsc_value) const noexcept
   {
     // thread-safe, can be called by anyone

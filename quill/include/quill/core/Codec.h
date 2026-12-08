@@ -32,6 +32,8 @@ namespace detail
     #pragma GCC diagnostic ignored "-Wredundant-decls"
   #endif
 
+// The backend also supplies the definitions for a ManualBackendWorker used from another
+// translation unit.
 /** We forward declare these to avoid including Utf8Conv.h **/
 QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED extern std::string utf8_encode(std::wstring_view str);
 QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED extern std::string utf8_encode(std::byte const* data,
@@ -231,6 +233,14 @@ inline void encode_cached_string(std::byte*& buffer, SizeCacheVector const& cond
   conditional_arg_size_cache_index += static_cast<uint32_t>((len + sizeof(uint32_t) - 1u) / sizeof(uint32_t));
 }
 
+/**
+ * A char array of at most this many bytes is encoded whole, with a terminator after it, instead of
+ * measuring its string. A string literal argument then gives a record of a fixed size, and the copy
+ * of a short array costs less than measuring it. Keep the frontend's encoding of such an array free
+ * of strnlen and of the size cache: its copy is then a few fixed-size stores
+ */
+inline constexpr size_t max_whole_char_array_size{32};
+
 /** std string detection, ignoring the Allocator type **/
 template <typename T>
 struct is_std_string : std::false_type
@@ -263,8 +273,13 @@ QUILL_BEGIN_EXPORT
  *   - compute_encoded_size() may throw safely because it runs before queue reservation.
  *   - encode() must not throw. A failed record is not committed and does not block the queue, but
  *     an earlier non-trivial DeferredFormatCodec argument in that record is not destroyed.
- *   - decode_arg() and decode_and_store_arg() must consume their payload without throwing. Queue
- *     records have no byte length, so the backend cannot skip a decoder-poisoned record.
+ *   - decode_arg() and decode_and_store_arg() should not throw. If decoding a record throws, e.g.
+ *     a custom decoder or a failed allocation, the backend reports the error through
+ *     BackendOptions::error_notifier and skips the record. The objects of the record that were not
+ *     decoded yet, such as DeferredFormatCodec arguments, are not destroyed and leak. This is by
+ *     design and is not handled.
+ *   - Specialize the whole Codec<T> for a user type. Replacing a built-in codec, or one of its
+ *     member functions, is unsupported: the backend calls a built-in decoder again to skip a record.
  *
  * DeferredFormatCodec therefore requires non-throwing selected constructors/destructors.
  * DirectFormatCodec formats while computing the size, so its formatter may throw. Custom decoders
@@ -275,6 +290,9 @@ QUILL_BEGIN_EXPORT
 template <typename Arg, typename = void>
 struct Codec
 {
+  /** Marks the built-in codec, see detail::framed_record_v */
+  using quill_builtin_codec = Codec;
+
   /***/
   QUILL_NODISCARD QUILL_ATTRIBUTE_HOT static size_t compute_encoded_size(QUILL_MAYBE_UNUSED SizeCacheVector& conditional_arg_size_cache,
                                                                          QUILL_MAYBE_UNUSED Arg const& arg)
@@ -287,8 +305,24 @@ struct Codec
     else if constexpr (std::conjunction_v<std::is_array<Arg>, std::is_same<detail::remove_cvref_t<std::remove_extent_t<Arg>>, char>>)
     {
       size_t constexpr N = std::extent_v<Arg>;
-      uint32_t const len = detail::clamp_encoded_string_length(detail::safe_strnlen(arg, N) + 1u);
-      return conditional_arg_size_cache.push_back(len);
+
+      if constexpr (N == 0)
+      {
+        // An array of unknown bound, e.g. a flexible array member, is a C string
+        return Codec<char const*>::compute_encoded_size(conditional_arg_size_cache, arg);
+      }
+      else if constexpr (N <= detail::max_whole_char_array_size)
+      {
+        // A short array, e.g. a string literal, is copied whole with a terminator: its size is
+        // known without measuring the string
+        return N + 1u;
+      }
+      else
+      {
+        // The encoder needs a known array bound, and encoded lengths are limited to 32 bits.
+        uint32_t const len = detail::clamp_encoded_string_length(detail::safe_strnlen(arg, N) + 1u);
+        return conditional_arg_size_cache.push_back(len);
+      }
     }
     else if constexpr (std::disjunction_v<std::is_same<Arg, char*>, std::is_same<Arg, char const*>>)
     {
@@ -327,24 +361,41 @@ struct Codec
     else if constexpr (std::conjunction_v<std::is_array<Arg>, std::is_same<detail::remove_cvref_t<std::remove_extent_t<Arg>>, char>>)
     {
       size_t constexpr N = std::extent_v<Arg>;
-      uint32_t const len = conditional_arg_size_cache[conditional_arg_size_cache_index++];
 
       // Local copy improves generated code (avoids aliasing penalties)
       std::byte* buf_ptr = buffer;
 
-      if (QUILL_UNLIKELY(len > N))
+      if constexpr (N == 0)
       {
-        // no '\0' in c array
-        QUILL_ASSERT(len == N + 1, "Invalid length for c array in Codec::encode(), expected N + 1");
+        Codec<char const*>::encode(buf_ptr, conditional_arg_size_cache, conditional_arg_size_cache_index, arg);
+        buffer = buf_ptr;
+      }
+      else if constexpr (N <= detail::max_whole_char_array_size)
+      {
+        // The whole array and a terminator, which the backend needs when the array has none
         std::memcpy(buf_ptr, arg, N);
         buf_ptr[N] = std::byte{'\0'};
+        buffer = buf_ptr + N + 1u;
       }
       else
       {
-        std::memcpy(buf_ptr, arg, len);
-      }
+        uint32_t const len = conditional_arg_size_cache[conditional_arg_size_cache_index++];
 
-      buffer = buf_ptr + len;
+        if (QUILL_UNLIKELY(len > N))
+        {
+          // no '\0' in c array
+          QUILL_ASSERT(len == N + 1,
+                       "Invalid length for c array in Codec::encode(), expected N + 1");
+          std::memcpy(buf_ptr, arg, N);
+          buf_ptr[N] = std::byte{'\0'};
+        }
+        else
+        {
+          std::memcpy(buf_ptr, arg, len);
+        }
+
+        buffer = buf_ptr + len;
+      }
     }
     else if constexpr (std::disjunction_v<std::is_same<Arg, char*>, std::is_same<Arg, char const*>>)
     {
@@ -393,7 +444,8 @@ struct Codec
     if constexpr (std::disjunction_v<std::is_arithmetic<Arg>, std::is_enum<Arg>,
                                      std::is_same<Arg, void const*>, std::is_same<Arg, void*>>)
     {
-      Arg arg;
+      // A const key of a map, e.g. std::map<int const, int>, is decoded into writable storage
+      std::remove_const_t<Arg> arg;
       std::memcpy(&arg, buffer, sizeof(Arg));
       buffer += sizeof(Arg);
       return arg;
@@ -403,8 +455,19 @@ struct Codec
     {
       // c strings or char array
       auto arg = reinterpret_cast<char const*>(buffer);
-      // for c_strings we add +1 to the length as we also want to copy the null terminated char
-      buffer += detail::safe_strnlen(arg) + 1u;
+
+      if constexpr (std::is_array_v<Arg> && (std::extent_v<Arg> != 0) &&
+                    (std::extent_v<Arg> <= detail::max_whole_char_array_size))
+      {
+        // A char array encoded whole, with a terminator after the array
+        buffer += std::extent_v<Arg> + 1u;
+      }
+      else
+      {
+        // for c_strings we add +1 to the length as we also want to copy the null terminated char
+        buffer += detail::safe_strnlen(arg) + 1u;
+      }
+
       return arg;
     }
     else if constexpr (std::disjunction_v<detail::is_std_string<Arg>, std::is_same<Arg, std::string_view>>)
@@ -434,7 +497,12 @@ struct Codec
     if constexpr (std::disjunction_v<std::is_arithmetic<Arg>, std::is_enum<Arg>,
                                      std::is_same<Arg, void const*>, std::is_same<Arg, void*>>)
     {
-      args_store->push_back(decode_arg(buffer));
+      auto const arg = decode_arg(buffer);
+
+      if (QUILL_LIKELY(args_store != nullptr))
+      {
+        args_store->push_back(arg);
+      }
     }
     else if constexpr (std::disjunction_v<std::is_same<Arg, char*>, std::is_same<Arg, char const*>,
                                           std::conjunction<std::is_array<Arg>, std::is_same<detail::remove_cvref_t<std::remove_extent_t<Arg>>, char>>>)
@@ -442,19 +510,29 @@ struct Codec
       // c strings or char array
       char const* arg = decode_arg(buffer);
 
-      // decode_arg() measured the string to step over it, and the buffer is now past its
-      // terminator, so the string is not measured a second time
-      size_t const length = static_cast<size_t>(reinterpret_cast<char const*>(buffer) - arg) - 1u;
+      // A char array encoded whole may hold a shorter string. Otherwise decode_arg() measured the
+      // string to step over it, and the buffer is now past its terminator, so the string is not
+      // measured a second time
+      size_t const length = (std::is_array_v<Arg> && (std::extent_v<Arg> != 0) &&
+                             (std::extent_v<Arg> <= detail::max_whole_char_array_size))
+        ? detail::safe_strnlen(arg, std::extent_v<Arg>)
+        : static_cast<size_t>(reinterpret_cast<char const*>(buffer) - arg) - 1u;
 
       // Store a view of the decoded bytes instead of copying them into an owned string
-      args_store->push_back(fmtquill::string_view{arg, length});
+      if (QUILL_LIKELY(args_store != nullptr))
+      {
+        args_store->push_back(fmtquill::string_view{arg, length});
+      }
     }
     else if constexpr (std::disjunction_v<detail::is_std_string<Arg>, std::is_same<Arg, std::string_view>>)
     {
       std::string_view arg = decode_arg(buffer);
 
       // Store a view of the decoded bytes instead of copying them into an owned string
-      args_store->push_back(fmtquill::string_view{arg.data(), arg.size()});
+      if (QUILL_LIKELY(args_store != nullptr))
+      {
+        args_store->push_back(fmtquill::string_view{arg.data(), arg.size()});
+      }
     }
     else
     {
@@ -471,6 +549,9 @@ struct Codec
 template <>
 struct Codec<detail::BinaryBuffers> : Codec<std::string_view>
 {
+  /** Marks the built-in codec: the inherited marker names Codec<std::string_view> */
+  using quill_builtin_codec = Codec;
+
   /***/
   QUILL_NODISCARD QUILL_ATTRIBUTE_HOT static size_t compute_encoded_size(SizeCacheVector& /* conditional_arg_size_cache */,
                                                                          detail::BinaryBuffers const& arg) noexcept
@@ -548,14 +629,95 @@ QUILL_NODISCARD decltype(auto) decode_element(std::byte*& buffer)
   }
 }
 
+/** Opts a Quill decoded type and its matching member type into custom assignment */
+template <typename TDecoded, typename TMember>
+inline constexpr bool assigns_decoded_member_v{false};
+
+/**
+ * Assigns a value that decode_members() decoded to its member. A decoded value can assign itself,
+ * e.g. a valueless std::variant that was encoded without a value leaves its member as it is.
+ */
+template <typename TMember>
+void decode_member(std::byte*& buffer, TMember& member)
+{
+  using MemberCodec = Codec<remove_cvref_t<TMember>>;
+  using Decoded = remove_cvref_t<decltype(MemberCodec::decode_arg(buffer))>;
+  if constexpr (assigns_decoded_member_v<Decoded, TMember>)
+  {
+    MemberCodec::decode_arg(buffer).assign_to_member(member);
+  }
+  else
+  {
+    member = MemberCodec::decode_arg(buffer);
+  }
+}
+
+/**
+ * @return std::move(value) when T can be moved, otherwise value, so that a decoded value whose
+ * move constructor is deleted is copied, e.g. into its container
+ */
+template <typename T>
+QUILL_NODISCARD constexpr std::conditional_t<std::is_move_constructible_v<T>, T&&, T&> move_if_movable(T& value) noexcept
+{
+  return static_cast<std::conditional_t<std::is_move_constructible_v<T>, T&&, T&>>(value);
+}
+
 /**
  * False for the types whose Codec does not use the SizeCacheVector: arithmetic types, void
  * pointers, std::string and std::string_view
  */
+// Arithmetic codec specializations must use exactly sizeof(T) bytes without a size cache.
 template <typename T>
 inline constexpr bool may_use_size_cache_v =
   !(std::is_arithmetic_v<T> || std::is_same_v<T, void const*> || std::is_same_v<T, void*> ||
     is_std_string<T>::value || std::is_same_v<T, std::string_view>);
+
+/** A char array that is encoded whole needs no cached length, see max_whole_char_array_size */
+template <size_t N>
+inline constexpr bool may_use_size_cache_v<char[N]> = (N > max_whole_char_array_size);
+
+template <typename T, typename = void>
+inline constexpr bool builtin_codec_v = false;
+
+/**
+ * Each built-in codec names itself as its marker, so a codec derived from a built-in one, even
+ * another specialization for the same type, is not built-in: it can replace the decoder
+ */
+template <typename T>
+inline constexpr bool builtin_codec_v<T, std::void_t<typename Codec<T>::quill_builtin_codec>> =
+  std::is_same_v<Codec<T>, typename Codec<T>::quill_builtin_codec>;
+
+/**
+ * True when a record of these arguments stores the size of its encoded arguments before them, so
+ * that the backend can step over them to drop the record when decoding it throws, see
+ * decode_and_store_args(). A record of only built-in arguments needs no size: their decoders step
+ * over the arguments when they are given a null store. Builds without exceptions store it too, so
+ * that every file and library sharing a backend writes the same layout.
+ */
+template <typename... Args>
+inline constexpr bool framed_record_v = !(builtin_codec_v<remove_cvref_t<Args>> && ...);
+
+/** The bytes of the size that a record of these arguments stores before them */
+template <typename... Args>
+inline constexpr size_t args_size_prefix_v = framed_record_v<Args...> ? sizeof(size_t) : 0u;
+
+/**
+ * Stores the size of the encoded arguments that follow, in a record of framed_record_v arguments
+ * @tparam Framed framed_record_v of the arguments, rather than the arguments, so that all records
+ * of built-in arguments share one instantiation
+ * @param buffer where the arguments are encoded next
+ * @param record_end the end of the record, which ends with the arguments
+ */
+template <bool Framed>
+QUILL_ATTRIBUTE_HOT void encode_args_size(std::byte*& buffer, QUILL_MAYBE_UNUSED std::byte const* record_end) noexcept
+{
+  if constexpr (Framed)
+  {
+    size_t const args_size = static_cast<size_t>(record_end - buffer) - sizeof(size_t);
+    std::memcpy(buffer, &args_size, sizeof(args_size));
+    buffer += sizeof(args_size);
+  }
+}
 
 /**
  * @brief Calculates the total size required to encode the provided arguments
@@ -598,15 +760,46 @@ QUILL_ATTRIBUTE_HOT void encode(std::byte*& buffer,
 }
 
 /**
+ * encode() continuing from an index of the size cache, for arguments whose sizes were computed in
+ * one call together with the arguments encoded before them
+ */
+template <typename... Args>
+QUILL_ATTRIBUTE_HOT void encode_from_cache_index(std::byte*& buffer, SizeCacheVector const& conditional_arg_size_cache,
+                                                 uint32_t& conditional_arg_size_cache_index, Args&&... args)
+{
+  (Codec<remove_cvref_t<Args>>::encode(buffer, conditional_arg_size_cache, conditional_arg_size_cache_index,
+                                       static_cast<decltype(args)&&>(args)),
+   ...);
+}
+
+/**
  * Decode functions
  */
-using FormatArgsDecoder = void (*)(std::byte*& data, DynamicFormatArgStore& args_store);
+using FormatArgsDecoder = void (*)(std::byte*& data, DynamicFormatArgStore* args_store);
 
-/** Folds here: an inner function template for the fold is one more instantiation per signature */
+/**
+ * Decodes the arguments of a record into args_store, or steps over them when args_store is
+ * nullptr, which the backend does to drop a record whose decoding threw.
+ * Folds here: an inner function template for the fold is one more instantiation per signature
+ */
 template <typename... Args>
-void decode_and_store_args(std::byte*& buffer, QUILL_MAYBE_UNUSED DynamicFormatArgStore& args_store)
+void decode_and_store_args(std::byte*& buffer, DynamicFormatArgStore* args_store)
 {
-  (Codec<Args>::decode_and_store_arg(buffer, &args_store), ...);
+  if constexpr (framed_record_v<Args...>)
+  {
+    size_t args_size;
+    std::memcpy(&args_size, buffer, sizeof(args_size));
+    buffer += sizeof(args_size);
+
+    if (QUILL_UNLIKELY(args_store == nullptr))
+    {
+      buffer += args_size;
+      return;
+    }
+  }
+
+  // The decoders of built-in arguments step over them when args_store is nullptr
+  (Codec<Args>::decode_and_store_arg(buffer, args_store), ...);
 }
 
 template <typename... Args>
@@ -639,7 +832,7 @@ template <typename T, typename... TMembers>
 void decode_members(std::byte*& buffer, T&, TMembers&... members)
 {
   // T& arg is not used but if we remove it, it will crash all users who are passing the extra argument without a compile time error
-  ((members = Codec<detail::remove_cvref_t<TMembers>>::decode_arg(buffer)), ...);
+  (detail::decode_member(buffer, members), ...);
 }
 
 QUILL_END_EXPORT

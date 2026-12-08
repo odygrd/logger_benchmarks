@@ -135,8 +135,7 @@ public:
 
   /**
    * Leaves the destruction of an object to clear(). The decoder of an argument that lives in the
-   * frontend queue calls this instead of destroying the object, because the backend decodes a
-   * record again when the decoder of a later argument throws.
+   * frontend queue calls this instead of destroying the object, which is formatted where it is.
    */
   template <typename T>
   void defer_destruction(T* object)
@@ -147,28 +146,35 @@ public:
 
   /**
    * Adds an argument that lives in the frontend queue, where it stays alive until clear(). The
-   * store does not copy or move the object: it refers to it, or keeps what the object is
-   * formatted through, its conversion to std::string or the value that it maps to.
+   * store refers to the object or keeps the std::string or value it is formatted through.
    */
   template <typename T>
   void push_back_queued(T& object)
   {
-    _push_back<true>(static_cast<T&&>(object));
+    if constexpr (std::is_convertible_v<T*, std::string const*>)
+    {
+      // Copy the string base, as moving it out would change what the object's destructor sees
+      _push_back<true>(object);
+    }
+    else
+    {
+      // Preserve the value category used to invoke an application-defined conversion.
+      _push_back<true>(static_cast<T&&>(object));
+    }
   }
 
   /**
-   * Erase all elements from the store
-   * @param destroy_queued_objects true to destroy the objects of defer_destruction(), when the
-   * record they belong to is consumed
+   * Erase all elements from the store and destroy the objects of defer_destruction(), as the
+   * backend does after each record
    */
-  void clear(bool destroy_queued_objects = false)
+  void clear()
   {
     _data.clear();
     _dynamic_arg_list = detail::DynamicArgList{};
 
     if (QUILL_UNLIKELY(!_queued_objects.empty()))
     {
-      _clear_queued_objects(destroy_queued_objects);
+      _destroy_queued_objects();
     }
 
     _has_string_related_type = false;
@@ -202,14 +208,22 @@ private:
     // A type with its own formatter is stored as itself even when it also converts to std::string,
     // otherwise the conversion would replace the user formatter (or throw, e.g. nlohmann::json).
     // A type without a formatter is still formatted through its conversion to std::string
+    // C-string codecs must supply a non-null pointer when the store copies it into std::string.
     constexpr bool store_as_std_string =
       !_has_user_formatter<bare_type> && std::is_convertible_v<bare_type, std::string>;
     using stored_type = std::conditional_t<store_as_std_string, std::string, bare_type>;
 
-    if constexpr (!(std::is_same_v<bare_type, std::string_view> || std::is_same_v<bare_type, fmtquill::string_view> ||
-                    (mapped_type != fmtquill::detail::type::cstring_type &&
-                     mapped_type != fmtquill::detail::type::string_type &&
-                     mapped_type != fmtquill::detail::type::custom_type)))
+    constexpr bool is_string_view = std::is_same_v<bare_type, std::string_view> ||
+      std::is_same_v<bare_type, fmtquill::string_view>;
+    constexpr bool is_string_or_custom = (mapped_type == fmtquill::detail::type::cstring_type) ||
+      (mapped_type == fmtquill::detail::type::string_type) ||
+      (mapped_type == fmtquill::detail::type::custom_type);
+
+    // A format argument refers to a string or a custom type, so the store keeps it alive. A string
+    // view is stored as it is: the caller keeps the memory it refers to alive
+    constexpr bool needs_storage = !is_string_view && is_string_or_custom;
+
+    if constexpr (needs_storage)
     {
       if constexpr (TIsQueued && !store_as_std_string)
       {
@@ -226,11 +240,7 @@ private:
       emplace_arg(static_cast<T&&>(arg));
     }
 
-    if constexpr (std::is_same_v<bare_type, std::string_view> || std::is_same_v<bare_type, fmtquill::string_view> ||
-                  (mapped_type == fmtquill::detail::type::cstring_type) ||
-                  (mapped_type == fmtquill::detail::type::string_type) ||
-                  (mapped_type == fmtquill::detail::type::custom_type) ||
-                  (mapped_type == fmtquill::detail::type::char_type))
+    if constexpr (is_string_view || is_string_or_custom || (mapped_type == fmtquill::detail::type::char_type))
     {
       _has_string_related_type = true;
     }
@@ -242,14 +252,11 @@ private:
   }
 
   /** Kept out of clear(), which runs for every record */
-  QUILL_ATTRIBUTE_COLD void _clear_queued_objects(bool destroy_queued_objects) noexcept
+  QUILL_ATTRIBUTE_COLD void _destroy_queued_objects() noexcept
   {
-    if (destroy_queued_objects)
+    for (QueuedObject const& queued_object : _queued_objects)
     {
-      for (QueuedObject const& queued_object : _queued_objects)
-      {
-        queued_object.destroy(queued_object.object);
-      }
+      queued_object.destroy(queued_object.object);
     }
 
     _queued_objects.clear();

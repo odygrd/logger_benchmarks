@@ -34,6 +34,7 @@ function(set_common_compile_options target_name)
         set(COMPILE_OPTIONS_VISIBILITY PRIVATE)
     endif ()
 
+    # These options apply to Quill's own build targets, including tests and examples.
     target_compile_options(${target_name} ${COMPILE_OPTIONS_VISIBILITY}
             # General warnings for Clang, AppleClang, and GNU, but NOT on Windows
             $<$<AND:$<OR:$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:AppleClang>,$<CXX_COMPILER_ID:GNU>>,$<NOT:$<PLATFORM_ID:Windows>>>:
@@ -76,38 +77,43 @@ function(set_common_compile_options target_name)
             $<$<AND:$<OR:$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:AppleClang>>,$<NOT:$<PLATFORM_ID:Windows>>>:
             -Wno-gnu-zero-variadic-macro-arguments
             >
-
-            # Windows-specific options
-            $<$<PLATFORM_ID:Windows>:$<$<OR:$<CXX_COMPILER_ID:MSVC>,$<CXX_COMPILER_ID:Clang>>:/bigobj /WX /W4>>
     )
+
+    # The options are spelled for the command line of the compiler: MSVC is true for cl and for
+    # clang-cl, which take MSVC options, and false for GCC and for Clang with its GNU command line,
+    # also on Windows. clang-cl ignores -fno-exceptions and -fno-rtti, and clang++ reads /W4 as a file
+    if (MSVC)
+        target_compile_options(${target_name} ${COMPILE_OPTIONS_VISIBILITY} /bigobj /WX /W4)
+    endif ()
 
     if (QUILL_NO_EXCEPTIONS)
         # Add flags -fno-exceptions -fno-rtti to make sure we support them.
         # Note: for MSVC, /EHsc is stripped from CMAKE_CXX_FLAGS at the root
         # CMakeLists.txt scope (function-local string(REPLACE ...) would be a no-op).
-        target_compile_options(${target_name} ${COMPILE_OPTIONS_VISIBILITY}
-                $<$<OR:$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:AppleClang>,$<CXX_COMPILER_ID:GNU>>:
-                -fno-exceptions -fno-rtti>
-                $<$<CXX_COMPILER_ID:MSVC>:/wd4702 /GR- /EHs-c- /D_HAS_EXCEPTIONS=0>)
-    else ()
+        if (MSVC)
+            target_compile_options(${target_name} ${COMPILE_OPTIONS_VISIBILITY}
+                    /wd4702 /GR- /EHs-c- /D_HAS_EXCEPTIONS=0)
+        elseif (CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
+            target_compile_options(${target_name} ${COMPILE_OPTIONS_VISIBILITY} -fno-exceptions -fno-rtti)
+        endif ()
+    elseif (MSVC)
         # Additional MSVC specific options - only set for non-QUILL_NO_EXCEPTIONS builds
-        target_compile_options(${target_name} ${COMPILE_OPTIONS_VISIBILITY}
-                $<$<CXX_COMPILER_ID:MSVC>:/EHsc>)
+        target_compile_options(${target_name} ${COMPILE_OPTIONS_VISIBILITY} /EHsc)
     endif ()
 endfunction()
 
+# Checks that a program using std::atomic<uint64_t> links, with the libraries given after variable
 function(check_cxx_atomics_available variable)
-  set(SAVED_CMAKE_REQUIRED_LIBRARIES "${CMAKE_REQUIRED_LIBRARIES}")
-  set(CMAKE_REQUIRED_LIBRARIES "")
+  # Link a program: a static library try-compile only archives the object, whatever it references.
+  # A toolchain that cannot link at configure time can set the cache variable instead.
+  set(CMAKE_TRY_COMPILE_TARGET_TYPE EXECUTABLE)
+  set(CMAKE_REQUIRED_LIBRARIES ${ARGN})
 
   check_cxx_source_compiles("
     #include <atomic>
     #include <cstdint>
     std::atomic<uint64_t> counter;
     int main() {
-      uint64_t res = std::atomic_fetch_add(&counter, 1);
-      return (int)res;
+      return counter.fetch_add(1) != 0;
     }" ${variable})
-
-  set(CMAKE_REQUIRED_LIBRARIES "${SAVED_CMAKE_REQUIRED_LIBRARIES}")
 endfunction()
