@@ -248,6 +248,55 @@ Behaviour to know about:
 
 ---
 
+## Godot 4 (GDExtension)
+
+### Supported Engine Versions & Platforms
+
+- **Godot versions**: Godot **4.2+** (4.2, 4.3, 4.4, 4.5+ via forward-compatible GDExtension ABI).
+- **Platforms**: Windows (`x86_64`, `arm64`), macOS (`universal`), Linux (`x86_64`, `arm64`), Android (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`), HarmonyOS / OpenHarmony (`arm64-v8a`, `armeabi-v7a`, `x86_64`), iOS (dynamic `.xcframework`). Web/HTML5 export is not currently supported.
+
+### Integration
+
+1. Download `godot_plugin_{version}.zip` from the [Releases page](https://github.com/Tencent/BqLog/releases) (or install **BqLog** from the Godot Asset Library).
+2. Extract the `addons/bqlog` directory into your Godot project root (`res://addons/bqlog`).
+3. Reopen the project (or run `godot --headless --import --quit` in CI) so Godot registers `bqlog.gdextension`.
+
+> **Note:** The Godot plugin keeps BqLog's native default `base_dir` on every platform (identical to standalone BqLog and matching the `base_dir=...` printed at startup; you can optionally call `bq_log.reset_base_dir(0, OS.get_user_data_dir())` before creating logs if you prefer Godot's `user://`). In the Godot Editor (and projects launched from it via F5), console appender output is automatically redirected to Godot's Output/Errors panel with reentrancy protection; in exported runtime builds, redirection is disabled by default so BqLog outputs directly via native platform channels (stdout / Logcat / NSLog). You can override this at runtime with `bq_log.set_godot_console_redirect_enable(bool)`.
+
+### Usage (GDScript)
+
+```gdscript
+var config := """
+    appenders_config.console.type=console
+    appenders_config.console.levels=[all]
+    appenders_config.file.type=compressed_file
+    appenders_config.file.file_name=game
+    appenders_config.file.levels=[all]
+"""
+var logger := bq_log.create_log("game_log", config)
+logger.info("Player {} moved to {}", player_name, position)
+logger.force_flush()
+```
+
+### Category Logs (GDScript)
+
+`BqLog_CategoryLogGenerator` also generates `<ClassName>.gd`. Drop it into your Godot project and use strongly-typed categories with editor autocomplete:
+
+```gdscript
+var biz := business_log.create_log("biz_log", config)
+biz.info(biz.cat.Shop.Seller, "sold item {}, price {}", item_id, price)
+```
+
+### Mixing GDScript, Godot C# (.NET), and C++
+
+`BqLogGodot` dynamically links against the shared `BqLog` core library. In Godot .NET projects, add the `BqLog` NuGet package for zero-GC C# logging; GDScript, C#, and C++ (`godot-cpp`) share the exact same in-process BqLog singleton and can look up each other's logs via `get_log_by_name`.
+
+> **Inside Godot C++ (`godot-cpp`), include `"bq_log_godot_adapter.h"`, not `"bq_log/bq_log.h"`** — `"bq_log_godot_adapter.h"` already includes `"bq_log/bq_log.h"` and adds zero-heap-allocation adapters for `godot::String`, `godot::StringName`, `godot::NodePath`, `Vector2/2i/3/3i/4/4i`, `Color`, `Quaternion`, and `Rect2/2i` (including `BQ_LOG_FAST_*`).
+
+For a runnable sample, see the `demo/godot` directory.
+
+---
+
 ## Next Steps
 
 - [Integration Guide](./INTEGRATION_GUIDE.md) — Integration for all platforms and languages
