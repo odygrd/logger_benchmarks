@@ -1,0 +1,21 @@
+bench: C:\Users\odygr\scratch\release-bench\lb\cmake-build-release\benchmarks\call_site_latency\benchmark_spdlog_call_site_latency_disabled.exe
+pass: 4
+seed: 1047739568
+position: 6
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Thread Count 1 - Total messages 2500000 - Logger: Spdlog - Benchmark: Caller Thread Latency - Scenario: disabled_hot
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  6.8  |  6.8  |  6.8  |  6.8  |  8.0  |  11.3  |  29.6  |
+
+Cold cache check: sweeping 8192 KiB in the default allocation, a line read before the sweep reloads in 13.0802 ns (median)
+Thread Count 1 - Total messages 20500 - Logger: Spdlog - Benchmark: Caller Thread Latency - Scenario: disabled_cold
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  55.3  |  60.2  |  71.1  |  76.0  |  123.2  |  204.0  |  66846.6  |
+
+
+exit code: 0
+wall time: 3.6 s
+delivery: not checked, disabled statements write nothing

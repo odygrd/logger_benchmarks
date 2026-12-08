@@ -12,6 +12,7 @@ Large pages: SeLockMemoryPrivilege ("Lock pages in memory") not held, so every c
 
 Run:         python tools/run_all.py --passes 3, seed 3717365054, one uninterrupted run
              start 2026-12-08T12:37:39Z, end 2026-12-08T15:32:35Z, exit 0
+Extra:       python tools/run_all.py --passes 3 --first-pass 4 --tag extra --only "BENCHMARK_(ms_binlog|spdlog|fmtlog)_backend_total_time|spdlog_call_site_latency_int_int_largestr_burst|boost_log_call_site_latency_int_int_double_burst|g3log_call_site_latency_int_int_largestr_burst|bqlog_call_site_latency_int_int_double_single|ms_binlog_call_site_latency_.*_cold|call_site_latency_disabled\.exe" (22 noisy binaries, passes 4-6, same build and conditions, windows.json is best of six for them), seed 1047739568, start 2026-12-08T16:56:06Z, end 2026-12-08T17:08:11Z, exit 0
 Results:     python tools/generate_tables.py --stat best --format json (stdout written by Python, UTF-8),
              nothing on stderr
 

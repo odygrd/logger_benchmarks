@@ -1,0 +1,21 @@
+bench: C:\Users\odygr\scratch\release-bench\lb\cmake-build-release\benchmarks\call_site_latency\benchmark_boost_log_call_site_latency_disabled.exe
+pass: 5
+seed: 1047739568
+position: 14
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Thread Count 1 - Total messages 2500000 - Logger: Boost.Log - Benchmark: Caller Thread Latency, Async - [benchmark_type: int_int_double] - Scenario: disabled_hot
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  83.8  |  85.2  |  85.8  |  86.4  |  92.1  |  127.1  |  365.9  |
+
+Cold cache check: sweeping 8192 KiB in the default allocation, a line read before the sweep reloads in 19.1499 ns (median)
+Thread Count 1 - Total messages 20500 - Logger: Boost.Log - Benchmark: Caller Thread Latency, Async - [benchmark_type: int_int_double] - Scenario: disabled_cold
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  438.9  |  496.4  |  706.9  |  811.6  |  1380.2  |  3427.8  |  40650.1  |
+
+
+exit code: 0
+wall time: 2.9 s
+delivery: not checked, disabled statements write nothing

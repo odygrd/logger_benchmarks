@@ -83,14 +83,14 @@
      "name": "BqLog",
      "url": "https://github.com/Tencent/BqLog",
      "values": [
-      41.2,
-      54.8,
-      64.6,
+      43.4,
+      51.5,
+      63.5,
       71.6,
-      119.4,
-      421.6
+      135.6,
+      606.0
      ],
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "MS BinLog",
@@ -220,14 +220,14 @@
      "name": "BqLog",
      "url": "https://github.com/Tencent/BqLog",
      "values": [
-      49.9,
-      58.1,
-      70.0,
-      78.7,
-      142.1,
-      328.2
+      48.3,
+      57.0,
+      67.3,
+      74.9,
+      143.8,
+      399.3
      ],
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "MS BinLog",
@@ -1179,14 +1179,14 @@
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
-      1602.2,
-      2197.8,
-      2368.6,
-      2489.8,
-      2904.3,
-      5628.1
+      1548.2,
+      1622.7,
+      2098.6,
+      2259.6,
+      2730.1,
+      5589.0
      ],
-     "runs": 3
+     "runs": 6
     }
    ]
   },
@@ -1303,14 +1303,14 @@
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
-      6592.0,
-      6772.5,
-      7502.9,
-      7684.8,
-      7980.7,
-      10634.5
+      6598.1,
+      6847.7,
+      7046.3,
+      7182.7,
+      7557.5,
+      10675.2
      ],
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "g3log",
@@ -1427,14 +1427,14 @@
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
-      272.8,
-      310.8,
-      348.6,
-      380.2,
-      474.2,
-      1559.0
+      228.8,
+      283.4,
+      338.9,
+      371.2,
+      486.5,
+      1097.0
      ],
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "g3log",
@@ -1447,7 +1447,7 @@
       1989.3,
       3288.2
      ],
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "Boost.Log",
@@ -1571,7 +1571,7 @@
       1913.1,
       2939.3
      ],
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "Boost.Log",
@@ -1597,7 +1597,7 @@
       6292.3,
       7852.2
      ],
-     "runs": 3
+     "runs": 6
     }
    ]
   },
@@ -2184,14 +2184,14 @@
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
-      150.3,
-      169.8,
-      367.3,
-      447.6,
-      615.8,
-      2117.0
+      158.4,
+      187.2,
+      357.5,
+      545.2,
+      977.1,
+      3718.5
      ],
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "spdlog",
@@ -2321,14 +2321,14 @@
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
-      173.1,
-      198.0,
-      442.2,
-      524.6,
-      668.4,
-      4579.6
+      185.5,
+      222.4,
+      356.4,
+      564.8,
+      1044.4,
+      5252.8
      ],
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "spdlog",
@@ -2439,7 +2439,7 @@
       800.8,
       2834.8
      ],
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "fmtlog",
@@ -2576,7 +2576,7 @@
       1028.1,
       4972.9
      ],
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "spdlog",
@@ -2635,7 +2635,7 @@
       0.2,
       0.3
      ],
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "Quill Unbounded Queue",
@@ -2648,7 +2648,7 @@
       0.3,
       0.4
      ],
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "fmtlog",
@@ -2661,7 +2661,7 @@
       0.4,
       0.4
      ],
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "Quill - Macro Free Mode",
@@ -2674,7 +2674,7 @@
       0.9,
       1.2
      ],
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "BqLog",
@@ -2687,7 +2687,7 @@
       2.2,
       3.5
      ],
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "MS BinLog",
@@ -2700,7 +2700,7 @@
       9.3,
       11.2
      ],
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "spdlog",
@@ -2713,7 +2713,7 @@
       6.9,
       9.4
      ],
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "Boost.Log",
@@ -2726,7 +2726,7 @@
       90.2,
       134.6
      ],
-     "runs": 3
+     "runs": 6
     }
    ]
   },
@@ -2746,7 +2746,7 @@
       23.3,
       73.2
      ],
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "fmtlog",
@@ -2759,33 +2759,46 @@
       35.3,
       78.1
      ],
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
-      53.7,
-      68.4,
-      75.4,
-      86.3,
-      103.6,
-      153.5
+      55.3,
+      60.2,
+      71.1,
+      76.0,
+      123.2,
+      204.0
      ],
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
-      71.6,
-      76.5,
-      77.6,
-      79.2,
-      87.9,
-      127.0
+      71.1,
+      74.9,
+      77.0,
+      80.8,
+      96.0,
+      137.8
      ],
-     "runs": 3
+     "runs": 6
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      57.5,
+      72.2,
+      78.1,
+      86.8,
+      159.0,
+      389.5
+     ],
+     "runs": 6
     },
     {
      "name": "Quill Unbounded Queue",
@@ -2798,20 +2811,7 @@
       101.5,
       186.1
      ],
-     "runs": 3
-    },
-    {
-     "name": "BqLog",
-     "url": "https://github.com/Tencent/BqLog",
-     "values": [
-      61.3,
-      77.6,
-      81.9,
-      84.6,
-      143.8,
-      222.4
-     ],
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "Quill - Macro Free Mode",
@@ -2824,7 +2824,7 @@
       157.9,
       256.6
      ],
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "Boost.Log",
@@ -2837,7 +2837,7 @@
       1194.7,
       2232.5
      ],
-     "runs": 3
+     "runs": 6
     }
    ]
   },
@@ -2973,7 +2973,7 @@
      "throughput": 15.55,
      "elapsed_ms": 257.0,
      "producers_ms": 257.0,
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "BqLog (binary log)",
@@ -3023,7 +3023,7 @@
      "throughput": 1.78,
      "elapsed_ms": 2247.0,
      "producers_ms": 2244.0,
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "fmtlog",
@@ -3033,7 +3033,7 @@
      "throughput": 1.39,
      "elapsed_ms": 2886.0,
      "producers_ms": 2869.0,
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "Boost.Log",
@@ -3055,10 +3055,10 @@
      "url": "https://github.com/Morgan-Stanley/binlog",
      "logger": "MS BinLog (binary log)",
      "threads": 4,
-     "throughput": 66.6,
-     "elapsed_ms": 60.0,
+     "throughput": 67.27,
+     "elapsed_ms": 59.0,
      "producers_ms": 59.0,
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "BqLog (binary log)",
@@ -3108,7 +3108,7 @@
      "throughput": 1.34,
      "elapsed_ms": 2979.0,
      "producers_ms": 2905.0,
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "spdlog",
@@ -3118,7 +3118,7 @@
      "throughput": 0.8,
      "elapsed_ms": 4982.0,
      "producers_ms": 4980.0,
-     "runs": 3
+     "runs": 6
     },
     {
      "name": "Boost.Log",
