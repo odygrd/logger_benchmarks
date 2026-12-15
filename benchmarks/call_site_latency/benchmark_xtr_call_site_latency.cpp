@@ -1,3 +1,4 @@
+// Setup in benchmark_xtr_call_site_latency_setup.cpp, see CMakeLists.txt
 #define FMT_HEADER_ONLY
 // Write with plain write(2) calls, as every other library does. As shipped, XTR uses io_uring
 // when liburing is available.
@@ -23,18 +24,16 @@ xtr::logger* g_log = nullptr;
 thread_local std::optional<xtr::sink> tl_sink;
 } // namespace
 
+// Starts the backend and creates the logger
+xtr::logger* bench_setup();
+
+// Destroys the logger
+void bench_teardown();
+
 /***/
 void xtr_benchmark(std::vector<int32_t> thread_count_array, size_t num_iterations_per_thread)
 {
-  std::remove("xtr_call_site_latency_percentile_linux_benchmark.log");
-
-  xtr::logger log("xtr_call_site_latency_percentile_linux_benchmark.log");
-  g_log = &log;
-
-  set_pthread_affinity(log.consumer_thread_native_handle(), 5);
-
-  // wait for the backend thread to start
-  std::this_thread::sleep_for(std::chrono::seconds(1));
+  g_log = bench_setup();
 
   // Define a logging lambda
 #ifdef BENCH_SCENARIO_DISABLED
@@ -78,6 +77,8 @@ void xtr_benchmark(std::vector<int32_t> thread_count_array, size_t num_iteration
     run_benchmark("Logger: XTR - Benchmark: Caller Thread Latency", thread_count,
                   num_iterations_per_thread, MESSAGES_PER_ITERATION, on_start, log_func, on_exit);
   }
+
+  bench_teardown();
 }
 
 int main(int argc, char* argv[]) { xtr_benchmark(THREAD_LIST_COUNT, ITERATIONS); }

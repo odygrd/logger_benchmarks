@@ -1,3 +1,4 @@
+// Setup in benchmark_fmtlog_call_site_latency_setup.cpp, see CMakeLists.txt
 #include "call_site_latency_bench.h"
 
 // Block when the queue is full instead of dropping the message, as every other library does
@@ -5,44 +6,25 @@
 
 #include "fmt/ranges.h"
 #include "fmtlog/fmtlog.h"
-#include <atomic>
-#include <fstream>
 #include <iostream>
 #include <string>
 #include <string_view>
 #include <thread>
 #include <vector>
 
+// Starts the backend thread
+void bench_setup();
+
+// Stops the backend thread
+void bench_teardown();
+
 /***/
 void fmtlog_benchmark(std::vector<int32_t> thread_count_array, size_t num_iterations_per_thread)
 {
-  std::remove("fmtlog_call_site_latency_percentile_linux_benchmark.log");
-  fmtlog::setLogFile("fmtlog_call_site_latency_percentile_linux_benchmark.log", true);
-
-  // The application owns the polling loop. It never sleeps, the most responsive setting every
-  // library is given where it has one.
-  std::atomic<bool> done{false};
-
-  std::thread backend(
-    [&done]()
-    {
-      // pin to cpu backend logging thread.
-      set_thread_affinity(5);
-
-      do
-      {
-        fmtlog::poll(false);
-      } while (!done.load(std::memory_order_acquire));
-
-      fmtlog::poll(true);
-    });
-
-  // wait for the backend thread to start
-  std::this_thread::sleep_for(std::chrono::seconds(1));
+  bench_setup();
 
 #ifdef BENCH_SCENARIO_DISABLED
   // A statement below the logger's level
-  fmtlog::setLogLevel(fmtlog::INF);
   auto log_func = [](uint64_t i, uint64_t j, double const& d)
   { FMTLOG(fmtlog::DBG, "Logging int: {}, int: {}, double: {}", i, j, BENCH_DISABLED_ARG(d)); };
 #elif defined(BENCH_INT_INT_DOUBLE)
@@ -77,9 +59,7 @@ void fmtlog_benchmark(std::vector<int32_t> thread_count_array, size_t num_iterat
                   num_iterations_per_thread, MESSAGES_PER_ITERATION, on_start, log_func, on_exit);
   }
 
-  // stop the backend thread
-  done.store(true, std::memory_order_release);
-  backend.join();
+  bench_teardown();
 }
 
 /***/

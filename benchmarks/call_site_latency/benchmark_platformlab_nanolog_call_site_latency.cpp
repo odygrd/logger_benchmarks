@@ -1,25 +1,20 @@
+// Setup in benchmark_platformlab_nanolog_call_site_latency_setup.cpp, see CMakeLists.txt
 #include "call_site_latency_bench.h"
 
 #include "platformlab_nanolog/runtime/NanoLogCpp17.h"
 
 #include <string>
 
+// Starts the backend
+void bench_setup();
+
 /***/
 void platformlab_nanolog(std::vector<int32_t> thread_count_array, size_t num_iterations_per_thread)
 {
-  std::remove("platformlab_nanolog_call_site_latency_percentile_linux_benchmark.log");
-
-  // setLogFile restarts NanoLog's worker. Pin this thread first so the new
-  // worker inherits the backend CPU.
-  set_thread_affinity(5);
-  NanoLog::setLogFile("platformlab_nanolog_call_site_latency_percentile_linux_benchmark.log");
-
-  // wait for the backend thread to start
-  std::this_thread::sleep_for(std::chrono::seconds(1));
+  bench_setup();
 
 #ifdef BENCH_SCENARIO_DISABLED
   // A statement below the logger's level
-  NanoLog::setLogLevel(NanoLog::NOTICE);
   auto log_func = [](uint64_t i, uint64_t j, double const& d) {
     NANO_LOG(DEBUG, "Logging int: %lu, int: %lu, double: %f", i, j, BENCH_DISABLED_ARG(d));
   };

@@ -1,5 +1,5 @@
+// Setup in benchmark_ms_binlog_call_site_latency_setup.cpp, see CMakeLists.txt
 #include "call_site_latency_bench.h"
-#include <fstream>
 #include <iostream>
 #include <thread>
 
@@ -8,41 +8,21 @@
 #include <string>
 #include <string_view>
 
+// Starts the backend thread
+void bench_setup();
+
+// Stops the backend thread
+void bench_teardown();
+
 /***/
 void binlog_benchmark(std::vector<int32_t> thread_count_array, size_t num_iterations_per_thread)
 {
-  std::remove("binlog_call_site_latency_percentile_linux_benchmark.blog");
-
-  // Start a binlog backend logging threads to consume the logs
-  std::atomic<bool> done{false};
-
-  std::thread backend([&done]() {
-    std::ofstream logfile("binlog_call_site_latency_percentile_linux_benchmark.blog", std::ofstream::out | std::ofstream::binary);
-
-    // pin to cpu
-    set_thread_affinity(5);
-
-    // done is read before consuming, so once it is set one more consume writes every record logged
-    // before it
-    while (true)
-    {
-      bool const finished = done.load(std::memory_order_acquire);
-      binlog::Session::ConsumeResult const consume_result = binlog::consume(logfile);
-      if (finished && consume_result.bytesConsumed == 0)
-      {
-        break;
-      }
-    }
-  });
-
-  // wait for the backend thread to start
-  std::this_thread::sleep_for(std::chrono::seconds(1));
+  bench_setup();
 
   // --- Benchmark ---
   // Define a logging lambda
 #ifdef BENCH_SCENARIO_DISABLED
   // A statement below the logger's level
-  binlog::default_session().setMinSeverity(binlog::Severity::info);
   auto log_func = [](uint64_t i, uint64_t j, double const& d)
   { BINLOG_DEBUG("Logging int: {}, int: {}, double: {}", i, j, BENCH_DISABLED_ARG(d)); };
 #elif defined(BENCH_INT_INT_DOUBLE)
@@ -78,9 +58,7 @@ void binlog_benchmark(std::vector<int32_t> thread_count_array, size_t num_iterat
                   num_iterations_per_thread, MESSAGES_PER_ITERATION, on_start, log_func, on_exit);
   }
 
-  // stop the backend thread
-  done.store(true, std::memory_order_release);
-  backend.join();
+  bench_teardown();
 }
 
 /***/

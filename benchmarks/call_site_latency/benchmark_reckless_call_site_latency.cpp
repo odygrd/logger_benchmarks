@@ -1,26 +1,22 @@
+// Setup in benchmark_reckless_call_site_latency_setup.cpp, see CMakeLists.txt
 #include "call_site_latency_bench.h"
 
-#include "reckless/file_writer.hpp"
 #include "reckless/severity_log.hpp"
 
 #include <string>
 
+using log_t = reckless::severity_log<reckless::indent<4>, ' ', reckless::severity_field, reckless::timestamp_field>;
+
+// Starts the backend and creates the log
+log_t& bench_setup();
+
+// Destroys the log and its writer
+void bench_teardown();
+
 /***/
 void reckless_benchmark(std::vector<int32_t> thread_count_array, size_t num_iterations_per_thread)
 {
-  std::remove("reckless_call_site_latency_percentile_linux_benchmark.log");
-
-  using log_t = reckless::severity_log<reckless::indent<4>, ' ', reckless::severity_field, reckless::timestamp_field>;
-  reckless::file_writer writer("reckless_call_site_latency_percentile_linux_benchmark.log");
-  // Reckless's default buffer sizes
-  log_t g_log(&writer);
-  g_log.permanent_error_policy(reckless::error_policy::block);
-  g_log.temporary_error_policy(reckless::error_policy::block);
-
-  set_pthread_affinity(g_log.worker_thread().native_handle(), 5);
-
-  // wait for the backend thread to start
-  std::this_thread::sleep_for(std::chrono::seconds(1));
+  log_t& g_log = bench_setup();
 
 #ifdef BENCH_INT_INT_DOUBLE
   auto log_func = [&g_log](uint64_t i, uint64_t j, double d) {
@@ -52,6 +48,8 @@ void reckless_benchmark(std::vector<int32_t> thread_count_array, size_t num_iter
     run_benchmark("Logger: Reckless - Benchmark: Caller Thread Latency", thread_count,
                   num_iterations_per_thread, MESSAGES_PER_ITERATION, on_start, log_func, on_exit);
   }
+
+  bench_teardown();
 }
 
 /***/
