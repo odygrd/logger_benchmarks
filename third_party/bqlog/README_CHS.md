@@ -2,13 +2,13 @@
   <img src="banner.jpg" alt="BqLog Banner" width="100%">
 </p>
 
-# BqLog (扁鹊日志) V 2.8.4
+# BqLog (扁鹊日志) V 2.8.5
 
 [English](./README.md) | **简体中文**
 
 [![license](https://img.shields.io/badge/license-APACHE2.0-brightgreen.svg?style=flat)](LICENSE.txt)
-[![Release Version](https://img.shields.io/badge/release-2.8.4-red.svg)](https://github.com/Tencent/BqLog/releases)
-[![ChangeLog](https://img.shields.io/badge/📋_更新日志-v2.8.4-orange.svg?style=flat)](CHANGELOG_CHS.md)
+[![Release Version](https://img.shields.io/badge/release-2.8.5-red.svg)](https://github.com/Tencent/BqLog/releases)
+[![ChangeLog](https://img.shields.io/badge/📋_更新日志-v2.8.5-orange.svg?style=flat)](CHANGELOG_CHS.md)
 [![GitHub Stars](https://img.shields.io/github/stars/Tencent/BqLog?style=flat&logo=github)](https://github.com/Tencent/BqLog/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/Tencent/BqLog?style=flat&logo=github)](https://github.com/Tencent/BqLog/network/members)
 [![GitHub Issues](https://img.shields.io/github/issues/Tencent/BqLog?style=flat&logo=github)](https://github.com/Tencent/BqLog/issues)
@@ -16,7 +16,7 @@
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20iOS%20%7C%20Android%20%7C%20HarmonyOS%20%7C%20OpenHarmony%20%7C%20Unix%20%7C%20PS4%2F5%20%7C%20Switch-lightgrey.svg?style=flat)]()
 [![PlayStation 4/5](https://img.shields.io/badge/PlayStation_4%2F5-experimental-lightgrey?logo=playstation&style=flat)]()
 [![Nintendo Switch](https://img.shields.io/badge/Switch-experimental-lightgrey?logo=nintendoswitch&style=flat)]()
-[![Language](https://img.shields.io/badge/language-C%2B%2B%20%7C%20Java%20%7C%20C%23%20%7C%20Kotlin%20%7C%20TypeScript%20%7C%20Python%20%7C%20Go-blue.svg?style=flat)]()
+[![Language](https://img.shields.io/badge/language-C%2B%2B%20%7C%20Java%20%7C%20C%23%20%7C%20Kotlin%20%7C%20TypeScript%20%7C%20Python%20%7C%20Go%20%7C%20GDScript-blue.svg?style=flat)]()
 [![Homebrew](https://img.shields.io/homebrew/v/bqlog?logo=homebrew&logoColor=white&label=homebrew&style=flat)](https://formulae.brew.sh/formula/bqlog)
 [![NuGet](https://img.shields.io/nuget/v/BqLog?logo=nuget&label=nuget&style=flat)](https://www.nuget.org/packages/BqLog)
 [![Maven Central](https://img.shields.io/maven-central/v/com.tencent.bqlog/java?label=maven%20java&style=flat)](https://central.sonatype.com/artifact/com.tencent.bqlog/java)
@@ -28,6 +28,7 @@
 [![vcpkg](https://img.shields.io/vcpkg/v/bqlog?logo=vcpkg&style=flat)](https://vcpkg.io/en/package/bqlog.html)
 [![Unity](https://img.shields.io/badge/Unity-package-black?logo=unity&style=flat)](https://github.com/Tencent/BqLog/releases)
 [![Unreal](https://img.shields.io/badge/Unreal-Fab-0E1128?logo=unrealengine&style=flat)](https://www.fab.com/listings/386d1c78-e164-4e97-8b3e-e88cbf9b6acf)
+[![Godot](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgodotengine.org%2Fasset-library%2Fapi%2Fasset%2F5636&query=%24.version_string&prefix=v&label=Godot&logo=godotengine&logoColor=white&color=478CBF&style=flat)](https://store.godotengine.org/asset/tencent/bqlog/)
 
 > BqLog 是一个轻量级、高性能的工业级日志系统，已在线上广泛应用于《王者荣耀》等项目。
 
@@ -39,7 +40,7 @@
   - 性能足够好（日志要少写）
   - 节约存储空间（日志最好就别写）
 - 如果您是后台服务开发者，现有日志库在**高并发场景**下性能不足，导致日志丢失或程序阻塞。
-- 如果您的编程语言是 C++、Java、C#、Kotlin、TypeScript、JavaScript、Python、Go 之一，或者同时使用多种语言，希望有一套**统一的跨语言日志解决方案**。
+- 如果您的编程语言是 C++、Java、C#、Kotlin、TypeScript、JavaScript、Python、Go、GDScript 之一，或者同时使用多种语言，希望有一套**统一的跨语言日志解决方案**。
 
 ---
 
@@ -48,16 +49,16 @@
 **极限性能是 BqLog 的起点，而不是全部。** 它是一个成熟的工业级组件，为要发布上线的产品而生：
 
 - **甘心做配角。** 一台现代设备上，日志系统要尽可能少占用系统资源。不管是日志线程还是消费者线程，都要尽量少占用 CPU、内存和磁盘 I/O。我们不是单纯为了跑分，我们所有的优化都针对实际应用场景。
-- **跑在哪里都兼容。** Windows、macOS、Linux、iOS、Android、HarmonyOS、OpenHarmony 和各类 Unix；C++、Java/Kotlin、C#、Python、TypeScript/ArkTS、Go 共用同一个内核，甚至可以共用同一个日志对象；游戏引擎、不带 STL 的移动端工具链、开着 `-Werror` 的严格构建都没问题。
+- **跑在哪里都兼容。** Windows、macOS、Linux、iOS、Android、HarmonyOS、OpenHarmony 和各类 Unix；C++、Java/Kotlin、C#、Python、TypeScript/ArkTS、Go、GDScript 共用同一个内核，甚至可以共用同一个日志对象；游戏引擎（Unity、团结引擎、Unreal、Godot）、不带 STL 的移动端工具链、开着 `-Werror` 的严格构建都没问题。
 - **为出事的那一天准备好。** 进程崩溃后能把崩溃前写下的日志恢复回来；磁盘写满时既不崩溃也不卡死；损坏的文件也能尽可能恢复；日志文件可加密，保护隐私。
-- **关注代码体验。** 一行创建日志、一行写日志；内部机制尽可能透明，避免复杂配置；所有的接口都对IDE代码提示友好；提供UE蓝图等方便的接入工具适配。
+- **关注代码体验。** 一行创建日志、一行写日志；内部机制尽可能透明，避免复杂配置；所有的接口都对IDE代码提示友好；提供 UE 蓝图、Godot 4 GDExtension 等开箱即用的引擎接入适配。
 
 ---
 
-[![Download](https://img.shields.io/badge/⬇_下载-Release_2.8.4-blue.svg?style=for-the-badge)](https://github.com/Tencent/BqLog/releases)
+[![Download](https://img.shields.io/badge/⬇_下载-Release_2.8.5-blue.svg?style=for-the-badge)](https://github.com/Tencent/BqLog/releases)
 
 ## 📋 v2.8.x 更新亮点
-
+- **性能**：进一步优化了调用延迟和吞吐(v2.8.5)。
 - **Godot 4 支持（v2.8.4+，GDExtension）**：自 2.8.4 起正式提供 Godot 4.2+ 的 `addons/bqlog` 原生插件（Windows / macOS / Linux / Android / HarmonyOS & OpenHarmony / iOS），支持零 GC GDScript 写日志、Category Log `.gd` 生成以及 GDScript / Godot C# / C++ 进程内共享唯一单例，详见[引擎集成指南](docs/ENGINE_INTEGRATION_CHS.md#godot-4gdextension)。
 
 - **新的加密日志格式**：加密方案升级，可以抵抗已知明文攻击和 AI 分析。
@@ -87,11 +88,11 @@
 - 内存消耗少：在 Benchmark 用例中（10 线程、每线程 200 万条日志），macOS 上整个 benchmark 进程的峰值内存不超过 3.1 MB。移动平台上，BqLog 自身一般在 1 MB 左右。
 - 提供高性能、高压缩比的实时压缩日志格式。
 - 以接近于0的性能损耗，提供高强度的非对称混合加密日志，保护日志内容安全（可选）。
-- 可在游戏引擎（`Unity`、`Unreal` 等）中正常使用，对 Unreal 提供蓝图和常用类型的支持。
+- 可在游戏引擎（`Unity`、`团结引擎`、`Unreal`、`Godot` 等）中正常使用，提供 Unreal 蓝图、Godot GDExtension 及引擎常用数据类型适配。
 - 支持 `utf8`、`utf16`、`utf32` 字符及字符串，支持 bool、float、double、各种长度与类型的整数等常用参数类型。
 - 支持 `C++20` 的 `std::format` 规范（不含排序序号与时间格式化）。
 - 异步日志支持 Crash 复盘机制，尽量避免日志数据丢失。
-- 在 Java、C#、TypeScript 上可以做到「零额外 Heap Alloc」（或极少），不会随着运行不断 new 对象。
+- 在 Java、C#、TypeScript、GDScript 上可以做到「零额外 Heap Alloc」（或极少），不会随着运行不断 new 对象。
 - 仅依赖标准 C 语言库与平台 API，可在 Android 的 `ANDROID_STL = none` 模式下编译通过。
 - 支持 `C++11` 及之后的标准，可在极其严格的编译选项下工作。
 - 编译系统基于 `CMake`，并提供多平台编译脚本，集成简单。
@@ -105,7 +106,7 @@
 
 | 平台 | 语言 |
 |------|------|
-| Windows 64-bit、macOS、Linux（含嵌入式）、iOS、Android、HarmonyOS、OpenHarmony、Unix（FreeBSD、NetBSD、OpenBSD、Solaris 等） | C++（C++11+）、Java / Kotlin、C#（Unity、.NET）、ArkTS / C++（HarmonyOS 与 OpenHarmony 同一份包）、JavaScript / TypeScript（Node.js）、Python 3.7+、Go、Unreal Engine（UE4、UE5 与 UE6 开发版） |
+| Windows 64-bit、macOS、Linux（含嵌入式）、iOS、Android、HarmonyOS、OpenHarmony、Unix（FreeBSD、NetBSD、OpenBSD、Solaris 等） | C++（C++11+）、Java / Kotlin、C#（Unity、.NET、Godot）、ArkTS / C++（HarmonyOS 与 OpenHarmony 同一份包）、JavaScript / TypeScript（Node.js）、Python 3.7+、Go、Unreal Engine（UE4、UE5 与 UE6 开发版）、Godot 4（GDScript、C#、C++） |
 | PlayStation 4、PlayStation 5、Nintendo Switch（实验性，源码接入） | C++（C++11+） |
 
 **硬件架构**：x86、x86_64、ARM32、ARM64
@@ -126,9 +127,9 @@
 | [**npm**](docs/INTEGRATION_GUIDE_CHS.md#nodejs)<br>Node.js · TypeScript | `npm install @pippocao/bqlog` | ✅ | — | [npmjs.com](https://www.npmjs.com/package/@pippocao/bqlog) |
 | [**ohpm**](docs/INTEGRATION_GUIDE_CHS.md#harmonyos--openharmonyarkts--c)<br>HarmonyOS · OpenHarmony | `ohpm install bqlog` | ✅ | — | [ohpm.openharmony.cn](https://ohpm.openharmony.cn/#/cn/detail/bqlog) |
 | [**Go modules**](docs/INTEGRATION_GUIDE_CHS.md#go)<br>Go | `go get github.com/Tencent/BqLog/go/v2@latest` | ✅ | — | [pkg.go.dev](https://pkg.go.dev/github.com/Tencent/BqLog/go/v2) |
-| [**Unity**](docs/INTEGRATION_GUIDE_CHS.md#unity--团结引擎--unreal-engine)<br>UPM tarball | *从 tarball 安装* | ✅ | — | [release 页面](https://github.com/Tencent/BqLog/releases) |
-| [**Unreal Engine**](docs/INTEGRATION_GUIDE_CHS.md#unity--团结引擎--unreal-engine)<br>UE4 · UE5 | *放进 `Plugins/`* | ✅ | — | [release 页面](https://github.com/Tencent/BqLog/releases) · [Fab](https://www.fab.com/listings/386d1c78-e164-4e97-8b3e-e88cbf9b6acf) |
-| [**Godot 4**](docs/ENGINE_INTEGRATION_CHS.md#godot-4gdextension)<br>Godot 4.2+ (GDExtension) | *放进 `addons/bqlog`* | ✅ | — | [release 页面](https://github.com/Tencent/BqLog/releases) |
+| [**Unity**](docs/INTEGRATION_GUIDE_CHS.md#unity--团结引擎--unreal-engine--godot-4)<br>UPM tarball | *从 tarball 安装* | ✅ | — | [release 页面](https://github.com/Tencent/BqLog/releases) |
+| [**Unreal Engine**](docs/INTEGRATION_GUIDE_CHS.md#unity--团结引擎--unreal-engine--godot-4)<br>UE4 · UE5 | *放进 `Plugins/`* | ✅ | — | [release 页面](https://github.com/Tencent/BqLog/releases) · [Fab](https://www.fab.com/listings/386d1c78-e164-4e97-8b3e-e88cbf9b6acf) |
+| [**Godot 4**](docs/ENGINE_INTEGRATION_CHS.md#godot-4gdextension)<br>Godot 4.2+ (GDExtension) | *放进 `addons/bqlog`* | ✅ | — | [release 页面](https://github.com/Tencent/BqLog/releases) · [Asset Store](https://store.godotengine.org/asset/tencent/bqlog/) · [Asset Library](https://godotengine.org/asset-library/asset/5636) |
 
 > [!IMPORTANT]
 > **表格里没有你的平台？** iOS、tvOS 等 Apple 平台不走包管理器，需要通过 Xcode 或 CMake 集成 —— 见[集成指南：iOS / Apple 平台](docs/INTEGRATION_GUIDE_CHS.md#ios--apple-平台c--objective-c)。嵌入式 Linux、各类 BSD、以及从源码构建的情况，同样见[集成指南](docs/INTEGRATION_GUIDE_CHS.md)与 [release 页面](https://github.com/Tencent/BqLog/releases)的预编译包。
@@ -151,7 +152,7 @@ BqLog 的快不是变魔术变出来的。这个系列从一行日志出发，�
 
 ![基础结构](docs/img/log_structure.png)
 
-您的程序通过 BqLog 提供的 `BqLog Wrapper`（C++、Java、C#、TypeScript、Python 等）来访问核心引擎。每个 Log 对象可挂载一个或多个 Appender（控制台 / 文本文件 / 压缩文件）。**同一进程内，不同语言的 Wrapper 可以访问同一个 Log 对象。**
+您的程序通过 BqLog 提供的 `BqLog Wrapper`（C++、Java、C#、TypeScript、Python、Go、GDScript 等）来访问核心引擎。每个 Log 对象可挂载一个或多个 Appender（控制台 / 文本文件 / 压缩文件）。**同一进程内，不同语言的 Wrapper 可以访问同一个 Log 对象。**
 
 | Appender | 输出目标 | 可读 | 性能 | 尺寸 | 加密 |
 |----------|---------|------|------|------|------|
@@ -165,7 +166,7 @@ BqLog 的快不是变魔术变出来的。这个系列从一行日志出发，�
 
 > 调用 API 前，请先将 BqLog 集成到您的项目：
 > - **常规编程环境**（C++、Java、C#、Python、Node.js 等）→ [集成指南](docs/INTEGRATION_GUIDE_CHS.md)
-> - **游戏引擎**（Unity、团结引擎、Unreal Engine）→ [游戏引擎集成指南](docs/ENGINE_INTEGRATION_CHS.md)
+> - **游戏引擎**（Unity、团结引擎、Unreal Engine、Godot 4）→ [游戏引擎集成指南](docs/ENGINE_INTEGRATION_CHS.md)
 > - **其他问题** → [常见问题（FAQ）](docs/FAQ_CHS.md)
 
 ### C++
@@ -280,6 +281,18 @@ log.info("Hello from HarmonyOS / OpenHarmony! params: {}, {}", "text", 123);
 bq.log.force_flush_all_logs();
 ```
 
+### GDScript (Godot 4)
+
+```gdscript
+var config := """
+    appenders_config.console.type=console
+    appenders_config.console.levels=[all]
+"""
+var logger := bq_log.create_log("godot_log", config)
+logger.info("Hello from Godot 4! params: {}, {}", "text", 123)
+logger.force_flush()
+```
+
 > 各平台完整集成步骤请见 [集成指南](docs/INTEGRATION_GUIDE_CHS.md) 和 [游戏引擎集成指南](docs/ENGINE_INTEGRATION_CHS.md)。
 
 ---
@@ -310,13 +323,13 @@ bq.log.force_flush_all_logs();
 ## 🔄 从 1.x 版本升级到 2.x 版本的变化
 
 1. 增加对鸿蒙系统以及 PS4、PS5、Switch 的支持（主机平台为实验性，源码接入）。
-2. 增加对 TypeScript（Node.js、ArkTS）、Python、Go 等语言的支持。
+2. 增加对 TypeScript（Node.js、ArkTS）、Python、Go、GDScript（Godot 4）等语言的支持。
 3. 增强跨平台兼容性、稳定性与通用性，支持更多 Unix 系统。
 4. 性能大幅提升，UTF-16 环境（C#、Unreal、Unity）尤为明显，详见[性能基准](docs/BENCHMARK_CHS.md)。
 5. Android 不再强制要求与 Java 一起使用。
 6. 移除 `is_in_sandbox` 配置，改用 `base_dir_type`；对 snapshot 增加过滤配置，支持每次启动新开日志文件。详见 [配置说明](docs/CONFIGURATION_CHS.md)。
 7. 支持高性能非对称混合加密，几乎无额外性能损耗，详见 [高级用法 — 加密](docs/ADVANCED_USAGE_CHS.md#6-日志加密和解密)。
-8. 提供 Unity、团结引擎、Unreal 引擎插件，方便在游戏引擎中使用；Unreal 插件支持 UE4、UE5 与当前 UE6 开发版，并提供 ConsoleAppender 日志重定向和蓝图支持。UE4/UE5 插件同时发布于 [Fab](https://www.fab.com/listings/386d1c78-e164-4e97-8b3e-e88cbf9b6acf)，UE6 插件目前仅通过 GitHub Releases 提供。详见 [游戏引擎集成指南](docs/ENGINE_INTEGRATION_CHS.md)。
+8. 提供 Unity、团结引擎、Unreal、Godot 4 引擎插件，方便在游戏引擎中使用：Unreal 插件支持 UE4、UE5 与当前 UE6 开发版，并提供 ConsoleAppender 日志重定向和蓝图支持（UE4/UE5 插件同时发布于 [Fab](https://www.fab.com/listings/386d1c78-e164-4e97-8b3e-e88cbf9b6acf)，UE6 插件目前仅通过 GitHub Releases 提供）；Godot 4 提供原生 GDExtension 插件（`addons/bqlog`，支持 Godot 4.2+，零 GC GDScript 写日志、Category Log `.gd` 生成以及 GDScript / Godot C# / C++ 共享同进程单例）。详见 [游戏引擎集成指南](docs/ENGINE_INTEGRATION_CHS.md)。
 9. 仓库不再包含二进制产物，从 2.x 版本起请从 [Releases 页面](https://github.com/Tencent/BqLog/releases)下载对应平台和语言的二进制包。
 10. 单条日志长度不再受log.buffer_size限制。
 11. 可以精确手动设置时区。
@@ -332,7 +345,7 @@ bq.log.force_flush_all_logs();
 | [开发规范](DEVELOPMENT_GUIDELINES_CHS.md) | 贡献代码的编码规范 |
 | [常见问题（FAQ）](docs/FAQ_CHS.md) | 常见问题：对比、平台与语言、发布渠道、崩溃恢复 |
 | [集成指南](docs/INTEGRATION_GUIDE_CHS.md) | 所有平台完整集成步骤 + 各语言 Demo |
-| [游戏引擎集成](docs/ENGINE_INTEGRATION_CHS.md) | Unity、团结引擎、Unreal Engine 插件与蓝图使用 |
+| [游戏引擎集成](docs/ENGINE_INTEGRATION_CHS.md) | Unity、团结引擎、Unreal Engine、Godot 4 插件（蓝图、Verse、GDExtension） |
 | [API 参考](docs/API_REFERENCE_CHS.md) | 核心 API、同步/异步日志、Appender 介绍、构建与工具 |
 | [配置说明](docs/CONFIGURATION_CHS.md) | 完整配置参考（appenders、log、snapshot） |
 | [高级用法](docs/ADVANCED_USAGE_CHS.md) | 无 Heap Alloc、Category、崩溃恢复、自定义类型、加密 |

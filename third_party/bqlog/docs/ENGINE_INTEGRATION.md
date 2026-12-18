@@ -257,9 +257,14 @@ Behaviour to know about:
 
 ### Integration
 
-1. Download `godot_plugin_{version}.zip` from the [Releases page](https://github.com/Tencent/BqLog/releases) (or install **BqLog** from the Godot Asset Library).
-2. Extract the `addons/bqlog` directory into your Godot project root (`res://addons/bqlog`).
-3. Reopen the project (or run `godot --headless --import --quit` in CI) so Godot registers `bqlog.gdextension`.
+1. Install **BqLog** directly from the [Godot Asset Library](https://godotengine.org/asset-library/asset/5636) or the [Godot Asset Store](https://store.godotengine.org/asset/tencent/bqlog/) **(recommended)** — or manually download `godot_plugin_{version}.zip` from the [Releases page](https://github.com/Tencent/BqLog/releases) and extract `addons/bqlog` into your Godot project root (`res://addons/bqlog`).
+2. Reopen the project (or run `godot --headless --import --quit` in CI) so Godot registers `bqlog.gdextension`.
+
+> **macOS Gatekeeper note:** Installing **BqLog** inside the Godot Editor via the **Godot Asset Library** / **Godot Asset Store** does not attach the `com.apple.quarantine` attribute, so macOS loads the plugin without security prompts. If you manually download `godot_plugin_{version}.zip` from GitHub Releases in a browser, macOS quarantines the unnotarized `.dylib` files and blocks them on first load — you need to trust them manually (either click **Allow Anyway** in **System Settings → Privacy & Security**, or run the command below from your project root and reopen Godot):
+> ```bash
+> xattr -dr com.apple.quarantine addons/bqlog/bin/macos
+> ```
+> When exporting a macOS game for release, Godot's macOS exporter re-signs and notarizes the `.app` together with the embedded `libBqLog*.dylib` using your own Apple Developer certificate, so end users will not see this prompt.
 
 > **Note:** The Godot plugin keeps BqLog's native default `base_dir` on every platform (identical to standalone BqLog and matching the `base_dir=...` printed at startup; you can optionally call `bq_log.reset_base_dir(0, OS.get_user_data_dir())` before creating logs if you prefer Godot's `user://`). In the Godot Editor (and projects launched from it via F5), console appender output is automatically redirected to Godot's Output/Errors panel with reentrancy protection; in exported runtime builds, redirection is disabled by default so BqLog outputs directly via native platform channels (stdout / Logcat / NSLog). You can override this at runtime with `bq_log.set_godot_console_redirect_enable(bool)`.
 
@@ -289,9 +294,22 @@ biz.info(biz.cat.Shop.Seller, "sold item {}, price {}", item_id, price)
 
 ### Mixing GDScript, Godot C# (.NET), and C++
 
-`BqLogGodot` dynamically links against the shared `BqLog` core library. In Godot .NET projects, add the `BqLog` NuGet package for zero-GC C# logging; GDScript, C#, and C++ (`godot-cpp`) share the exact same in-process BqLog singleton and can look up each other's logs via `get_log_by_name`.
+`BqLogGodot` dynamically links against the shared `BqLog` core library. In Godot .NET projects, add a reference to the prebuilt managed assembly bundled inside the addon in your `.csproj` (no `AllowUnsafeBlocks` required; **do not** also install the `BqLog` NuGet package, as it ships its own copy of the native library which would split the singleton):
 
-> **Inside Godot C++ (`godot-cpp`), include `"bq_log_godot_adapter.h"`, not `"bq_log/bq_log.h"`** — `"bq_log_godot_adapter.h"` already includes `"bq_log/bq_log.h"` and adds zero-heap-allocation adapters for `godot::String`, `godot::StringName`, `godot::NodePath`, `Vector2/2i/3/3i/4/4i`, `Color`, `Quaternion`, and `Rect2/2i` (including `BQ_LOG_FAST_*`).
+```xml
+<ItemGroup>
+  <Reference Include="addons/bqlog/csharp/BqLog.Managed.dll" />
+</ItemGroup>
+```
+
+`addons/bqlog/csharp/BqLogGodotResolver.cs` automatically resolves the native `BqLog` shared library from `addons/bqlog/bin/` so GDScript, C#, and C++ (`godot-cpp`) share the exact same in-process BqLog singleton and can look up each other's logs via `get_log_by_name`:
+
+```csharp
+var log = bq.log.get_log_by_name("game_log");
+log.info("Hello from Godot C#! value={}", 42);
+```
+
+> **Inside Godot C++ (`godot-cpp`), include `"bq_log_godot_adapter.h"` (located at `addons/bqlog/include/bq_log_godot_adapter.h`), not `"bq_log/bq_log.h"`** — `"bq_log_godot_adapter.h"` already includes `"bq_log/bq_log.h"` and adds zero-heap-allocation adapters for `godot::String`, `godot::StringName`, `godot::NodePath`, `Vector2/2i/3/3i/4/4i`, `Color`, `Quaternion`, and `Rect2/2i` (including `BQ_LOG_FAST_*`).
 
 For a runnable sample, see the `demo/godot` directory.
 

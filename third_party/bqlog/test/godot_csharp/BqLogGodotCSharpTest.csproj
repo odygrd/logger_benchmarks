@@ -2,10 +2,8 @@
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\..\wrapper\csharp\src\bq\**\*.cs" LinkBase="bq" />
+    <Reference Include="addons/bqlog/csharp/BqLog.Managed.dll" />
   </ItemGroup>
 </Project>

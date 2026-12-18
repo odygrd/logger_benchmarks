@@ -2,13 +2,13 @@
   <img src="banner.jpg" alt="BqLog Banner" width="100%">
 </p>
 
-# BqLog (BianQue Log) V 2.8.4
+# BqLog (BianQue Log) V 2.8.5
 
 **English** | [简体中文](./README_CHS.md)
 
 [![license](https://img.shields.io/badge/license-APACHE2.0-brightgreen.svg?style=flat)](LICENSE.txt)
-[![Release Version](https://img.shields.io/badge/release-2.8.4-red.svg)](https://github.com/Tencent/BqLog/releases)
-[![ChangeLog](https://img.shields.io/badge/📋_ChangeLog-v2.8.4-orange.svg?style=flat)](CHANGELOG.md)
+[![Release Version](https://img.shields.io/badge/release-2.8.5-red.svg)](https://github.com/Tencent/BqLog/releases)
+[![ChangeLog](https://img.shields.io/badge/📋_ChangeLog-v2.8.5-orange.svg?style=flat)](CHANGELOG.md)
 [![GitHub Stars](https://img.shields.io/github/stars/Tencent/BqLog?style=flat&logo=github)](https://github.com/Tencent/BqLog/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/Tencent/BqLog?style=flat&logo=github)](https://github.com/Tencent/BqLog/network/members)
 [![GitHub Issues](https://img.shields.io/github/issues/Tencent/BqLog?style=flat&logo=github)](https://github.com/Tencent/BqLog/issues)
@@ -16,7 +16,7 @@
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20iOS%20%7C%20Android%20%7C%20HarmonyOS%20%7C%20OpenHarmony%20%7C%20Unix%20%7C%20PS4%2F5%20%7C%20Switch-lightgrey.svg?style=flat)]()
 [![PlayStation 4/5](https://img.shields.io/badge/PlayStation_4%2F5-experimental-lightgrey?logo=playstation&style=flat)]()
 [![Nintendo Switch](https://img.shields.io/badge/Switch-experimental-lightgrey?logo=nintendoswitch&style=flat)]()
-[![Language](https://img.shields.io/badge/language-C%2B%2B%20%7C%20Java%20%7C%20C%23%20%7C%20Kotlin%20%7C%20TypeScript%20%7C%20Python%20%7C%20Go-blue.svg?style=flat)]()
+[![Language](https://img.shields.io/badge/language-C%2B%2B%20%7C%20Java%20%7C%20C%23%20%7C%20Kotlin%20%7C%20TypeScript%20%7C%20Python%20%7C%20Go%20%7C%20GDScript-blue.svg?style=flat)]()
 
 [![Homebrew](https://img.shields.io/homebrew/v/bqlog?logo=homebrew&logoColor=white&label=homebrew&style=flat)](https://formulae.brew.sh/formula/bqlog)
 [![NuGet](https://img.shields.io/nuget/v/BqLog?logo=nuget&label=nuget&style=flat)](https://www.nuget.org/packages/BqLog)
@@ -29,6 +29,7 @@
 [![vcpkg](https://img.shields.io/vcpkg/v/bqlog?logo=vcpkg&style=flat)](https://vcpkg.io/en/package/bqlog.html)
 [![Unity](https://img.shields.io/badge/Unity-package-black?logo=unity&style=flat)](https://github.com/Tencent/BqLog/releases)
 [![Unreal](https://img.shields.io/badge/Unreal-Fab-0E1128?logo=unrealengine&style=flat)](https://www.fab.com/listings/386d1c78-e164-4e97-8b3e-e88cbf9b6acf)
+[![Godot](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgodotengine.org%2Fasset-library%2Fapi%2Fasset%2F5636&query=%24.version_string&prefix=v&label=Godot&logo=godotengine&logoColor=white&color=478CBF&style=flat)](https://store.godotengine.org/asset/tencent/bqlog/)
 
 > BqLog is a lightweight, high-performance, industrial-grade logging system that has been widely used in online projects such as "Honor of Kings".
 
@@ -40,7 +41,7 @@
   - Good performance (log as little as possible)
   - Save storage space (better not log at all)
 - If you are a backend service developer and your current logging library cannot handle **high-concurrency scenarios**, causing log loss or application stalls.
-- If your programming language is one of C++, Java, C#, Kotlin, TypeScript, JavaScript, Python, Go, or you use multiple languages at the same time and want a **unified cross-language logging solution**.
+- If your programming language is one of C++, Java, C#, Kotlin, TypeScript, JavaScript, Python, Go, GDScript, or you use multiple languages at the same time and want a **unified cross-language logging solution**.
 
 ---
 
@@ -49,16 +50,17 @@
 **Extreme speed is where BqLog starts, not where it stops.** It is a mature, industrial-grade component, built for products that ship:
 
 - **Content to play a supporting role.** On a modern machine a logging system should take as little of the system as it can. The logging threads and the consumer thread alike should use as little CPU, memory and disk I/O as possible. We do not optimize for benchmark scores; every optimization targets real use.
-- **Compatible everywhere it runs.** Windows, macOS, Linux, iOS, Android, HarmonyOS, OpenHarmony and the Unix family; C++, Java/Kotlin, C#, Python, TypeScript/ArkTS and Go sharing one core and even one log object; game engines, mobile toolchains without an STL, strict `-Werror` builds.
+- **Compatible everywhere it runs.** Windows, macOS, Linux, iOS, Android, HarmonyOS, OpenHarmony and the Unix family; C++, Java/Kotlin, C#, Python, TypeScript/ArkTS, Go and GDScript sharing one core and even one log object; game engines (Unity, Tuanjie, Unreal, Godot), mobile toolchains without an STL, strict `-Werror` builds.
 - **Built for the bad day.** Logs written before a crash are recovered after it; a full disk neither crashes nor hangs the app; corrupted files are recovered as far as possible; log files can be encrypted to protect privacy.
-- **Care about the coding experience.** One line to create a log, one line to write; the internals stay as transparent as possible, without complicated configuration; every interface is friendly to IDE code completion; integration tools such as UE Blueprints are provided.
+- **Care about the coding experience.** One line to create a log, one line to write; the internals stay as transparent as possible, without complicated configuration; every interface is friendly to IDE code completion; dedicated engine integrations such as UE Blueprints and Godot 4 GDExtension are provided.
 
 ---
 
-[![Download](https://img.shields.io/badge/⬇_Download-Release_2.8.4-blue.svg?style=for-the-badge)](https://github.com/Tencent/BqLog/releases)
+[![Download](https://img.shields.io/badge/⬇_Download-Release_2.8.5-blue.svg?style=for-the-badge)](https://github.com/Tencent/BqLog/releases)
 
 ## 📋 What's New in v2.8.x
 
+- **Performance**: further improved call latency and throughput (v2.8.5).
 - **Godot 4 support (v2.8.4+, GDExtension)**: official `addons/bqlog` plugin for Godot 4.2+ (Windows, macOS, Linux, Android, HarmonyOS / OpenHarmony, iOS) with zero-GC GDScript logging, Category Log `.gd` generation, and shared in-process singleton across GDScript, Godot C#, and C++. See the [engine integration guide](docs/ENGINE_INTEGRATION.md#godot-4-gdextension).
 
 - **New encrypted log format**: an upgraded encryption scheme that resists known-plaintext attacks and AI-assisted analysis.
@@ -88,11 +90,11 @@
 - Low memory usage: in the Benchmark case (10 threads, 2,000,000 log entries each), the whole benchmark process peaks at no more than 3.1 MB on macOS. On mobile platforms, BqLog itself generally uses around 1 MB.
 - Provides a high-performance, high-compression real-time compressed log format.
 - Supports strong hybrid encryption (asymmetric + symmetric) for log content protection with nearly zero performance overhead (optional).
-- Works well inside game engines (`Unity`, `Unreal`, etc.), with UE Blueprint and builtin data type support.
+- Works well inside game engines (`Unity`, `Tuanjie`, `Unreal`, `Godot`, etc.), with UE Blueprint, Godot GDExtension, and builtin data type support.
 - Supports `utf8`, `utf16`, `utf32` characters and strings, as well as bool, float, double, and integer types of various sizes.
 - Supports `C++20` `std::format` style format strings (without positional index and time formatting).
 - Asynchronous logging supports crash recovery and tries to avoid data loss.
-- On Java, C#, TypeScript wrappers, it can achieve "zero extra heap alloc" (or very close), avoiding continuous object allocations.
+- On Java, C#, TypeScript, and GDScript wrappers, it can achieve "zero extra heap alloc" (or very close), avoiding continuous object allocations.
 - Depends only on the standard C library and platform APIs; can be compiled with Android `ANDROID_STL = none`.
 - Supports `C++11` and later standards and works under very strict compiler options.
 - Build system is based on `CMake` and provides multi-platform scripts, easy to integrate.
@@ -106,7 +108,7 @@
 
 | Platforms | Languages |
 |-----------|-----------|
-| Windows 64-bit, macOS, Linux (incl. embedded), iOS, Android, HarmonyOS, OpenHarmony, Unix (FreeBSD, NetBSD, OpenBSD, Solaris, etc.) | C++ (C++11+), Java / Kotlin, C# (Unity, .NET), ArkTS / C++ (HarmonyOS & OpenHarmony share the same package), JavaScript / TypeScript (Node.js), Python 3.7+, Go, Unreal Engine (UE4, UE5 & UE6 development builds) |
+| Windows 64-bit, macOS, Linux (incl. embedded), iOS, Android, HarmonyOS, OpenHarmony, Unix (FreeBSD, NetBSD, OpenBSD, Solaris, etc.) | C++ (C++11+), Java / Kotlin, C# (Unity, .NET, Godot), ArkTS / C++ (HarmonyOS & OpenHarmony share the same package), JavaScript / TypeScript (Node.js), Python 3.7+, Go, Unreal Engine (UE4, UE5 & UE6 development builds), Godot 4 (GDScript, C#, C++) |
 | PlayStation 4, PlayStation 5, Nintendo Switch (experimental, source integration) | C++ (C++11+) |
 
 **Hardware architectures**: x86, x86_64, ARM32, ARM64
@@ -127,9 +129,9 @@
 | [**npm**](docs/INTEGRATION_GUIDE.md#nodejs)<br>Node.js · TypeScript | `npm install @pippocao/bqlog` | ✅ | — | [npmjs.com](https://www.npmjs.com/package/@pippocao/bqlog) |
 | [**ohpm**](docs/INTEGRATION_GUIDE.md#harmonyos--openharmony-arkts--c)<br>HarmonyOS · OpenHarmony | `ohpm install bqlog` | ✅ | — | [ohpm.openharmony.cn](https://ohpm.openharmony.cn/#/cn/detail/bqlog) |
 | [**Go modules**](docs/INTEGRATION_GUIDE.md#go)<br>Go | `go get github.com/Tencent/BqLog/go/v2@latest` | ✅ | — | [pkg.go.dev](https://pkg.go.dev/github.com/Tencent/BqLog/go/v2) |
-| [**Unity**](docs/INTEGRATION_GUIDE.md#unity--tuanjie-engine--unreal-engine)<br>UPM tarball | *Install package from tarball* | ✅ | — | [release page](https://github.com/Tencent/BqLog/releases) |
-| [**Unreal Engine**](docs/INTEGRATION_GUIDE.md#unity--tuanjie-engine--unreal-engine)<br>UE4 · UE5 | *copy into `Plugins/`* | ✅ | — | [release page](https://github.com/Tencent/BqLog/releases) · [Fab](https://www.fab.com/listings/386d1c78-e164-4e97-8b3e-e88cbf9b6acf) |
-| [**Godot 4**](docs/ENGINE_INTEGRATION.md#godot-4-gdextension)<br>Godot 4.2+ (GDExtension) | *copy into `addons/bqlog`* | ✅ | — | [release page](https://github.com/Tencent/BqLog/releases) |
+| [**Unity**](docs/INTEGRATION_GUIDE.md#unity--tuanjie-engine--unreal-engine--godot-4)<br>UPM tarball | *Install package from tarball* | ✅ | — | [release page](https://github.com/Tencent/BqLog/releases) |
+| [**Unreal Engine**](docs/INTEGRATION_GUIDE.md#unity--tuanjie-engine--unreal-engine--godot-4)<br>UE4 · UE5 | *copy into `Plugins/`* | ✅ | — | [release page](https://github.com/Tencent/BqLog/releases) · [Fab](https://www.fab.com/listings/386d1c78-e164-4e97-8b3e-e88cbf9b6acf) |
+| [**Godot 4**](docs/ENGINE_INTEGRATION.md#godot-4-gdextension)<br>Godot 4.2+ (GDExtension) | *copy into `addons/bqlog`* | ✅ | — | [release page](https://github.com/Tencent/BqLog/releases) · [Asset Store](https://store.godotengine.org/asset/tencent/bqlog/) · [Asset Library](https://godotengine.org/asset-library/asset/5636) |
 
 > [!IMPORTANT]
 > **Not in the table?** iOS, tvOS and the other Apple platforms are integrated through Xcode or CMake instead of a package manager — start at [iOS / Apple platforms](docs/INTEGRATION_GUIDE.md#ios--apple-platforms-c--objective-c). Embedded Linux, the BSD family and plain source builds are covered by the same [Integration Guide](docs/INTEGRATION_GUIDE.md) and by the prebuilt archives on the [release page](https://github.com/Tencent/BqLog/releases).
@@ -152,7 +154,7 @@ All diagrams and the series index live in [Performance Design](docs/PERFORMANCE_
 
 ![Structure](docs/img/log_structure.png)
 
-Your program accesses the core engine through `BqLog Wrapper` (C++, Java, C#, TypeScript, Python, etc.). Each Log object can mount one or more Appenders (Console / Text File / Compressed File). **Within the same process, Wrappers of different languages can access the same Log object.**
+Your program accesses the core engine through `BqLog Wrapper` (C++, Java, C#, TypeScript, Python, Go, GDScript, etc.). Each Log object can mount one or more Appenders (Console / Text File / Compressed File). **Within the same process, Wrappers of different languages can access the same Log object.**
 
 | Appender | Output | Readable | Performance | Size | Encryption |
 |----------|--------|----------|-------------|------|------------|
@@ -166,7 +168,7 @@ Your program accesses the core engine through `BqLog Wrapper` (C++, Java, C#, Ty
 
 > Before calling any API, you need to integrate BqLog into your project first:
 > - **Standard environments** (C++, Java, C#, Python, Node.js, etc.) → [Integration Guide](docs/INTEGRATION_GUIDE.md)
-> - **Game engines** (Unity, Tuanjie Engine, Unreal Engine) → [Game Engine Integration Guide](docs/ENGINE_INTEGRATION.md)
+> - **Game engines** (Unity, Tuanjie Engine, Unreal Engine, Godot 4) → [Game Engine Integration Guide](docs/ENGINE_INTEGRATION.md)
 > - **Anything else** → [FAQ](docs/FAQ.md)
 
 ### C++
@@ -281,6 +283,18 @@ log.info("Hello from HarmonyOS / OpenHarmony! params: {}, {}", "text", 123);
 bq.log.force_flush_all_logs();
 ```
 
+### GDScript (Godot 4)
+
+```gdscript
+var config := """
+    appenders_config.console.type=console
+    appenders_config.console.levels=[all]
+"""
+var logger := bq_log.create_log("godot_log", config)
+logger.info("Hello from Godot 4! params: {}, {}", "text", 123)
+logger.force_flush()
+```
+
 > For full integration steps for all platforms, see [Integration Guide](docs/INTEGRATION_GUIDE.md) and [Game Engine Integration Guide](docs/ENGINE_INTEGRATION.md).
 
 ---
@@ -311,13 +325,13 @@ Logging is not the core of an application, and a logger that takes a lot of CPU 
 ## 🔄 Changes from 1.x to 2.x
 
 1. Added HarmonyOS support, plus PS4 / PS5 / Switch (experimental, source integration).
-2. Added TypeScript (Node.js, ArkTS), Python and Go support.
+2. Added TypeScript (Node.js, ArkTS), Python, Go, and GDScript (Godot 4) support.
 3. Improved cross-platform compatibility, stability and generality; supports more Unix systems.
 4. Significant performance improvements, most visible in UTF-16 environments (C#, Unreal, Unity). See [benchmark](docs/BENCHMARK.md).
 5. Android no longer must be used together with Java.
 6. Removed the `is_in_sandbox` config and replaced it with `base_dir_type`; added filters for snapshots and support for opening a new log file on each startup. See [Configuration](docs/CONFIGURATION.md).
 7. Added high-performance hybrid asymmetric encryption, ***almost zero overhead***; see [Advanced Usage — Encryption](docs/ADVANCED_USAGE.md#6-log-encryption-and-decryption).
-8. Provides Unity, Tuanjie Engine, and Unreal Engine plugins, making it easy to use in game engines; the Unreal plugin supports UE4, UE5, and current UE6 development builds, with ConsoleAppender redirection and Blueprint support. UE4/UE5 packages are also published on [Fab](https://www.fab.com/listings/386d1c78-e164-4e97-8b3e-e88cbf9b6acf), while UE6 packages are available from GitHub Releases only. See [Game Engine Integration Guide](docs/ENGINE_INTEGRATION.md).
+8. Provides Unity, Tuanjie Engine, Unreal Engine, and Godot 4 plugins, making it easy to use in game engines: the Unreal plugin supports UE4, UE5, and current UE6 development builds with ConsoleAppender redirection and Blueprint support (UE4/UE5 packages are also published on [Fab](https://www.fab.com/listings/386d1c78-e164-4e97-8b3e-e88cbf9b6acf), while UE6 packages are available from GitHub Releases only); the Godot 4 GDExtension plugin (`addons/bqlog`) supports Godot 4.2+ with zero-GC GDScript logging, Category Log `.gd` generation, and a shared in-process singleton across GDScript, Godot C#, and C++. See [Game Engine Integration Guide](docs/ENGINE_INTEGRATION.md).
 9. The repository no longer ships binaries. From 2.x on, please download platform- and language-specific packages from the [Releases page](https://github.com/Tencent/BqLog/releases).
 10. The size of a single log entry is not limited by `log.buffer_size` anymore;
 11. The timezone can be specified manually.
@@ -333,7 +347,7 @@ Logging is not the core of an application, and a logger that takes a lot of CPU 
 | [Development Guidelines](DEVELOPMENT_GUIDELINES.md) | Coding rules for contributors |
 | [FAQ](docs/FAQ.md) | Common questions: comparisons, platforms, distribution channels, crash recovery |
 | [Integration Guide](docs/INTEGRATION_GUIDE.md) | Full integration steps for all platforms + all language demos |
-| [Game Engine Integration](docs/ENGINE_INTEGRATION.md) | Unity, Tuanjie Engine, Unreal Engine plugins and Blueprint usage |
+| [Game Engine Integration](docs/ENGINE_INTEGRATION.md) | Unity, Tuanjie Engine, Unreal Engine, and Godot 4 plugins (Blueprint, Verse, GDExtension) |
 | [API Reference](docs/API_REFERENCE.md) | Core APIs, sync/async logging, Appender overview, build & tools |
 | [Configuration](docs/CONFIGURATION.md) | Full configuration reference (appenders, log, snapshot) |
 | [Advanced Usage](docs/ADVANCED_USAGE.md) | No Heap Alloc, Category, crash recovery, custom types, encryption |

@@ -2481,13 +2481,19 @@ jobs:
           "$GODOT_EXE" --headless --path test/godot --import --quit || true
           "$GODOT_EXE" --headless --path test/godot --script res://run_tests.gd
 
-          # Godot C# (.NET) + GDScript shared-singleton interop test
-          mkdir -p test/godot_csharp/addons/bqlog/bin/linux/x86_64 test/godot_csharp/.godot
+          # Godot C# (.NET) + GDScript shared-singleton interop test (real addon DLL + resolver, zero env hacks)
+          mkdir -p test/godot_csharp/addons/bqlog/bin/linux/x86_64 test/godot_csharp/addons/bqlog/csharp test/godot_csharp/.godot
           cp -R test/godot/addons/bqlog/. test/godot_csharp/addons/bqlog/
           echo "res://addons/bqlog/bqlog.gdextension" > test/godot_csharp/.godot/extension_list.cfg
+
+          dotnet build pack/nuget/BqLog.csproj -c Release -p:Version=2.8.99-ci -o dist_godot_csharp
+          cp dist_godot_csharp/BqLog.Managed.dll test/godot_csharp/addons/bqlog/csharp/BqLog.Managed.dll
+          cp plugin/godot/addons/bqlog/csharp/BqLogGodotResolver.cs test/godot_csharp/addons/bqlog/csharp/BqLogGodotResolver.cs
+
+          echo "=== [Linux] Godot C# Test: Addon BqLog.Managed.dll + BqLogGodotResolver ==="
+          rm -rf test/godot_csharp/obj test/godot_csharp/bin test/godot_csharp/.godot/mono/temp
           dotnet build test/godot_csharp/BqLogGodotCSharpTest.csproj
-          LD_LIBRARY_PATH="$(pwd)/test/godot_csharp/addons/bqlog/bin/linux/x86_64:${LD_LIBRARY_PATH:-}" \
-            "$GODOT_EXE" --headless --path test/godot_csharp --quit-after 120
+          "$GODOT_EXE" --headless --path test/godot_csharp --quit-after 120
 
       - name: Build and test Godot plugin via build_win64.bat (Windows)
         if: matrix.os == 'windows-latest'
@@ -2535,13 +2541,21 @@ jobs:
           Expand-Archive -Path godot_mono.zip -DestinationPath godot_bin -Force
           $godotExe = (Get-ChildItem -Recurse godot_bin -Filter "*win64_console.exe" | Select-Object -First 1).FullName
 
+          # Godot C# (.NET) + GDScript shared-singleton interop test (real addon DLL + resolver, zero env hacks)
           Copy-Item -Recurse -Force test\godot\addons test\godot_csharp\
-          Copy-Item $bqDll test\godot_csharp\ -Force
+          New-Item -ItemType Directory -Force test\godot_csharp\addons\bqlog\csharp | Out-Null
           New-Item -ItemType Directory -Force test\godot_csharp\.godot | Out-Null
           Set-Content -Path test\godot_csharp\.godot\extension_list.cfg -Value "res://addons/bqlog/bqlog.gdextension" -Encoding ascii
+
+          dotnet build pack\nuget\BqLog.csproj -c Release -p:Version=2.8.99-ci -o dist_godot_csharp
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item dist_godot_csharp\BqLog.Managed.dll test\godot_csharp\addons\bqlog\csharp\BqLog.Managed.dll -Force
+          Copy-Item plugin\godot\addons\bqlog\csharp\BqLogGodotResolver.cs test\godot_csharp\addons\bqlog\csharp\BqLogGodotResolver.cs -Force
+
+          Write-Host "=== [Windows] Godot C# Test: Addon BqLog.Managed.dll + BqLogGodotResolver ==="
+          Remove-Item -Recurse -Force test\godot_csharp\obj,test\godot_csharp\bin,test\godot_csharp\.godot\mono\temp -ErrorAction SilentlyContinue
           dotnet build test\godot_csharp\BqLogGodotCSharpTest.csproj
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $env:PATH = "$(Resolve-Path test\godot_csharp\addons\bqlog\bin\windows\x86_64);$env:PATH"
           & $godotExe --headless --path test\godot_csharp --quit-after 120
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -2588,10 +2602,16 @@ jobs:
           "$GODOT_EXE" --headless --path test/godot --import --quit || true
           "$GODOT_EXE" --headless --path test/godot --script res://run_tests.gd
 
-          # Godot C# (.NET) + GDScript shared-singleton interop test
-          mkdir -p test/godot_csharp/addons/bqlog/bin/macos test/godot_csharp/.godot
+          # Godot C# (.NET) + GDScript shared-singleton interop test (real addon DLL + resolver, zero env hacks)
+          mkdir -p test/godot_csharp/addons/bqlog/bin/macos test/godot_csharp/addons/bqlog/csharp test/godot_csharp/.godot
           cp -R test/godot/addons/bqlog/. test/godot_csharp/addons/bqlog/
           echo "res://addons/bqlog/bqlog.gdextension" > test/godot_csharp/.godot/extension_list.cfg
+
+          dotnet build pack/nuget/BqLog.csproj -c Release -p:Version=2.8.99-ci -o dist_godot_csharp
+          cp dist_godot_csharp/BqLog.Managed.dll test/godot_csharp/addons/bqlog/csharp/BqLog.Managed.dll
+          cp plugin/godot/addons/bqlog/csharp/BqLogGodotResolver.cs test/godot_csharp/addons/bqlog/csharp/BqLogGodotResolver.cs
+
+          echo "=== [macOS] Godot C# Test: Addon BqLog.Managed.dll + BqLogGodotResolver ==="
+          rm -rf test/godot_csharp/obj test/godot_csharp/bin test/godot_csharp/.godot/mono/temp
           dotnet build test/godot_csharp/BqLogGodotCSharpTest.csproj
-          DYLD_LIBRARY_PATH="$(pwd)/test/godot_csharp/addons/bqlog/bin/macos:${DYLD_LIBRARY_PATH:-}" \
-            "$GODOT_EXE" --headless --path test/godot_csharp --quit-after 120
+          "$GODOT_EXE" --headless --path test/godot_csharp --quit-after 120

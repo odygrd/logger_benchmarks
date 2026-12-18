@@ -2,6 +2,11 @@
 
 [English](CHANGELOG.md)
 
+## [v2.8.5] - 2026-12-18
+- **性能**：进一步优化了调用延迟和吞吐。
+- **问题修复**：Python wrapper：在注册了 Python console 回调的情况下调用 `create_log`、`reset_config`、`set_appender_enable`、`uninit` 等需要获取内部锁的接口时，容易因持有 GIL 与后台线程相互等待而死锁；相关原生调用入口现已统一释放 GIL。感谢 [@00z5a](https://github.com/00z5a) 的反馈与修复（[#106](https://github.com/Tencent/BqLog/pull/106)）。
+- **问题修复**：崩溃恢复：进程在写入超大日志期间异常退出并残留孤儿或同版本 oversize mmap 分片时，重启恢复阶段可能在 `log_buffer::verify_context` 触发 `SIGABRT`；同时修复了 `property_value` 字符串拷贝在未构造内存上直接赋值的未定义行为（在 jemalloc 等非零初始化分配器环境下易触发崩溃）及自赋值保护。
+
 ## [v2.8.4] - 2026-11-27
 - **Godot 4 支持（GDExtension）**：正式提供 Godot 4.2+ 的 `addons/bqlog` 原生插件，覆盖 Windows（`x86_64`、`arm64`）、macOS（`universal`）、Linux（`x86_64`、`arm64`）、Android（`arm64-v8a`、`armeabi-v7a`、`x86_64`、`x86`）、HarmonyOS / OpenHarmony（`arm64-v8a`、`armeabi-v7a`、`x86_64`）与 iOS（动态 `.xcframework`）。
   - 面向 GDScript 的低开销/零 GC 热路径：原生变参绑定（无临时 `Array`）、O(1) 级别/Category 位图剪枝、字符串槽按需构造以及直接写入 Ring Buffer 的 UTF-32→UTF-16 编码；

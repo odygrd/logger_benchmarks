@@ -22,7 +22,7 @@
     {
       "name": "bqlog",
       "repo_url": "https://github.com/Tencent/BqLog.git",
-      "ref": "04d77bf025abd11e4205f979fa8ef5b221591286",
+      "ref": "4b64895f6f814402bfd80fc071d4a375f0c15119",
       "target_dir": "third_party/bqlog"
     },
     {
