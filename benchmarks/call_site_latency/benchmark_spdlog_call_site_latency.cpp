@@ -24,7 +24,11 @@ void spdlog_benchmark(std::vector<int32_t> thread_count_array, size_t num_iterat
   auto logger = bench_setup();
 
   // Define a logging lambda
-#ifdef BENCH_SCENARIO_DISABLED
+#if defined(BENCH_MANY_SITES)
+  #define BENCH_LOG(...) SPDLOG_LOGGER_INFO(logger, __VA_ARGS__)
+  #include "many_sites.inc"
+  #undef BENCH_LOG
+#elif defined(BENCH_SCENARIO_DISABLED)
   // A statement below the logger's level
   auto log_func = [logger](uint64_t i, uint64_t j, double const& d)
   { SPDLOG_LOGGER_DEBUG(logger, "Logging int: {}, int: {}, double: {}", i, j, BENCH_DISABLED_ARG(d)); };

@@ -4,7 +4,9 @@
 # benchmarks benchmark_<library>_call_site_latency_disabled and
 # benchmark_<library>_call_site_latency_disabled_argument.
 
-set(BENCH_ALL_PAYLOADS int_int_double int_int_largestr vector_largestr multi_str)
+include(many_sites.cmake)
+
+set(BENCH_ALL_PAYLOADS int_int_double int_int_largestr vector_largestr multi_str many_sites)
 set(BENCH_ALL_SCENARIOS burst single cold)
 
 # The backend, sinks and logger of each library are created in a separate setup file, built with
@@ -30,9 +32,18 @@ function(add_call_site_latency_benchmark LIBRARY)
   foreach (PAYLOAD ${ARG_PAYLOADS})
     string(TOUPPER "BENCH_${PAYLOAD}" PAYLOAD_DEFINITION)
     foreach (SCENARIO ${ARG_SCENARIOS})
+      if (PAYLOAD STREQUAL "many_sites" AND SCENARIO STREQUAL "cold")
+        continue()
+      endif ()
       set(TARGET_NAME benchmark_${LIBRARY}_call_site_latency_${PAYLOAD}_${SCENARIO})
       add_executable(${TARGET_NAME} ${ARG_SOURCE} ${ARG_SETUP})
       target_compile_definitions(${TARGET_NAME} PRIVATE ${PAYLOAD_DEFINITION} ${ARG_DEFINITIONS})
+      if (PAYLOAD STREQUAL "many_sites")
+        target_include_directories(${TARGET_NAME} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+        if (MSVC)
+          target_compile_options(${TARGET_NAME} PRIVATE /bigobj)
+        endif ()
+      endif ()
       if (NOT SCENARIO STREQUAL "burst")
         string(TOUPPER "BENCH_SCENARIO_${SCENARIO}" SCENARIO_DEFINITION)
         target_compile_definitions(${TARGET_NAME} PRIVATE ${SCENARIO_DEFINITION})
@@ -82,7 +93,7 @@ if (NOT WIN32)
   add_call_site_latency_benchmark(platformlab DISABLED
     SOURCE benchmark_platformlab_nanolog_call_site_latency.cpp
     SETUP benchmark_platformlab_nanolog_call_site_latency_setup.cpp
-    LIBRARIES platformlab_nanolog rt Threads::Threads PAYLOADS int_int_double int_int_largestr multi_str)
+    LIBRARIES platformlab_nanolog rt Threads::Threads PAYLOADS int_int_double int_int_largestr multi_str many_sites)
 endif ()
 
 # Iyengar NanoLog does not compile with MSVC and has no std::vector support
@@ -90,7 +101,7 @@ if (NOT WIN32)
   add_call_site_latency_benchmark(iyengar_nanolog DISABLED
     SOURCE benchmark_iyengar_nanolog_call_site_latency.cpp
     SETUP benchmark_iyengar_nanolog_call_site_latency_setup.cpp
-    LIBRARIES IyengarNanoLog Threads::Threads PAYLOADS int_int_double int_int_largestr multi_str)
+    LIBRARIES IyengarNanoLog Threads::Threads PAYLOADS int_int_double int_int_largestr multi_str many_sites)
 endif ()
 
 # Reckless does not compile with MSVC and the current Windows SDK, has no std::vector support and
@@ -99,7 +110,7 @@ if (NOT WIN32)
   add_call_site_latency_benchmark(reckless
     SOURCE benchmark_reckless_call_site_latency.cpp
     SETUP benchmark_reckless_call_site_latency_setup.cpp
-    LIBRARIES reckless Threads::Threads PAYLOADS int_int_double int_int_largestr multi_str)
+    LIBRARIES reckless Threads::Threads PAYLOADS int_int_double int_int_largestr multi_str many_sites)
 endif ()
 
 add_call_site_latency_benchmark(spdlog DISABLED
@@ -110,7 +121,7 @@ add_call_site_latency_benchmark(spdlog DISABLED
 # G3_DYNAMIC_LOGGING
 add_call_site_latency_benchmark(g3log
   SOURCE benchmark_g3log_call_site_latency.cpp SETUP benchmark_g3log_call_site_latency_setup.cpp
-  LIBRARIES g3log PAYLOADS int_int_double int_int_largestr multi_str)
+  LIBRARIES g3log PAYLOADS int_int_double int_int_largestr multi_str many_sites)
 
 add_call_site_latency_benchmark(ms_binlog DISABLED
   SOURCE benchmark_ms_binlog_call_site_latency.cpp
@@ -131,7 +142,7 @@ endif ()
 add_call_site_latency_benchmark(bqlog DISABLED
   SOURCE benchmark_bqlog_call_site_latency.cpp SETUP benchmark_bqlog_call_site_latency_setup.cpp
   LIBRARIES bqlog Threads::Threads
-  PAYLOADS int_int_double int_int_largestr multi_str)
+  PAYLOADS int_int_double int_int_largestr multi_str many_sites)
 
 add_call_site_latency_benchmark(boost_log DISABLED
   SOURCE benchmark_boost_log_call_site_latency.cpp

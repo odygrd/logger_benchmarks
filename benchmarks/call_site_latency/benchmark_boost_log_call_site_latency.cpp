@@ -29,7 +29,14 @@ void boost_log_benchmark(std::vector<int32_t> thread_count_array, size_t num_ite
   logger_t& logger = bench_setup();
 
   // Define logging lambda based on benchmark type
-#ifdef BENCH_SCENARIO_DISABLED
+#if defined(BENCH_MANY_SITES)
+  char const* benchmark_type = "[benchmark_type: many_sites]";
+  #define BENCH_STREAM BOOST_LOG_SEV(logger, logging::trivial::info)
+  #define BENCH_VIEW(s) std::string_view{s}
+  #include "many_sites.inc"
+  #undef BENCH_VIEW
+  #undef BENCH_STREAM
+#elif defined(BENCH_SCENARIO_DISABLED)
   // A statement below the logger's level
   char const* benchmark_type = "[benchmark_type: int_int_double]";
 
@@ -86,8 +93,8 @@ void boost_log_benchmark(std::vector<int32_t> thread_count_array, size_t num_ite
   };
 #else
   static_assert(false,
-                "define BENCH_INT_INT_DOUBLE, BENCH_INT_INT_LARGESTR, BENCH_VECTOR_LARGESTR, or "
-                "BENCH_MULTI_STR");
+                "define BENCH_INT_INT_DOUBLE, BENCH_INT_INT_LARGESTR, BENCH_VECTOR_LARGESTR, "
+                "BENCH_MULTI_STR, or BENCH_MANY_SITES");
 #endif
 
   auto on_start = [&logger]()

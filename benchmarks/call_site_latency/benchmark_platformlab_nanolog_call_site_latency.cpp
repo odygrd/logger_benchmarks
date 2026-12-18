@@ -13,7 +13,15 @@ void platformlab_nanolog(std::vector<int32_t> thread_count_array, size_t num_ite
 {
   bench_setup();
 
-#ifdef BENCH_SCENARIO_DISABLED
+#if defined(BENCH_MANY_SITES)
+  #define BENCH_PRINTF(...) NANO_LOG(NOTICE, __VA_ARGS__)
+  #define BENCH_UINT "%lu"
+  #define BENCH_STRING(s) (s).c_str()
+  #include "many_sites.inc"
+  #undef BENCH_STRING
+  #undef BENCH_UINT
+  #undef BENCH_PRINTF
+#elif defined(BENCH_SCENARIO_DISABLED)
   // A statement below the logger's level
   auto log_func = [](uint64_t i, uint64_t j, double const& d) {
     NANO_LOG(DEBUG, "Logging int: %lu, int: %lu, double: %f", i, j, BENCH_DISABLED_ARG(d));

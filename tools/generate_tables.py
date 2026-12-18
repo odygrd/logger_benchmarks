@@ -215,6 +215,10 @@ LATENCY_SECTION_METADATA = {
             "Boost.Log",
         },
     },
+    "many_sites": {
+        "title": "Multiple Call Sites",
+        "loggers": set(LATENCY_LOGGER_MAP),
+    },
 }
 
 
@@ -234,7 +238,7 @@ DISABLED_SCENARIOS = {
 # it is the cost of the argument, not the measurement floor
 ARGUMENT_ONLY_NAME = "Argument only (no logging)"
 
-PAYLOADS = ("int_int_double", "int_int_largestr", "vector_largestr", "multi_str")
+PAYLOADS = tuple(LATENCY_SECTION_METADATA)
 PERCENTILES = ("p50", "p75", "p90", "p95", "p99", "p999")
 
 
@@ -269,6 +273,8 @@ def bench_name(bench_path: str) -> str:
 
 
 def payload_of(name: str) -> str:
+    if "many_sites" in name:
+        return "many_sites"
     if "multi_str" in name:
         return "multi_str"
     if "vector_largestr" in name:

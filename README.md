@@ -104,11 +104,21 @@ The `--update` path does not reapply or refresh `vendor_patches`; it stages the 
 ### Call Site Latency
 
 `benchmarks/call_site_latency` times the log call on the calling thread. Every library is built once per payload
-(`int_int_double`, `int_int_largestr`, `vector_largestr`, `multi_str`) and scenario, as
+(`int_int_double`, `int_int_largestr`, `vector_largestr`, `multi_str`, `many_sites`) and supported scenario, as
 `benchmark_<library>_call_site_latency_<payload>_<scenario>`. `multi_str` logs six arguments: a `uint64_t`, a
 `double`, two `std::string` too long for the short string optimization, a `std::string_view` and a `char const*`.
 Every library prints the `double` with three decimals. Libraries without `std::string_view` support log the string
 it views: PlatformLab NanoLog as a C string, Iyengar NanoLog and Reckless as a `std::string`.
+
+The first four payloads repeat one statement. `many_sites` uses 320 distinct statements with five combinations of
+integers, doubles, strings and string views. Strings vary from 4 to 64 bytes. The same string and view fallbacks
+as for `multi_str` apply. Each producer prepares a shuffled order and its arguments before the start barrier.
+The timer starts inside the selected function, after dispatch. Single calls select one of 320 functions. Bursts
+select one of 16 blocks, each with 20 different statements in a fixed order and a separate input for each call.
+This measures the cost of logging at many sites without a switch between calls. The timer-only control follows
+the same schedule. This payload runs only in `single` and `burst`, with one and four threads.
+
+Run just these binaries with `python3 tools/run_all.py --only '_many_sites_(single|burst)'`.
 
 | Scenario | Threads | What a sample is |
 |----------|---------|------------------|

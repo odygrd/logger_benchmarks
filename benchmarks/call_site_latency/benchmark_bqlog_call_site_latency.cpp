@@ -16,7 +16,13 @@ void bqlog_benchmark(std::vector<int32_t> thread_count_array, size_t num_iterati
 {
   bq::log log_obj = bench_setup();
 
-#ifdef BENCH_SCENARIO_DISABLED
+#if defined(BENCH_MANY_SITES)
+  // BqLog pads a double with trailing zeros unless precision is specified.
+  #define BENCH_PRICE "{:.3f}"
+  #define BENCH_LOG(...) BQ_LOG_FAST_INFO(log_obj, __VA_ARGS__)
+  #include "many_sites.inc"
+  #undef BENCH_LOG
+#elif defined(BENCH_SCENARIO_DISABLED)
   // A statement below the logger's level
   auto log_func = [&log_obj](uint64_t i, uint64_t j, double const& d)
   { BQ_LOG_FAST_DEBUG(log_obj, "Logging int: {}, int: {}, double: {}", i, j, BENCH_DISABLED_ARG(d)); };

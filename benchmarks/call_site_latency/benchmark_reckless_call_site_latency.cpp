@@ -18,7 +18,15 @@ void reckless_benchmark(std::vector<int32_t> thread_count_array, size_t num_iter
 {
   log_t& g_log = bench_setup();
 
-#ifdef BENCH_INT_INT_DOUBLE
+#if defined(BENCH_MANY_SITES)
+  #define BENCH_PRINTF(...) g_log.info(__VA_ARGS__)
+  #define BENCH_UINT "%d"
+  #define BENCH_STRING(s) (s)
+  #include "many_sites.inc"
+  #undef BENCH_STRING
+  #undef BENCH_UINT
+  #undef BENCH_PRINTF
+#elif defined(BENCH_INT_INT_DOUBLE)
   auto log_func = [&g_log](uint64_t i, uint64_t j, double d) {
     g_log.info("Logging int: %d, int: %d, double: %f", i, j, d);
   };

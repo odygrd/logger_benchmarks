@@ -23,7 +23,11 @@ void fmtlog_benchmark(std::vector<int32_t> thread_count_array, size_t num_iterat
 {
   bench_setup();
 
-#ifdef BENCH_SCENARIO_DISABLED
+#if defined(BENCH_MANY_SITES)
+  #define BENCH_LOG(...) FMTLOG(fmtlog::INF, __VA_ARGS__)
+  #include "many_sites.inc"
+  #undef BENCH_LOG
+#elif defined(BENCH_SCENARIO_DISABLED)
   // A statement below the logger's level
   auto log_func = [](uint64_t i, uint64_t j, double const& d)
   { FMTLOG(fmtlog::DBG, "Logging int: {}, int: {}, double: {}", i, j, BENCH_DISABLED_ARG(d)); };

@@ -13,7 +13,13 @@ void iyengar_nanoLog_benchmark(std::vector<int32_t> thread_count_array, size_t n
 {
   bench_setup();
 
-#ifdef BENCH_SCENARIO_DISABLED
+#if defined(BENCH_MANY_SITES)
+  #define BENCH_STREAM LOG_INFO
+  #define BENCH_VIEW(s) (s)
+  #include "many_sites.inc"
+  #undef BENCH_VIEW
+  #undef BENCH_STREAM
+#elif defined(BENCH_SCENARIO_DISABLED)
   // A statement below the logger's level
   // Iyengar NanoLog has no debug level: log at INFO with the level set to WARN
   auto log_func = [](uint64_t i, uint64_t j, double const& d){
