@@ -7,7 +7,7 @@
 #pragma once
 
 #include "quill/core/Attributes.h"
-#include "quill/core/LogLevel.h"
+#include "quill/core/LogLevel.h" // IWYU pragma: export
 
 #ifndef QUILL_MODULE
   #include <cstdint>
@@ -55,10 +55,25 @@ struct LogRecord
   /** The message formatted with the sink's pattern */
   std::string_view log_statement{};
 
-  /** The logging thread's MDC fields formatted with BackendOptions::mdc_format_pattern, or empty */
+  /** The logging thread's MDC fields formatted with BackendOptions::mdc_format, or empty */
   std::string_view mdc{};
+
+  /** The same MDC as individual fields, or nullptr when the context is empty */
+  std::vector<std::pair<std::string, std::string>> const* mdc_fields{nullptr};
+
+  /**
+   * Bit i is set when JSON can have the value of named argument i, of the first 64, without quotes:
+   * it is a number or a bool, in decimal and without padding. See JsonSinkConfig::set_typed_values()
+   */
+  uint64_t unquoted_named_args{0};
 };
 
 QUILL_END_EXPORT
+
+namespace detail
+{
+/** LogRecord::log_message starts with this when the log statement could not be formatted */
+inline constexpr std::string_view format_error_prefix{"[Could not format log statement."};
+} // namespace detail
 
 QUILL_END_NAMESPACE

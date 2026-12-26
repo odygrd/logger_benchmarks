@@ -9,8 +9,8 @@
 #include "quill/core/Attributes.h"
 #include "quill/core/Common.h"
 
-#include "quill/bundled/fmt/base.h"
-#include "quill/bundled/fmt/format.h" // for assert_fail
+// format.h rather than base.h: it also defines fmtquill::assert_fail(), which buffer<char> calls
+#include "quill/bundled/fmt/format.h"
 
 #ifndef QUILL_MODULE
   #include <cstddef>

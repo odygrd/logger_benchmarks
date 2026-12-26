@@ -21,52 +21,84 @@ QUILL_BEGIN_NAMESPACE
 
 namespace detail
 {
+/** Tells how to make a type printable, in place of the errors of {fmt} */
+template <typename T>
+constexpr bool assert_formattable()
+{
+  constexpr bool is_formattable = fmtquill::is_formattable<T>::value;
+
+  static_assert(
+    is_formattable,
+    "\n"
+    "+------------------------------------------------------------------------------+\n"
+    "|                       Missing Formatter for Type 'T'                         |\n"
+    "+------------------------------------------------------------------------------+\n"
+    "\n"
+    "The compiler shows the type as 'T', e.g. [with T = Color]. If it is, or contains:\n"
+    "1. An enum: define format_as() next to it to log its name or its number, e.g.\n"
+    "   inline int format_as(Color color) { return static_cast<int>(color); }\n"
+    "   or cast the value to a number in the log statement.\n"
+    "2. A type of your own: specialize fmtquill::formatter or define format_as() for it.\n"
+    "\n"
+    "For more information see https://quillcpp.readthedocs.io/en/latest/recipes.html\n");
+
+  return is_formattable;
+}
+
+// The nodes are not nested in DynamicArgList: nvcc 12 makes GCC warn with -Wall ("declared with
+// greater visibility than the type of its field") when a class template nested in a class is
+// instantiated with a type from an anonymous namespace
+struct DynamicArgListNode
+{
+  virtual ~DynamicArgListNode() = default;
+  std::unique_ptr<DynamicArgListNode> next;
+};
+
+template <typename T>
+struct DynamicArgListTypedNode : DynamicArgListNode
+{
+  // Nodes stay in place. Without this declaration nvcc 12.0 checks an implicit move
+  // of std::pair of copy-only elements and rejects it with libstdc++ 12 in C++20.
+  DynamicArgListTypedNode(DynamicArgListTypedNode const&) = delete;
+
+  template <typename Arg>
+  explicit DynamicArgListTypedNode(Arg&& arg) : value(_construct(static_cast<Arg&&>(arg)))
+  {
+  }
+
+private:
+  template <typename Arg>
+  static T _construct(Arg&& arg)
+  {
+    if constexpr (std::is_move_constructible<T>::value)
+    {
+      return T(static_cast<Arg&&>(arg));
+    }
+    else
+    {
+      // For copy-only types: arg is a named rvalue reference, which is an lvalue expression.
+      // This lvalue can bind to const T& (the copy constructor parameter), resulting in a copy.
+      return T(arg);
+    }
+  }
+
+public:
+  T value;
+};
+
 class DynamicArgList
 {
-  struct Node
-  {
-    virtual ~Node() = default;
-    std::unique_ptr<Node> next;
-  };
-
-  template <typename T>
-  struct TypedNode : Node
-  {
-    template <typename Arg>
-    explicit TypedNode(Arg&& arg) : value(_construct(static_cast<Arg&&>(arg)))
-    {
-    }
-
-  private:
-    template <typename Arg>
-    static T _construct(Arg&& arg)
-    {
-      if constexpr (std::is_move_constructible<T>::value)
-      {
-        return T(static_cast<Arg&&>(arg));
-      }
-      else
-      {
-        // For copy-only types: arg is a named rvalue reference, which is an lvalue expression.
-        // This lvalue can bind to const T& (the copy constructor parameter), resulting in a copy.
-        return T(arg);
-      }
-    }
-
-  public:
-    T value;
-  };
-
-  std::unique_ptr<Node> _head;
+  std::unique_ptr<DynamicArgListNode> _head;
 
 public:
   template <typename T, typename Arg>
   T& push(Arg&& arg)
   {
-    auto new_node = std::unique_ptr<TypedNode<T>>(new TypedNode<T>(static_cast<Arg&&>(arg)));
+    auto new_node =
+      std::unique_ptr<DynamicArgListTypedNode<T>>(new DynamicArgListTypedNode<T>(static_cast<Arg&&>(arg)));
     T& value = new_node->value;
-    new_node->next = static_cast<std::unique_ptr<Node>&&>(_head);
-    _head = static_cast<std::unique_ptr<TypedNode<T>>&&>(new_node);
+    new_node->next = static_cast<std::unique_ptr<DynamicArgListNode>&&>(_head);
+    _head = static_cast<std::unique_ptr<DynamicArgListTypedNode<T>>&&>(new_node);
     return value;
   }
 };
@@ -102,7 +134,10 @@ private:
   template <typename T>
   void emplace_arg(T&& arg)
   {
-    _data.emplace_back(static_cast<T&&>(arg));
+    if constexpr (detail::assert_formattable<std::remove_reference_t<T>>())
+    {
+      _data.emplace_back(static_cast<T&&>(arg));
+    }
   }
 
 public:

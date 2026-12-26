@@ -36,10 +36,21 @@ function(set_common_compile_options target_name)
 
     # These options apply to Quill's own build targets, including tests and examples.
     target_compile_options(${target_name} ${COMPILE_OPTIONS_VISIBILITY}
-            # General warnings for Clang, AppleClang, and GNU, but NOT on Windows
-            $<$<AND:$<OR:$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:AppleClang>,$<CXX_COMPILER_ID:GNU>>,$<NOT:$<PLATFORM_ID:Windows>>>:
+            # General warnings for GNU, AppleClang and Clang, but NOT for Clang on Windows
+            $<$<OR:$<CXX_COMPILER_ID:GNU>,$<CXX_COMPILER_ID:AppleClang>,$<AND:$<CXX_COMPILER_ID:Clang>,$<NOT:$<PLATFORM_ID:Windows>>>>:
             -Wall -Wextra -pedantic -Werror -Wredundant-decls -Wfloat-equal
-            -Wshadow -Wsign-conversion
+            -Wshadow -Wsign-conversion -Wcast-align -Wcast-qual -Wdouble-promotion -Wnon-virtual-dtor
+            -Wold-style-cast -Woverloaded-virtual -Wsuggest-override -Wundef -Wzero-as-null-pointer-constant
+            >
+
+            # Warnings that only GCC has
+            $<$<CXX_COMPILER_ID:GNU>:
+            -Wduplicated-branches -Wduplicated-cond -Wlogical-op
+            >
+
+            # GCC 12 to 15 also report it in the standard library
+            $<$<AND:$<CXX_COMPILER_ID:GNU>,$<VERSION_GREATER_EQUAL:$<CXX_COMPILER_VERSION>,16>>:
+            -Wnull-dereference
             >
 
             # -Wextra-semi is available from GCC 8, but NOT on Windows
@@ -47,7 +58,8 @@ function(set_common_compile_options target_name)
             -Wextra-semi
             >
 
-            # GCC-specific hardening and security flags
+            # GCC-specific hardening and security flags, with the libstdc++ assertions that
+            # distributions build their packages with
             $<$<AND:$<CXX_COMPILER_ID:GNU>,$<BOOL:${QUILL_ENABLE_GCC_HARDENING}>>:
             -fstack-protector-strong
             -fstack-clash-protection
@@ -56,6 +68,7 @@ function(set_common_compile_options target_name)
             -fcf-protection
             -Wdate-time
             -D_FORTIFY_SOURCE=2
+            -D_GLIBCXX_ASSERTIONS
             >
 
             # GCC >= 7.1 specific: suppress PSABI warning
@@ -84,6 +97,11 @@ function(set_common_compile_options target_name)
     # also on Windows. clang-cl ignores -fno-exceptions and -fno-rtti, and clang++ reads /W4 as a file
     if (MSVC)
         target_compile_options(${target_name} ${COMPILE_OPTIONS_VISIBILITY} /bigobj /WX /W4)
+
+        # Unreachable code in the headers of an external {fmt}, which /external:W0 does not silence
+        if (QUILL_FMT_EXTERNAL OR QUILL_FMT_EXTERNAL_HO)
+            target_compile_options(${target_name} ${COMPILE_OPTIONS_VISIBILITY} /wd4702)
+        endif ()
     endif ()
 
     if (QUILL_NO_EXCEPTIONS)

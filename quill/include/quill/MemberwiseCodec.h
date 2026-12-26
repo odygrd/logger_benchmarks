@@ -7,7 +7,7 @@
 #pragma once
 
 #include "quill/core/Attributes.h"
-#include "quill/core/Codec.h"
+#include "quill/core/Codec.h" // IWYU pragma: export
 #include "quill/core/DynamicFormatArgStore.h"
 #include "quill/core/InlinedVector.h"
 
@@ -71,7 +71,16 @@ struct MemberwiseCodec
     // Value-initialise so members that are not listed are not left indeterminate
     T value{};
     decode_members(buffer, value, (value.*Members)...);
-    return value;
+
+    // Returning the local directly can select an explicitly deleted move constructor.
+    if constexpr (std::is_move_constructible_v<T>)
+    {
+      return value;
+    }
+    else
+    {
+      return T(value);
+    }
   }
 
   static void decode_and_store_arg(std::byte*& buffer, DynamicFormatArgStore* args_store)

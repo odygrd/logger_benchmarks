@@ -6,6 +6,8 @@
 
 #pragma once
 
+// IWYU pragma: always_keep
+
 #include "quill/core/Attributes.h"
 #include "quill/core/Codec.h"
 #include "quill/core/DynamicFormatArgStore.h"
@@ -115,14 +117,6 @@ public:
 
   static void decode_and_store_arg(std::byte*& buffer, DynamicFormatArgStore* args_store)
   {
-    // Validate the object actually passed to fmt. Checking each element separately is too strict:
-    // a user-provided formatter for the complete tuple can intentionally support elements that
-    // have no standalone formatter. The check lives here rather than at class scope so that
-    // decode-only nested use of this codec does not require a formatter for the tuple itself.
-    static_assert(fmtquill::is_formattable<FormattedTuple<Types...>, char>::value,
-                  "Codec<std::tuple<Types...>> requires the decoded tuple type to be formattable "
-                  "by bundled fmt");
-
     if constexpr (std::conjunction_v<std::is_move_constructible<decltype(detail::decode_element<detail::remove_cvref_t<Types>>(buffer))>...>)
     {
       auto arg = decode_formatted_tuple(buffer, std::index_sequence_for<Types...>{});

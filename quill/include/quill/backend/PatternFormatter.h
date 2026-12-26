@@ -7,16 +7,15 @@
 #pragma once
 
 #include "quill/backend/TimestampFormatter.h"
-#include "quill/bundled/fmt/base.h"
 #include "quill/bundled/fmt/format.h"
 #include "quill/core/Attributes.h"
 #include "quill/core/BufferUtilities.h"
 #include "quill/core/ByteScan.h"
 #include "quill/core/Common.h"
-#include "quill/core/MacroMetadata.h"
-#include "quill/core/PatternFormatterOptions.h"
-#include "quill/core/QuillError.h"
-#include "quill/sinks/LogRecord.h"
+#include "quill/core/MacroMetadata.h"           // IWYU pragma: export
+#include "quill/core/PatternFormatterOptions.h" // IWYU pragma: export
+#include "quill/core/QuillError.h"              // IWYU pragma: export
+#include "quill/sinks/LogRecord.h"              // IWYU pragma: export
 
 #ifndef QUILL_MODULE
   #include <array>
@@ -93,6 +92,9 @@ public:
 
   /**
    * Formats a log record with this pattern. The record's log_statement is not used.
+   * A pattern with an attribute of the log statement, i.e. %(file_name), %(caller_function),
+   * %(line_number), %(full_path), %(source_location), %(short_source_location) or %(tags), needs
+   * the record's log_metadata.
    * @return the formatted statement, valid until the next call
    */
   QUILL_NODISCARD QUILL_ATTRIBUTE_HOT std::string_view format(LogRecord const& record)
@@ -108,69 +110,34 @@ public:
     // clear out the existing buffer
     _formatted_log_message_buffer.clear();
 
-    std::string_view const log_msg = record.log_message;
+    std::string_view log_msg = record.log_message;
     // A pattern of %(message) alone, e.g. of CsvWriter, is the message and a new line
     if (_message_with_newline)
     {
       return _format_message_with_newline(log_msg);
     }
 
-    if (QUILL_UNLIKELY(log_msg.empty()))
+    // Repeat the metadata on every line unless that would also repeat the named arguments.
+    if (_options.add_metadata_to_multi_line_logs &&
+        (!record.named_args || record.named_args->empty() || !_is_set_in_pattern[Attribute::NamedArgs]))
     {
-      // Process an empty message
-      return _format(record, log_msg);
-    }
-
-    std::string_view formatted_log_msg;
-
-    // Check if we need to handle multi-line formatting
-    if (_options.add_metadata_to_multi_line_logs && (!record.named_args || record.named_args->empty()))
-    {
-      // multi line metadata only supported when named_args are not used
-      size_t start = 0;
-
-      while (start < log_msg.size())
+      for (size_t end = log_msg.find('\n'); end != std::string_view::npos; end = log_msg.find('\n'))
       {
-        size_t const end = log_msg.find_first_of('\n', start);
-
-        if (end == std::string_view::npos)
+        auto const formatted = _format_line(record, log_msg.substr(0, end + 1));
+        log_msg.remove_prefix(end + 1);
+        if (log_msg.empty())
         {
-          // Handle the last line or a single line without a newline
-          formatted_log_msg =
-            _format(record, std::string_view(log_msg.data() + start, log_msg.size() - start));
-          break;
+          return formatted;
         }
-
-        // Write the current line
-        size_t line_length = end - start;
-        if (_options.pattern_suffix != '\n')
-        {
-          // When suffix is not '\n', include the newline character in the message
-          line_length++;
-        }
-
-        formatted_log_msg = _format(record, std::string_view(log_msg.data() + start, line_length));
-        start = end + 1;
       }
     }
-    else
+    else if (!log_msg.empty() && log_msg.back() == '\n')
     {
-      // Use the regular format method for single-line messages
-      QUILL_ASSERT(
-        !log_msg.empty(),
-        "log_msg should not be empty, already checked earlier in PatternFormatter::format()");
-      size_t log_message_size = log_msg.size();
-
-      if (_options.pattern_suffix == '\n' && log_msg[log_msg.size() - 1] == '\n')
-      {
-        // if the log_message ends with \n we exclude it (only when using newline suffix)
-        log_message_size = log_msg.size() - 1;
-      }
-
-      formatted_log_msg = _format(record, std::string_view{log_msg.data(), log_message_size});
+      return _format_line(record, log_msg);
     }
 
-    return formatted_log_msg;
+    // A single message (even an empty one), or the last line without a newline.
+    return _format(record, log_msg);
   }
 
   /** Out of line, so that format() stays small enough to inline into its caller */
@@ -190,7 +157,7 @@ public:
    */
   QUILL_NODISCARD std::string_view format(uint64_t timestamp, std::string_view thread_id,
                                           std::string_view thread_name, std::string_view process_id,
-                                          std::string_view logger, std::string_view log_level_description,
+                                          std::string_view logger_name, std::string_view log_level_description,
                                           std::string_view log_level_short_code,
                                           MacroMetadata const& log_statement_metadata,
                                           std::vector<std::pair<std::string, std::string>> const* named_args,
@@ -202,7 +169,7 @@ public:
     record.thread_id = thread_id;
     record.thread_name = thread_name;
     record.process_id = process_id;
-    record.logger_name = logger;
+    record.logger_name = logger_name;
     record.log_level = log_statement_metadata.log_level();
     record.log_level_description = log_level_description;
     record.log_level_short_code = log_level_short_code;
@@ -282,6 +249,30 @@ protected:
   }
 
 private:
+  /**
+   * Keep CRLF together after any trailing metadata. The line includes the LF.
+   * Keep this out of line so the common single-line path in format() stays small.
+   */
+  QUILL_NOINLINE std::string_view _format_line(LogRecord const& record, std::string_view line)
+  {
+    if (_options.pattern_suffix != '\n')
+    {
+      return _format(record, line);
+    }
+
+    line.remove_suffix(1);
+    if (line.empty() || line.back() != '\r')
+    {
+      return _format(record, line);
+    }
+
+    line.remove_suffix(1);
+    (void)_format(record, line);
+    _formatted_log_message_buffer[_formatted_log_message_buffer.size() - 1] = '\r';
+    _formatted_log_message_buffer.push_back('\n');
+    return {_formatted_log_message_buffer.data(), _formatted_log_message_buffer.size()};
+  }
+
   /**
    * @return the position of the last occurrence of `token` in `text`, or npos. Like rfind(), but
    * the forward search skips to each occurrence of the first character of `token`, while rfind()
@@ -437,6 +428,13 @@ private:
       literal_begin = _literal_buffer.size();
       pos = closed_paren_pos + 1u;
     }
+
+    // The fields in the default pattern are prepared in _format(). Check once if
+    // this pattern needs any of the others too.
+    auto other_attributes = _is_set_in_pattern;
+    other_attributes.reset(Time).reset(LogLevel).reset(Logger).reset(ThreadId);
+    other_attributes.reset(ShortSourceLocation).reset(Mdc).reset(Message);
+    _has_other_attributes = other_attributes.any();
 
     _take_out_leading_and_trailing_parts();
 
@@ -703,11 +701,11 @@ private:
   /**
    * @return the size of the value, which is added to the room the statement takes
    */
-  template <size_t I, typename T>
+  template <size_t Index, typename T>
   size_t _set_arg_val(T const& arg)
   {
-    _attribute_values[I] = arg;
-    return _attribute_values[I].size();
+    _attribute_values[Index] = arg;
+    return _attribute_values[Index].size();
   }
 
   /**
@@ -756,41 +754,23 @@ private:
   }
 
   /***/
-  QUILL_ATTRIBUTE_HOT std::string_view _format(LogRecord const& record, std::string_view log_msg)
+  QUILL_NOINLINE uint64_t _prepare_other_attributes(LogRecord const& record)
   {
-    MacroMetadata const& log_statement_metadata = *record.log_metadata;
-    std::vector<std::pair<std::string, std::string>> const* named_args = record.named_args;
-
-    // The sum of the sizes of the values, for the room that the statement takes
+    MacroMetadata const* const log_statement_metadata = record.log_metadata;
     uint64_t values_size{0};
-
-    if (_is_set_in_pattern[Attribute::Time])
-    {
-      // A timestamp without format specs is written straight into the statement, while it is
-      // formatted on its own for the specs
-      std::chrono::nanoseconds const timestamp{record.log_timestamp};
-      values_size += _is_timestamp_written_in_place
-        ? _timestamp_formatter.prepare_timestamp(timestamp)
-        : _set_arg_val<Attribute::Time>(_timestamp_formatter.format_timestamp(timestamp));
-    }
 
     if (_is_set_in_pattern[Attribute::FileName])
     {
-      values_size += _set_arg_val<Attribute::FileName>(log_statement_metadata.file_name());
+      values_size += _set_arg_val<Attribute::FileName>(log_statement_metadata->file_name());
     }
 
     if (_is_set_in_pattern[Attribute::CallerFunction])
     {
       std::string_view const function_name = _options.process_function_name
-        ? _options.process_function_name(log_statement_metadata.caller_function())
-        : std::string_view{log_statement_metadata.caller_function()};
+        ? _options.process_function_name(log_statement_metadata->caller_function())
+        : std::string_view{log_statement_metadata->caller_function()};
 
       values_size += _set_arg_val<Attribute::CallerFunction>(function_name);
-    }
-
-    if (_is_set_in_pattern[Attribute::LogLevel])
-    {
-      values_size += _set_arg_val<Attribute::LogLevel>(record.log_level_description);
     }
 
     if (_is_set_in_pattern[Attribute::LogLevelShortCode])
@@ -800,22 +780,12 @@ private:
 
     if (_is_set_in_pattern[Attribute::LineNumber])
     {
-      values_size += _set_arg_val<Attribute::LineNumber>(log_statement_metadata.line());
-    }
-
-    if (_is_set_in_pattern[Attribute::Logger])
-    {
-      values_size += _set_arg_val<Attribute::Logger>(record.logger_name);
+      values_size += _set_arg_val<Attribute::LineNumber>(log_statement_metadata->line());
     }
 
     if (_is_set_in_pattern[Attribute::FullPath])
     {
-      values_size += _set_arg_val<Attribute::FullPath>(log_statement_metadata.full_path());
-    }
-
-    if (_is_set_in_pattern[Attribute::ThreadId])
-    {
-      values_size += _set_arg_val<Attribute::ThreadId>(record.thread_id);
+      values_size += _set_arg_val<Attribute::FullPath>(log_statement_metadata->full_path());
     }
 
     if (_is_set_in_pattern[Attribute::ThreadName])
@@ -831,19 +801,76 @@ private:
     if (_is_set_in_pattern[Attribute::SourceLocation])
     {
       values_size += _set_arg_val<Attribute::SourceLocation>(_process_source_location_path(
-        log_statement_metadata.source_location(), _options.source_location_path_strip_prefix,
+        log_statement_metadata->source_location(), _options.source_location_path_strip_prefix,
         _options.source_location_remove_relative_paths));
+    }
+
+    if (_is_set_in_pattern[Attribute::NamedArgs])
+    {
+      values_size += _set_arg_val<Attribute::NamedArgs>(_format_named_args(record.named_args));
+    }
+
+    if (_is_set_in_pattern[Attribute::Tags])
+    {
+      std::string_view tags{};
+
+      if (log_statement_metadata->tags())
+      {
+        if (_options.process_tags)
+        {
+          _processed_tags = _options.process_tags(log_statement_metadata->tags());
+          tags = _processed_tags;
+        }
+        else
+        {
+          tags = log_statement_metadata->tags();
+        }
+      }
+
+      values_size += _set_arg_val<Attribute::Tags>(tags);
+    }
+
+    return values_size;
+  }
+
+  QUILL_ATTRIBUTE_HOT std::string_view _format(LogRecord const& record, std::string_view log_msg)
+  {
+    // Only the attributes of the log statement read it, so a record built outside the backend
+    // without metadata can be formatted with a pattern that does not use them
+    MacroMetadata const* const log_statement_metadata = record.log_metadata;
+
+    // The sum of the sizes of the values, for the room that the statement takes
+    uint64_t values_size{0};
+
+    if (_is_set_in_pattern[Attribute::Time])
+    {
+      // A timestamp without format specs is written straight into the statement, while it is
+      // formatted on its own for the specs
+      std::chrono::nanoseconds const timestamp{record.log_timestamp};
+      values_size += _is_timestamp_written_in_place
+        ? _timestamp_formatter.prepare_timestamp(timestamp)
+        : _set_arg_val<Attribute::Time>(_timestamp_formatter.format_timestamp(timestamp));
+    }
+
+    if (_is_set_in_pattern[Attribute::LogLevel])
+    {
+      values_size += _set_arg_val<Attribute::LogLevel>(record.log_level_description);
+    }
+
+    if (_is_set_in_pattern[Attribute::Logger])
+    {
+      values_size += _set_arg_val<Attribute::Logger>(record.logger_name);
+    }
+
+    if (_is_set_in_pattern[Attribute::ThreadId])
+    {
+      values_size += _set_arg_val<Attribute::ThreadId>(record.thread_id);
     }
 
     if (_is_set_in_pattern[Attribute::ShortSourceLocation])
     {
       values_size +=
-        _set_arg_val<Attribute::ShortSourceLocation>(log_statement_metadata.short_source_location());
-    }
-
-    if (_is_set_in_pattern[Attribute::NamedArgs])
-    {
-      values_size += _set_arg_val<Attribute::NamedArgs>(_format_named_args(named_args));
+        _set_arg_val<Attribute::ShortSourceLocation>(log_statement_metadata->short_source_location());
     }
 
     if (_is_set_in_pattern[Attribute::Mdc])
@@ -851,24 +878,9 @@ private:
       values_size += _set_arg_val<Attribute::Mdc>(record.mdc);
     }
 
-    if (_is_set_in_pattern[Attribute::Tags])
+    if (_has_other_attributes)
     {
-      std::string_view tags{};
-
-      if (log_statement_metadata.tags())
-      {
-        if (_options.process_tags)
-        {
-          _processed_tags = _options.process_tags(log_statement_metadata.tags());
-          tags = _processed_tags;
-        }
-        else
-        {
-          tags = log_statement_metadata.tags();
-        }
-      }
-
-      values_size += _set_arg_val<Attribute::Tags>(tags);
+      values_size += _prepare_other_attributes(record);
     }
 
     if (_ends_with_message)
@@ -984,6 +996,7 @@ private:
 
   std::array<std::string_view, Attribute::ATTR_NR_ITEMS> _attribute_values{};
   std::bitset<Attribute::ATTR_NR_ITEMS> _is_set_in_pattern;
+  bool _has_other_attributes{false};
   bool _has_values_not_copied{false}; /** A part is written by fmt or truncated, see _format() */
   bool _is_timestamp_written_in_place{false}; /** %(time) without format specs, see _format() */
   bool _starts_with_timestamp{false}; /** %(time) is written before the parts, see _set_pattern() */

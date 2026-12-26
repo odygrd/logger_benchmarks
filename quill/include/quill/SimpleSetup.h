@@ -8,10 +8,16 @@
 
 #include "quill/Backend.h"
 #include "quill/Frontend.h"
-#include "quill/Logger.h"
+#include "quill/Logger.h" // IWYU pragma: export
 #include "quill/backend/BackendOptions.h"
+#include "quill/backend/SignalHandler.h" // IWYU pragma: export
+#include "quill/core/Attributes.h"
+#include "quill/core/FrontendOptions.h"
+#include "quill/core/LoggerBase.h"
+#include "quill/core/PatternFormatterOptions.h"
 #include "quill/sinks/ConsoleSink.h"
 #include "quill/sinks/FileSink.h"
+#include "quill/sinks/Sink.h"
 
 #ifndef QUILL_MODULE
   #include <memory>
@@ -27,9 +33,9 @@ namespace detail
 {
 inline Logger* simple_logger_impl(std::string const& output)
 {
-  Logger* logger = Frontend::get_logger(output);
+  Logger* output_logger = Frontend::get_logger(output);
 
-  if (!logger)
+  if (!output_logger)
   {
     std::shared_ptr<Sink> sink;
 
@@ -44,13 +50,13 @@ inline Logger* simple_logger_impl(std::string const& output)
       sink = Frontend::create_or_get_sink<FileSink>(output);
     }
 
-    logger = Frontend::create_or_get_logger(
+    output_logger = Frontend::create_or_get_logger(
       output, std::move(sink),
-      PatternFormatterOptions{
-        "%(time) [%(thread_id)] %(short_source_location:<28) LOG_%(log_level:<9) %(message)"});
+      PatternFormatterOptions{"%(time) [%(thread_id)] %(short_source_location:<28) "
+                              "LOG_%(log_level:<9) %(message)%(mdc)"});
   }
 
-  return logger;
+  return output_logger;
 }
 
 /**
@@ -89,14 +95,14 @@ QUILL_NODISCARD inline bool should_start_backend() noexcept
  */
 inline Logger* simple_logger(std::string const& output = "stdout")
 {
-  Logger* logger = detail::simple_logger_impl(output);
+  Logger* output_logger = detail::simple_logger_impl(output);
 
   if (detail::should_start_backend())
   {
     Backend::start(BackendOptions{});
   }
 
-  return logger;
+  return output_logger;
 }
 
 /**
@@ -115,14 +121,14 @@ inline Logger* simple_logger(std::string const& output = "stdout")
 inline Logger* simple_logger_with_signal_handler(std::string const& output = "stdout",
                                                  SignalHandlerOptions const& signal_handler_options = SignalHandlerOptions{})
 {
-  Logger* logger = detail::simple_logger_impl(output);
+  Logger* output_logger = detail::simple_logger_impl(output);
 
   if (detail::should_start_backend())
   {
-    Backend::start<FrontendOptions>(BackendOptions{}, signal_handler_options);
+    Backend::start(BackendOptions{}, signal_handler_options);
   }
 
-  return logger;
+  return output_logger;
 }
 
 QUILL_END_EXPORT

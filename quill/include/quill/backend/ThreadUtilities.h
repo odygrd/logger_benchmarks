@@ -7,10 +7,11 @@
 #pragma once
 
 #include "quill/core/Attributes.h"
+#include "quill/core/ThreadContextManager.h"
 
 // Defines the other frontend functions that quill/core leaves to the backend. A program that logs
 // links get_thread_name() from a file with this header, so it finds them there too
-#include "quill/backend/FrontendDefinitions.h"
+#include "quill/backend/FrontendDefinitions.h" // IWYU pragma: keep
 
 #ifndef QUILL_MODULE
   #include <atomic>
@@ -81,32 +82,6 @@ namespace detail
 #if defined(_WIN32)
 
 /**
- * Convert a string to wstring
- * @param str input string
- * @return the value of input string as wide string
- */
-QUILL_NODISCARD inline std::wstring s2ws(std::string const& str)
-{
-  if (str.empty())
-  {
-    return std::wstring{};
-  }
-
-  // Thread descriptions fit in the int length used by the Windows conversion.
-  int const size_needed =
-    ::MultiByteToWideChar(CP_UTF8, 0, str.data(), static_cast<int>(str.size()), nullptr, 0);
-
-  if (size_needed == 0)
-  {
-    return std::wstring{};
-  }
-
-  std::wstring ret_val(static_cast<size_t>(size_needed), 0);
-  ::MultiByteToWideChar(CP_UTF8, 0, str.data(), static_cast<int>(str.size()), &ret_val[0], size_needed);
-  return ret_val;
-}
-
-/**
  * wstring to string
  * @param wstr input wide string
  * @return the value of input wide string as string
@@ -142,9 +117,8 @@ QUILL_NODISCARD inline std::string ws2s(std::wstring_view wstr)
  */
 QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED inline std::string get_thread_name()
 {
-#if defined(__CYGWIN__) || defined(__MINGW32__) || defined(__MINGW64__) || defined(__ANDROID__) || \
-  defined(QUILL_NO_THREAD_NAME_SUPPORT)
-  // Disabled on MINGW / Cygwin.
+#if defined(__CYGWIN__) || defined(__ANDROID__) || defined(QUILL_NO_THREAD_NAME_SUPPORT)
+  // Disabled on Cygwin and Android.
   return std::string{"ThreadNameDisabled"};
 #elif defined(_WIN32)
   PWSTR data = nullptr;

@@ -66,6 +66,9 @@ int main()
       "%(time) [%(thread_id)] %(short_source_location) %(log_level) %(message)", "%H:%M:%S.%Qns",
       quill::Timezone::GmtTime, false});
 
+  // Measure enabled logging regardless of the application environment.
+  logger->set_log_level(quill::LogLevel::Info);
+
   LOG_INFO(logger, "Warm up");
   logger->flush_log(0);
 

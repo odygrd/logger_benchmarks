@@ -10,11 +10,16 @@
 #include "quill/backend/TransitEvent.h"
 #include "quill/bundled/fmt/format.h"
 #include "quill/core/Attributes.h"
+#include "quill/core/Common.h"
+#include "quill/core/LogLevel.h"
+#include "quill/core/MacroMetadata.h"
 #include "quill/core/MathUtilities.h"
 
 #ifndef QUILL_MODULE
   #include <cstddef>
+  #include <cstdint>
   #include <cstring>
+  #include <string_view>
   #include <utility>
   #include <vector>
 #endif
@@ -85,12 +90,10 @@ public:
     return *this;
   }
 
+  /** @return the oldest event. The buffer must not be empty */
   QUILL_NODISCARD QUILL_ATTRIBUTE_HOT TransitEvent* front() noexcept
   {
-    if (_reader_pos == _writer_pos)
-    {
-      return nullptr;
-    }
+    QUILL_ASSERT(!empty(), "TransitEventBuffer::front() called on an empty buffer");
     return &_storage[_reader_pos & _mask];
   }
 
@@ -202,6 +205,25 @@ public:
   QUILL_NODISCARD QUILL_ATTRIBUTE_HOT fmtquill::detail::buffer<char>& back_message() noexcept
   {
     return _message_arena.message();
+  }
+
+  /**
+   * @return the event written to the current slot by back(), before push_back(). An MDC update
+   * leaves its timestamp and logger here without adding an event to the buffer.
+   */
+  QUILL_NODISCARD TransitEvent const& uncommitted_event() const noexcept
+  {
+    return _storage[_writer_pos & _mask];
+  }
+
+  /** Borrow the message from the static metadata. Commit an empty message for pop_front(). */
+  QUILL_ATTRIBUTE_HOT void push_back_literal() noexcept
+  {
+    TransitEvent& event = _storage[_writer_pos & _mask];
+    MacroMetadata const& metadata = *event.macro_metadata;
+    (void)_message_arena.commit_message();
+    event.formatted_msg = std::string_view{metadata.message_format(), metadata.message_format_size()};
+    ++_writer_pos;
   }
 
   /** Adds back() to the buffer, with the formatted message that was written to back_message() */
