@@ -21,7 +21,7 @@ void quill_benchmark(std::vector<int32_t> thread_count_array, size_t num_iterati
   // Define a logging lambda
 #if defined(BENCH_MANY_SITES)
   char const* benchmark_type = "[benchmark_type: many_sites]";
-  #define BENCH_LOG(...) LOG_INFO(logger, __VA_ARGS__)
+  #define BENCH_LOG(fmt, ...) LOG_INFO(logger, fmt, __VA_ARGS__)
   #include "many_sites.inc"
   #undef BENCH_LOG
 #elif defined(BENCH_SCENARIO_DISABLED)
