@@ -6,7 +6,7 @@ cmake_minimum_required(VERSION 3.12...4.0)
 
 option(QUILL_NO_EXCEPTIONS "Enable this option to build without exception handling support." OFF)
 
-option(QUILL_NO_THREAD_NAME_SUPPORT "Enable this option to disable features that require thread name retrieval, ensuring compatibility with older Windows versions (e.g., Windows Server 2012/2016) and Android." OFF)
+option(QUILL_NO_THREAD_NAME_SUPPORT "Enable this option to disable thread names, for toolchains that do not support them. Android and old Windows versions do not need it." OFF)
 
 option(QUILL_USE_SEQUENTIAL_THREAD_ID "Enable this option to use a sequential counter for thread IDs instead of OS-assigned thread IDs. Requires defining QUILL_DEFINE_SEQUENTIAL_THREAD_ID (from quill/Utility.h) in exactly one translation unit, except with the C++20 module, which defines it." OFF)
 
@@ -19,6 +19,10 @@ option(QUILL_DETAILED_FUNCTION_NAME "Use detailed function name (__PRETTY_FUNCTI
 option(QUILL_DISABLE_FILE_INFO "Disable the use of __FILE__ and __LINE__ in `LOG_*` macros when the file name and the line number are not needed." OFF)
 
 option(QUILL_ENABLE_ASSERTIONS "Enable assertions in release builds. When disabled, assertions are only active in debug builds." OFF)
+
+option(QUILL_FMT_EXTERNAL "Enable this option to use your compiled {fmt} 12 library, fmt::fmt, instead of the bundled {fmt}." OFF)
+
+option(QUILL_FMT_EXTERNAL_HO "Enable this option to use your header-only {fmt} 12 library, fmt::fmt-header-only, instead of the bundled {fmt}." OFF)
 
 option(QUILL_BUILD_EXAMPLES "Enable this option to build and install the examples. Set this to ON to include example projects in the build process and have them installed after configuring with CMake." OFF)
 
@@ -149,6 +153,8 @@ message(STATUS "QUILL_DISABLE_FUNCTION_NAME: " ${QUILL_DISABLE_FUNCTION_NAME})
 message(STATUS "QUILL_DETAILED_FUNCTION_NAME: " ${QUILL_DETAILED_FUNCTION_NAME})
 message(STATUS "QUILL_DISABLE_FILE_INFO: " ${QUILL_DISABLE_FILE_INFO})
 message(STATUS "QUILL_ENABLE_ASSERTIONS: " ${QUILL_ENABLE_ASSERTIONS})
+message(STATUS "QUILL_FMT_EXTERNAL: " ${QUILL_FMT_EXTERNAL})
+message(STATUS "QUILL_FMT_EXTERNAL_HO: " ${QUILL_FMT_EXTERNAL_HO})
 message(STATUS "QUILL_ENABLE_INSTALL: " ${QUILL_ENABLE_INSTALL})
 message(STATUS "QUILL_BUILD_MODULE: " ${QUILL_BUILD_MODULE})
 message(STATUS "QUILL_IMPORT_STD: " ${QUILL_IMPORT_STD})
@@ -225,6 +231,7 @@ set(HEADER_FILES
         include/quill/backend/BackendManager.h
         include/quill/backend/BackendMdcState.h
         include/quill/backend/BackendOptions.h
+        include/quill/backend/BackendUtilities.h
         include/quill/backend/BackendWorker.h
         include/quill/backend/BackendWorkerLock.h
         include/quill/backend/BacktraceStorage.h
@@ -237,20 +244,22 @@ set(HEADER_FILES
         include/quill/backend/PatternFormatter.h
         include/quill/backend/RdtscClock.h
         include/quill/backend/SignalHandler.h
+        include/quill/backend/SignalHandlerFlush.h
         include/quill/backend/StringFromTime.h
         include/quill/backend/ThreadUtilities.h
         include/quill/backend/TimestampFormatter.h
         include/quill/backend/TransitEvent.h
         include/quill/backend/TransitEventBuffer.h
-        include/quill/backend/BackendUtilities.h
+        include/quill/backend/Utf8Conv.h
 
+        include/quill/bundled/ExternalFmt.h
         include/quill/bundled/fmt/args.h
         include/quill/bundled/fmt/base.h
         include/quill/bundled/fmt/chrono.h
         include/quill/bundled/fmt/color.h
         include/quill/bundled/fmt/compile.h
-        include/quill/bundled/fmt/format.h
         include/quill/bundled/fmt/format-inl.h
+        include/quill/bundled/fmt/format.h
         include/quill/bundled/fmt/os.h
         include/quill/bundled/fmt/ostream.h
         include/quill/bundled/fmt/printf.h
@@ -264,9 +273,9 @@ set(HEADER_FILES
         include/quill/core/ByteScan.h
         include/quill/core/ChronoTimeUtils.h
         include/quill/core/ClockSource.h
+        include/quill/core/Codec.h
         include/quill/core/Common.h
         include/quill/core/DynamicFormatArgStore.h
-        include/quill/core/Codec.h
         include/quill/core/Filesystem.h
         include/quill/core/FrontendOptions.h
         include/quill/core/InlinedVector.h
@@ -287,7 +296,6 @@ set(HEADER_FILES
         include/quill/core/ThreadPrimitives.h
         include/quill/core/TimeUtilities.h
         include/quill/core/UnboundedSPSCQueue.h
-        include/quill/backend/Utf8Conv.h
 
         include/quill/filters/Filter.h
 
@@ -299,8 +307,9 @@ set(HEADER_FILES
         include/quill/sinks/LogfmtSink.h
         include/quill/sinks/LogRecord.h
         include/quill/sinks/MetricRecord.h
-        include/quill/sinks/NullSink.h
         include/quill/sinks/metrics/PrometheusSink.h
+        include/quill/sinks/NullSink.h
+        include/quill/sinks/QtSink.h
         include/quill/sinks/RotatingFileSink.h
         include/quill/sinks/RotatingJsonFileSink.h
         include/quill/sinks/RotatingSink.h
@@ -308,6 +317,8 @@ set(HEADER_FILES
         include/quill/sinks/StreamSink.h
         include/quill/sinks/SyslogSink.h
         include/quill/sinks/SystemdSink.h
+        include/quill/sinks/WindowsDebuggerSink.h
+        include/quill/sinks/WindowsEventLogSink.h
 
         include/quill/std/Array.h
         include/quill/std/Atomic.h
@@ -315,6 +326,8 @@ set(HEADER_FILES
         include/quill/std/Chrono.h
         include/quill/std/Complex.h
         include/quill/std/Deque.h
+        include/quill/std/detail/SequenceCodec.h
+        include/quill/std/Expected.h
         include/quill/std/FilesystemPath.h
         include/quill/std/ForwardList.h
         include/quill/std/List.h
@@ -322,14 +335,16 @@ set(HEADER_FILES
         include/quill/std/Optional.h
         include/quill/std/Pair.h
         include/quill/std/Set.h
+        include/quill/std/Span.h
+        include/quill/std/Stacktrace.h
         include/quill/std/SystemError.h
+        include/quill/std/ThreadId.h
         include/quill/std/Tuple.h
         include/quill/std/UnorderedMap.h
         include/quill/std/UnorderedSet.h
         include/quill/std/Variant.h
         include/quill/std/Vector.h
         include/quill/std/WideString.h
-        include/quill/std/detail/SequenceCodec.h
 
         include/quill/Backend.h
         include/quill/BackendTscClock.h
@@ -420,11 +435,37 @@ target_include_directories(${TARGET_NAME}
         INTERFACE
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
 
-# Expose the bundled formatter independently of Quill's logging dependencies and options.
+# Expose the formatter independently of Quill's logging dependencies and options.
 add_library(fmtquill INTERFACE)
 add_library(quill::fmtquill ALIAS fmtquill)
+target_compile_features(fmtquill INTERFACE cxx_std_17)
 target_include_directories(fmtquill INTERFACE
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
+
+if (QUILL_FMT_EXTERNAL AND QUILL_FMT_EXTERNAL_HO)
+    message(FATAL_ERROR "QUILL_FMT_EXTERNAL and QUILL_FMT_EXTERNAL_HO are mutually exclusive.")
+elseif (QUILL_FMT_EXTERNAL)
+    set(QUILL_FMT_TARGET fmt::fmt)
+    set(QUILL_PKGCONFIG_FMT_REQUIRES "Requires: fmt >= 12, fmt < 13")
+    set(QUILL_PKGCONFIG_FMT_CFLAGS "-DQUILL_FMT_EXTERNAL")
+elseif (QUILL_FMT_EXTERNAL_HO)
+    set(QUILL_FMT_TARGET fmt::fmt-header-only)
+    # pkg-config adds the include directory of a private requirement, but not its library
+    set(QUILL_PKGCONFIG_FMT_REQUIRES "Requires.private: fmt >= 12, fmt < 13")
+    set(QUILL_PKGCONFIG_FMT_CFLAGS "-DQUILL_FMT_EXTERNAL -DFMT_HEADER_ONLY")
+endif ()
+
+if (QUILL_FMT_TARGET)
+    if (NOT TARGET ${QUILL_FMT_TARGET})
+        find_package(fmt 12 CONFIG REQUIRED)
+    endif ()
+
+    # The headers in include/quill/bundled/fmt then include the {fmt} of this target
+    foreach (target ${TARGET_NAME} fmtquill)
+        target_compile_definitions(${target} INTERFACE -DQUILL_FMT_EXTERNAL)
+        target_link_libraries(${target} INTERFACE ${QUILL_FMT_TARGET})
+    endforeach ()
+endif ()
 
 # Compiler options
 target_compile_options(${TARGET_NAME} INTERFACE
@@ -460,7 +501,12 @@ if (QUILL_BUILD_MODULE)
         message(FATAL_ERROR "QUILL_BUILD_MODULE requires CMAKE_CXX_STANDARD to be 20 or higher.")
     endif ()
 
-    add_library(quill_module)
+    if (WIN32)
+        # A module exports no DLL symbols: with BUILD_SHARED_LIBS=ON, a DLL would have no import library
+        add_library(quill_module STATIC)
+    else ()
+        add_library(quill_module)
+    endif ()
     add_library(quill::quill_module ALIAS quill_module)
 
     target_sources(quill_module
@@ -491,9 +537,15 @@ if (QUILL_BUILD_MODULE)
             target_compile_options(quill_module PUBLIC -fno-exceptions -fno-rtti)
         endif ()
     endif ()
+
+    if (QUILL_BUILD_TESTS AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/test/module)
+        add_subdirectory(test/module)
+    endif ()
 endif ()
 
 if (QUILL_BUILD_EXAMPLES)
+    # The examples install to CMAKE_INSTALL_BINDIR, which CMake 3.12 and 3.13 require to be set
+    include(GNUInstallDirs)
     add_subdirectory(examples)
     add_subdirectory(docs/snippets)
 endif ()
@@ -532,16 +584,24 @@ if (QUILL_MASTER_PROJECT OR QUILL_ENABLE_INSTALL)
     endif ()
 
     # The include directory of quill.pc. Under the prefix it is given relative to the .pc file, so
-    # that the package can be installed to another prefix with cmake --install --prefix
-    if (IS_ABSOLUTE "${QUILL_INC_DIR}")
-        set(QUILL_PKGCONFIG_INCLUDEDIR "${QUILL_INC_DIR}")
+    # that the package can be installed to another prefix with cmake --install --prefix.
+    # pkg-config reads a backslash as an escape, so the separators are slashes
+    string(REPLACE "\\" "/" quill_pkgconfig_inc_dir "${QUILL_INC_DIR}")
+    set(QUILL_PKGCONFIG_CFLAGS "-I\"\${includedir}\"")
+    if (IS_ABSOLUTE "${quill_pkgconfig_inc_dir}")
+        set(QUILL_PKGCONFIG_INCLUDEDIR "${quill_pkgconfig_inc_dir}")
     elseif (IS_ABSOLUTE "${QUILL_PKGCONFIG_DIR}")
         # Only the headers move with --prefix. Resolve their prefix when CMake installs the file.
-        set(QUILL_PKGCONFIG_INCLUDEDIR "\${CMAKE_INSTALL_PREFIX}/${QUILL_INC_DIR}")
+        set(QUILL_PKGCONFIG_INCLUDEDIR "\${CMAKE_INSTALL_PREFIX}/${quill_pkgconfig_inc_dir}")
     else ()
         file(RELATIVE_PATH quill_pkgconfig_to_include "${CMAKE_INSTALL_PREFIX}/${QUILL_PKGCONFIG_DIR}"
-                "${CMAKE_INSTALL_PREFIX}/${QUILL_INC_DIR}")
+                "${CMAKE_INSTALL_PREFIX}/${quill_pkgconfig_inc_dir}")
         set(QUILL_PKGCONFIG_INCLUDEDIR "\${pcfiledir}/${quill_pkgconfig_to_include}")
+
+        # pkgconf on Windows escapes the spaces of pcfiledir, and quotes would keep the escapes
+        if (WIN32 AND NOT quill_pkgconfig_to_include MATCHES " ")
+            set(QUILL_PKGCONFIG_CFLAGS "-I\${includedir}")
+        endif ()
     endif ()
 
     # Generate pkgconfig

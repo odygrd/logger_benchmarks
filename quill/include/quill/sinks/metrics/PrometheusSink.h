@@ -6,11 +6,17 @@
 
 #pragma once
 
-#include "quill/core/Metric.h"
+#include "quill/core/Attributes.h"
+#include "quill/core/Common.h"
+#include "quill/core/Metric.h" // IWYU pragma: export
+#include "quill/core/QuillError.h"
 #include "quill/core/Spinlock.h"
-#include "quill/sinks/Sink.h"
+#include "quill/sinks/LogRecord.h"
+#include "quill/sinks/MetricRecord.h"
+#include "quill/sinks/Sink.h" // IWYU pragma: export
 
 #include <prometheus/check_names.h>
+#include <prometheus/collectable.h>
 #include <prometheus/counter.h>
 #include <prometheus/exposer.h>
 #include <prometheus/family.h>
@@ -30,7 +36,6 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <tuple>
 #include <type_traits>
 #include <unordered_map>
@@ -300,7 +305,10 @@ public:
       });
   }
 
-  /** Registers a gauge family, applying update_mode to every runtime label combination. */
+  /**
+   * Registers a gauge family, applying update_mode to the runtime label combinations published
+   * later. Only the first family registration of a name sets it, see register_histogram_family()
+   */
   void register_gauge_family(std::string const& metric_name, std::string help,
                              GaugeUpdateMode update_mode = GaugeUpdateMode::Set, Labels constant_labels = {})
   {
@@ -311,12 +319,16 @@ public:
       });
   }
 
-  /** Registers a histogram family, reusing the bucket boundaries for every runtime series. */
+  /**
+   * Registers a histogram family, reusing the bucket boundaries for the runtime series published
+   * later. Only the first family registration of a name sets them, also after a metric of that
+   * name was registered by pointer. The series that exist keep their settings
+   */
   void register_histogram_family(std::string const& metric_name, std::string help,
                                  HistogramBuckets bucket_boundaries, Labels constant_labels = {})
   {
-    // Every runtime series is created with these buckets, and a later registration of the family
-    // does not replace them, so reject invalid ones now rather than on each publish
+    // The runtime series of the family can be created with these buckets on any publish, so
+    // reject invalid ones now
     _validate_histogram_buckets(bucket_boundaries);
 
     _register_metric_family<histogram_family_t>(
@@ -327,7 +339,11 @@ public:
       });
   }
 
-  /** Registers a summary family, reusing its quantile and age settings for every runtime series. */
+  /**
+   * Registers a summary family, reusing its quantile and age settings for the runtime series
+   * published later. Only the first family registration of a name sets them, see
+   * register_histogram_family()
+   */
   void register_summary_family(std::string const& metric_name, std::string help, SummaryQuantiles quantiles,
                                std::chrono::milliseconds max_age = std::chrono::seconds{60},
                                int age_buckets = 5, Labels constant_labels = {})
@@ -348,7 +364,8 @@ public:
    * @note With Registry::InsertBehavior::Merge, the default, the family of the series stays in
    * the registry after its last series is removed: the application can hold it. Its name stays
    * reserved with its metric type and constant labels, so registering that name again with another
-   * type or other constant labels throws.
+   * type or other constant labels throws. It also keeps the help text it was first registered
+   * with.
    */
   bool unregister_metric(MetricMetadata const* metric_metadata)
   {
@@ -580,7 +597,8 @@ private:
   struct FamilyHandle
   {
     std::string help;
-    // Configured once per family; called only for new label combinations.
+    // Set by the first metric or family registration, which the first family registration
+    // replaces; called only for new label combinations, the series that exist keep theirs
     std::function<metric_variant_t(Labels const&)> create_series;
     size_t metric_count{0};
     family_variant_t family;
@@ -688,8 +706,14 @@ private:
 
       FamilyKey const key{metric_type, metric_name, std::move(constant_labels)};
       FamilyHandle& handle = _get_or_create_family<TFamily>(key, std::move(help));
-      _configure_family<TFamily>(handle, key, std::move(adder));
-      handle.keep_empty = true;
+
+      // The first registration of the family sets how its new runtime label combinations are
+      // created, also when a metric registered by pointer created the family before it
+      if (!handle.keep_empty)
+      {
+        _configure_family<TFamily>(handle, key, std::move(adder));
+        handle.keep_empty = true;
+      }
 
       // The family registers its label combinations again, also those unregister_metric() removed
       auto series_it = _metric_series.find(metric_name);
@@ -712,14 +736,10 @@ private:
 #endif
   }
 
+  /** Sets how the family creates the series of new label combinations */
   template <typename TFamily, typename TAdder>
   void _configure_family(FamilyHandle& handle, FamilyKey const& key, TAdder adder)
   {
-    if (handle.create_series)
-    {
-      return;
-    }
-
     auto* family = std::get<TFamily*>(handle.family);
     handle.create_series = [family, key, adder = std::move(adder)](Labels const& labels)
     {
@@ -769,7 +789,11 @@ private:
 
       auto& series = series_it->second;
 
-      _configure_family<TFamily>(family_handle, family_key, std::move(adder));
+      if (!family_handle.create_series)
+      {
+        _configure_family<TFamily>(family_handle, family_key, std::move(adder));
+      }
+
       _metrics.emplace(metric_metadata, &series);
       _metric_keys.emplace(validated_metric.metric_key(), metric_metadata);
     }

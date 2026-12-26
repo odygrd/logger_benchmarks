@@ -6,15 +6,18 @@
 
 #pragma once
 
+#include "quill/bundled/fmt/base.h"
 #include "quill/core/Attributes.h"
-#include "quill/core/Codec.h"
+#include "quill/core/Codec.h" // IWYU pragma: export
 #include "quill/core/DynamicFormatArgStore.h"
 #include "quill/core/InlinedVector.h"
+#include "quill/core/QuillError.h"
 
 #ifndef QUILL_MODULE
   #include <cstddef>
   #include <cstdint>
   #include <cstring>
+  #include <memory>
   #include <new>
   #include <type_traits>
   #include <utility>
@@ -115,8 +118,8 @@ private:
   // This check takes a `friend struct quill::DeferredFormatCodec<T>` declaration into account,
   // unlike std::is_default_constructible. It supports the documented trivially-copyable recipe
   // whose default constructor is private.
-  template <typename U>
-  static auto is_default_constructible(int) -> decltype(U(), std::true_type{});
+  template <typename Value>
+  static auto is_default_constructible(int) -> decltype(Value(), std::true_type{});
 
   template <typename>
   static auto is_default_constructible(...) -> std::false_type;
@@ -143,7 +146,16 @@ public:
   {
     if constexpr (use_memcpy)
     {
-      std::memcpy(buffer, &arg, sizeof(arg));
+      if constexpr (!std::is_empty_v<T>)
+      {
+        // GCC 8.5 warns that the byte of an empty type may be uninitialized
+        std::memcpy(buffer, std::addressof(arg), sizeof(arg));
+      }
+      else
+      {
+        (void)arg;
+      }
+
       buffer += sizeof(arg);
     }
     else
@@ -168,13 +180,30 @@ public:
   {
     if constexpr (use_memcpy)
     {
-      T arg;
+      if constexpr (std::is_empty_v<T>)
+      {
+        buffer += sizeof(T);
+        return T();
+      }
+      else
+      {
+        T arg;
 
-      // Cast to void* to silence compiler warning about private members
-      std::memcpy(static_cast<void*>(&arg), buffer, sizeof(arg));
+        // Cast to void* to silence compiler warning about private members
+        std::memcpy(static_cast<void*>(std::addressof(arg)), buffer, sizeof(arg));
 
-      buffer += sizeof(arg);
-      return arg;
+        buffer += sizeof(arg);
+
+        // Returning the local directly can select an explicitly deleted move constructor.
+        if constexpr (std::is_move_constructible_v<T>)
+        {
+          return arg;
+        }
+        else
+        {
+          return T(arg);
+        }
+      }
     }
     else
     {

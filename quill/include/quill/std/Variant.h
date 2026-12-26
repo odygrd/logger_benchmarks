@@ -6,9 +6,12 @@
 
 #pragma once
 
+// IWYU pragma: always_keep
+
 #include "quill/DeferredFormatCodec.h"
 #include "quill/core/Attributes.h"
 #include "quill/core/Codec.h"
+#include "quill/core/Common.h"
 #include "quill/core/DynamicFormatArgStore.h"
 #include "quill/core/InlinedVector.h"
 #include "quill/core/QuillError.h"
@@ -21,6 +24,7 @@
   #include <cstddef>
   #include <cstdint>
   #include <cstdlib>
+  #include <functional>
   #include <optional>
   #include <type_traits>
   #include <utility>
@@ -311,7 +315,7 @@ private:
   fmtquill::formatter<std::variant<Types...>, Char> _underlying;
 
 public:
-  FMTQUILL_CONSTEXPR auto parse(fmtquill::parse_context<Char>& ctx) -> Char const*
+  constexpr auto parse(fmtquill::parse_context<Char>& ctx) -> Char const*
   {
     return _underlying.parse(ctx);
   }

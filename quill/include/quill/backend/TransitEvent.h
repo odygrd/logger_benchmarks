@@ -7,17 +7,15 @@
 #pragma once
 
 #include "quill/core/Attributes.h"
-#include "quill/core/Codec.h"
+#include "quill/core/Common.h"
 #include "quill/core/LogLevel.h"
 #include "quill/core/MacroMetadata.h"
-
-#include "quill/bundled/fmt/format.h"
 
 #ifndef QUILL_MODULE
   #include <atomic>
   #include <charconv>
+  #include <cstddef>
   #include <cstdint>
-  #include <cstring>
   #include <limits>
   #include <memory>
   #include <string>
@@ -33,11 +31,18 @@ namespace detail
 {
 /** Forward declaration */
 class LoggerBase;
+struct MdcSnapshot;
 
 /***/
 struct TransitEvent
 {
   struct RuntimeMetadata;
+
+  struct BacktraceConfig
+  {
+    uint32_t capacity;
+    LogLevel flush_level;
+  };
 
   /***/
   TransitEvent() = default;
@@ -113,9 +118,9 @@ struct TransitEvent
   }
 
   /***/
-  QUILL_NODISCARD QUILL_ATTRIBUTE_HOT std::string_view mdc() const noexcept
+  QUILL_NODISCARD QUILL_ATTRIBUTE_HOT MdcSnapshot const* mdc() const noexcept
   {
-    return extra_data ? extra_data->mdc : std::string_view{};
+    return extra_data ? extra_data->mdc.get() : nullptr;
   }
 
   /***/
@@ -259,18 +264,22 @@ struct TransitEvent
     ExtraData() = default;
 
     /** Copies the named args and the MDC. TransitEvent::copy_to() copies the runtime metadata */
-    ExtraData(ExtraData const& other) : named_args(other.named_args), mdc(other.mdc) {}
+    ExtraData(ExtraData const& other)
+      : named_args(other.named_args), unquoted_named_args(other.unquoted_named_args), mdc(other.mdc)
+    {
+    }
 
     ExtraData& operator=(ExtraData const& other) = delete;
 
     // Additional fields that are used for some features as a separate structure to keep
     // TransitEvent size smaller for the main scenarios
     std::vector<std::pair<std::string, std::string>> named_args;
-    std::string mdc;
+    uint64_t unquoted_named_args{0}; /**< see LogRecord::unquoted_named_args */
+    std::shared_ptr<MdcSnapshot const> mdc;
 
     /**
      * Allocated by ensure_runtime_metadata(), so the extra data of the other events, e.g. with
-     * named args, takes 64 bytes instead of several cache lines
+     * named args, stays small
      */
     std::unique_ptr<RuntimeMetadata> runtime_metadata;
   };
@@ -280,13 +289,12 @@ struct TransitEvent
   LoggerBase* logger_base{nullptr};
 
   /**
-   * The formatted message. An event does not own it: it is stored in the MessageArena of the
-   * TransitEventBuffer or BacktraceStorage that holds the event, and released with the event.
+   * The formatted message refers to the static format string or to the MessageArena of the
+   * TransitEventBuffer or BacktraceStorage that holds the event.
    */
   std::string_view formatted_msg;
   std::unique_ptr<ExtraData> extra_data; /** A unique ptr to save space as these fields not always used */
-  std::variant<std::monostate, std::atomic<bool>*, double> event_payload{
-    std::monostate{}}; /** This is only used in the case of Event::Flush or Event::Metric **/
+  std::variant<std::monostate, std::atomic<bool>*, double, BacktraceConfig> event_payload{std::monostate{}};
 };
 } // namespace detail
 

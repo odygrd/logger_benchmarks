@@ -7,22 +7,30 @@
 #pragma once
 
 #include "quill/Frontend.h"
+#include "quill/Logger.h"
 #include "quill/core/Attributes.h"
+#include "quill/core/ClockSource.h" // IWYU pragma: export
+#include "quill/core/Common.h"
 #include "quill/core/Filesystem.h"
+#include "quill/core/FrontendOptions.h" // IWYU pragma: export
+#include "quill/core/LogLevel.h"
+#include "quill/core/LoggerManager.h"
+#include "quill/core/MacroMetadata.h"
+#include "quill/core/PatternFormatterOptions.h"
 #include "quill/core/QuillError.h"
 #include "quill/sinks/FileSink.h"
 #include "quill/sinks/RotatingFileSink.h"
+#include "quill/sinks/RotatingSink.h" // IWYU pragma: export
 #include "quill/sinks/Sink.h"
-#include "quill/sinks/StreamSink.h"
 
 #ifndef QUILL_MODULE
   #include <cstdint>
-  #include <cstdio>
+  #include <filesystem>
   #include <memory>
   #include <string>
-  #include <string_view>
   #include <type_traits>
   #include <utility>
+  #include <vector>
 #endif
 
 QUILL_BEGIN_NAMESPACE
@@ -49,10 +57,12 @@ QUILL_BEGIN_EXPORT
  * created in any order. The sink keeps the header of the writer that created it: a later writer
  * that asks for a header that the sink does not write, e.g. after a writer with
  * should_write_header=false, throws QuillError. Writers that are given a sink log a header row
- * each instead, so set should_write_header=false for all but one of them.
+ * each instead, so set should_write_header=false for all but one of them. To check whether
+ * a dropping queue accepted the header, pass should_write_header=false to all of them and
+ * check write_header() on one writer before submitting rows.
  *
  * @tparam TCsvSchema A user-defined struct specifying the CSV schema at compile-time.
- * @tparam TFrontendOptions Custom frontend options if they are used application-wide. If no custom frontend options are used, then use quill::FrontendOptions.
+ * @tparam TFrontendOptions The FrontendOptions of the threads that use the writer. If no custom frontend options are used, then use quill::FrontendOptions.
  *
  * The TCsvSchema struct should define the CSV header and format, for example:
  *
@@ -164,9 +174,9 @@ public:
   CsvWriter(std::string const& unique_name, std::shared_ptr<Sink> sink,
             bool should_write_header = true, clock_source_t clock = ClockSource::tsc())
   {
-    _logger = frontend_t::create_or_get_logger(
-      _make_logger_name(unique_name), std::move(sink),
-      PatternFormatterOptions{"%(message)", "", Timezone::GmtTime}, clock);
+    std::vector<std::shared_ptr<Sink>> sinks;
+    sinks.push_back(std::move(sink));
+    _create_logger(unique_name, std::move(sinks), clock);
 
     if (should_write_header)
     {
@@ -185,8 +195,7 @@ public:
   CsvWriter(std::string const& unique_name, std::vector<std::shared_ptr<Sink>> sinks,
             bool should_write_header = true, clock_source_t clock = ClockSource::tsc())
   {
-    _logger = frontend_t::create_or_get_logger(
-      _make_logger_name(unique_name), sinks, PatternFormatterOptions{"%(message)", "", Timezone::GmtTime}, clock);
+    _create_logger(unique_name, std::move(sinks), clock);
 
     if (should_write_header)
     {
@@ -210,48 +219,35 @@ public:
    * quill/Utility.h or sanitize them beforehand.
    *
    * @param fields The fields to append to the CSV row.
+   * @return true if the row was queued, false if it was disabled or dropped.
    */
   template <typename... Args>
-  void append_row(Args&&... fields)
+  bool append_row(Args&&... fields)
   {
     _throw_if_closed("append_row()");
-    _logger->log_statement(&_line_metadata, static_cast<Args&&>(fields)...);
+
+    if (_is_disabled())
+    {
+      return false;
+    }
+
+    return _logger->log_statement(&_line_metadata, static_cast<Args&&>(fields)...);
   }
 
   /**
-   * Writes the csv header
+   * Queues the CSV header as an ordinary row. This can fail on a full dropping queue.
+   * @return true if the header was queued, false if it was disabled or dropped.
    */
-  void write_header()
+  bool write_header()
   {
     _throw_if_closed("write_header()");
-    _logger->log_statement(&_header_metadata, TCsvSchema::header);
-  }
 
-  /**
-   * Writes the csv header to the specified file
-   * @param file file to write
-   */
-  void write_header(FileEventNotifierHandle file)
-  {
-    std::string_view const header{TCsvSchema::header};
-
-#if defined(_WIN32)
-    DWORD bytes_written = 0;
-    if (!::WriteFile(file, header.data(), static_cast<DWORD>(header.size()), &bytes_written, nullptr) ||
-        (bytes_written != header.size()))
+    if (_is_disabled())
     {
-      QUILL_THROW_OR_RETURN(QuillError{"CsvWriter failed to write header"});
+      return false;
     }
 
-    if (!::WriteFile(file, "\n", 1, &bytes_written, nullptr) || (bytes_written != 1))
-    {
-      QUILL_THROW_OR_RETURN(QuillError{"CsvWriter failed to write newline"});
-    }
-#else
-    StreamSink::safe_fwrite(header.data(), sizeof(char), header.size(), file);
-    // Without exceptions the header write can return after an error. The newline is still tried.
-    StreamSink::safe_fwrite("\n", sizeof(char), 1, file);
-#endif
+    return _logger->log_statement(&_header_metadata, TCsvSchema::header);
   }
 
   /**
@@ -266,6 +262,26 @@ public:
   {
     frontend_t::remove_logger_blocking(_logger);
     _logger = nullptr;
+  }
+
+  /**
+   * Sets this writer's logger level to None, so that append_row() and write_header() skip later
+   * rows. Thread-safe with concurrent calls of both. Rows that already passed the level check may
+   * finish. Queued rows are still delivered.
+   * @throws QuillError if the writer is closed or FrontendOptions::check_runtime_log_level is false.
+   */
+  void disable()
+  {
+    _throw_if_closed("disable()");
+    if constexpr (!TFrontendOptions::check_runtime_log_level)
+    {
+      QUILL_THROW(QuillError{
+        "CsvWriter::disable() requires FrontendOptions::check_runtime_log_level = true"});
+    }
+    else
+    {
+      _logger->set_log_level(LogLevel::None);
+    }
   }
 
   /**
@@ -316,9 +332,9 @@ private:
         detail::file_sink_name_string(filename)});
     }
 
-    _logger = frontend_t::create_or_get_logger(
-      _make_logger_name(detail::file_sink_name_string(filename)), std::move(sink),
-      PatternFormatterOptions{"%(message)", "", Timezone::GmtTime}, clock);
+    std::vector<std::shared_ptr<Sink>> sinks;
+    sinks.push_back(std::move(sink));
+    _create_logger(detail::file_sink_name_string(filename), std::move(sinks), clock);
   }
 
   /**
@@ -346,21 +362,41 @@ private:
     }
   }
 
+  /***/
+  QUILL_NODISCARD bool _is_disabled() const noexcept
+  {
+    if constexpr (TFrontendOptions::check_runtime_log_level)
+    {
+      return _logger->get_log_level() == LogLevel::None;
+    }
+    else
+    {
+      return false;
+    }
+  }
+
   static constexpr MacroMetadata _header_metadata{
     "", "", "{}", nullptr, LogLevel::Info, MacroMetadata::Event::Log};
 
   static constexpr MacroMetadata _line_metadata{
     "", "", TCsvSchema::format, nullptr, LogLevel::Info, MacroMetadata::Event::Log};
 
-  static std::string _make_logger_name(std::string const& base_name)
+  void _create_logger(std::string const& base_name, std::vector<std::shared_ptr<Sink>> sinks, clock_source_t clock)
   {
     // Every CsvWriter specialization, in every shared library of the application, draws its id
     // from one counter, so writers with different schemas on the same file get different logger
     // names and closing one cannot remove the logger of another.
     // The prefix is a literal: a static std::string member of a class template is not yet
-    // initialised when a writer at namespace scope is constructed.
-    uint64_t const logger_id = detail::LoggerManager::instance().next_unique_logger_id();
-    return "__csv__" + base_name + "_" + std::to_string(logger_id);
+    // initialised when a writer at namespace scope is constructed. By this prefix the logger is
+    // never the one that get_valid_logger() returns.
+    // Each writer starts enabled, independently of the application's QUILL_LOG_LEVEL.
+    auto& logger_manager = detail::LoggerManager::instance();
+    uint64_t const logger_id = logger_manager.next_unique_logger_id();
+    _logger =
+      static_cast<typename frontend_t::logger_t*>(logger_manager.create_logger<typename frontend_t::logger_t>(
+        "__csv__" + base_name + "_" + std::to_string(logger_id), std::move(sinks),
+        PatternFormatterOptions{"%(message)", "", Timezone::GmtTime}, clock.source_type(),
+        clock.get(), LogLevel::Info));
   }
 
   LoggerImpl<TFrontendOptions>* _logger{nullptr};

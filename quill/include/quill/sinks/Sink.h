@@ -7,24 +7,22 @@
 #pragma once
 
 #include "quill/core/Attributes.h"
-#include "quill/core/Common.h"
-#include "quill/core/LogLevel.h"
-#include "quill/core/PatternFormatterOptions.h"
-#include "quill/core/QuillError.h"
+#include "quill/core/Common.h"                  // IWYU pragma: export
+#include "quill/core/LogLevel.h"                // IWYU pragma: export
+#include "quill/core/PatternFormatterOptions.h" // IWYU pragma: export
+#include "quill/core/QuillError.h"              // IWYU pragma: export
 #include "quill/core/Spinlock.h"
-#include "quill/filters/Filter.h"
-#include "quill/sinks/BinaryRecord.h"
-#include "quill/sinks/LogRecord.h"
-#include "quill/sinks/MetricRecord.h"
+#include "quill/filters/Filter.h"     // IWYU pragma: export
+#include "quill/sinks/BinaryRecord.h" // IWYU pragma: export
+#include "quill/sinks/LogRecord.h"    // IWYU pragma: export
+#include "quill/sinks/MetricRecord.h" // IWYU pragma: export
 
 #ifndef QUILL_MODULE
   #include <algorithm>
   #include <atomic>
-  #include <cstdint>
   #include <memory>
   #include <optional>
   #include <string>
-  #include <string_view>
   #include <utility>
   #include <vector>
 #endif
@@ -54,7 +52,8 @@ public:
    * Constructor
    * Uses the default pattern formatter
    */
-  explicit Sink(std::optional<PatternFormatterOptions> override_pattern_formatter_options = std::nullopt)
+  // {} rather than std::nullopt, on which nvcc 12.0 crashes in C++20
+  explicit Sink(std::optional<PatternFormatterOptions> override_pattern_formatter_options = {})
     : _override_pattern_formatter_options(std::move(override_pattern_formatter_options))
   {
   }
@@ -85,6 +84,17 @@ public:
   QUILL_NODISCARD LogLevel get_log_level_filter() const noexcept
   {
     return _log_level.load(std::memory_order_relaxed);
+  }
+
+  /**
+   * @brief Flushes the sink right after each record at or above this level, e.g. LogLevel::Error so
+   * that an error does not wait in the buffer of a file. LogLevel::None, the default, turns it off.
+   * @note Thread safe. The backend flushes: the thread that logs does not wait.
+   * @param log_level The lowest log level that flushes the sink.
+   */
+  void set_flush_level(LogLevel log_level)
+  {
+    _flush_level.store(log_level, std::memory_order_relaxed);
   }
 
   /**
@@ -241,6 +251,7 @@ private:
   std::atomic<bool> _new_filter{false};
 
   std::atomic<LogLevel> _log_level{LogLevel::TraceL3};
+  std::atomic<LogLevel> _flush_level{LogLevel::None};
 };
 
 QUILL_END_EXPORT

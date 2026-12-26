@@ -9,8 +9,9 @@
 #include "quill/bundled/fmt/base.h"
 
 #include "quill/core/Attributes.h"
-#include "quill/core/DynamicFormatArgStore.h"
-#include "quill/core/InlinedVector.h"
+#include "quill/core/Common.h"
+#include "quill/core/DynamicFormatArgStore.h" // IWYU pragma: export
+#include "quill/core/InlinedVector.h"         // IWYU pragma: export
 
 #ifndef QUILL_MODULE
   #include <cstddef>
@@ -69,21 +70,13 @@ void codec_not_found_for_type()
     "|                       Missing Codec for Type 'Arg'                           |\n"
     "+------------------------------------------------------------------------------+\n"
     "\n"
-    "Error: A codec for the specified type 'Arg' is not available.\n"
-    "\n"
-    "Possible solutions:\n"
-    "1. If Arg is an STL type:\n"
-    "   - Ensure you have included the necessary headers for the specific STL type you are using "
-    "from the quill/std folder.\n"
-    "\n"
-    "2. If Arg is a user-defined type:\n"
-    "   - Use either 'DeferredFormatCodec' or 'DirectFormatCodec'.\n"
-    "   - Define a custom Codec for your type.\n"
-    "   - Consider converting the value to a string before logging.\n"
-    "\n"
-    "Note: The specific type of 'Arg' can be found in the compiler error message.\n"
-    "      Look for the instantiation of 'codec_not_found_for_type<Arg>' in the error output.\n"
-    "      The compiler should indicate what type 'Arg' represents in this instance.\n"
+    "The compiler shows the type as 'Arg', e.g. [with Arg = int*]. If it is:\n"
+    "1. An STL type: include its header, e.g. quill/std/Vector.h, and those of the types in it.\n"
+    "   A wide string on Windows, also a wchar_t pointer: include quill/std/WideString.h.\n"
+    "2. A pointer: log *pointer, or static_cast<void const*>(pointer) for the address.\n"
+    "   A smart pointer: log *pointer, or static_cast<void const*>(pointer.get()).\n"
+    "3. A type of your own: derive its quill::Codec from quill::DeferredFormatCodec or\n"
+    "   quill::DirectFormatCodec, or convert the value to a string.\n"
     "\n"
     "For more information see https://quillcpp.readthedocs.io/en/latest/recipes.html\n");
 }
@@ -135,31 +128,33 @@ QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline uint32_t clamp_encoded_string_length(
   return (len > max_val) ? max_val : static_cast<uint32_t>(len);
 }
 
+// MSVC keeps the copy out of line so it can inline the surrounding argument encoders.
+#if defined(_MSC_VER) && !defined(__clang__)
+inline constexpr bool outline_string_copy = true;
+#else
+inline constexpr bool outline_string_copy = false;
+#endif
+
 /**
  * Copies the bytes of a string argument into the queue.
  *
- * A string of up to 64 bytes, the size of most logged strings, is copied with overlapping
- * fixed-size copies that GCC and clang expand inline. A call to the C library memcpy costs more
- * than such a copy, and the log statement has to save and restore its live registers around it.
+ * For up to 64 bytes, use overlapping fixed-size copies to avoid a call to the C library
+ * memcpy. GCC and Clang inline the copies into the log statement. On MSVC, keep one copy
+ * of this function so that the compiler can still inline the surrounding argument encoders.
  * The copies are at most 16 bytes: with AVX, a 32-byte copy can make GCC realign the stack of every
  * function that inlines a string log statement, also on the calls that do not log.
- *
- * MSVC does not inline this function into the log statement, so there it calls memcpy as before.
  */
+#if defined(_MSC_VER) && !defined(__clang__)
+QUILL_NOINLINE
+#endif
 QUILL_ATTRIBUTE_HOT inline void copy_string_bytes(std::byte* dst, char const* src, size_t len) noexcept
 {
-#if defined(_MSC_VER) && !defined(__clang__)
-  if (len != 0u)
-  {
-    std::memcpy(dst, src, len);
-  }
-#else
-  #if defined(__GNUC__) && !defined(__clang__)
+#if defined(__GNUC__) && !defined(__clang__)
   // When this is inlined with a source of known size, e.g. a short string literal, GCC checks the
   // copies of the branches for longer strings against it and reports -Warray-bounds, although
   // those branches are not taken. Hiding where the pointer comes from costs no instruction
   __asm__("" : "+r"(src));
-  #endif
+#endif
 
   if (len > 32u)
   {
@@ -197,7 +192,6 @@ QUILL_ATTRIBUTE_HOT inline void copy_string_bytes(std::byte* dst, char const* sr
     dst[len / 2u] = static_cast<std::byte>(src[len / 2u]);
     dst[len - 1u] = static_cast<std::byte>(src[len - 1u]);
   }
-#endif
 }
 
 /**
@@ -422,8 +416,15 @@ struct Codec
       std::memcpy(buf_ptr, &len, sizeof(len));
       buf_ptr += sizeof(len);
 
-      // An empty string copies nothing, so a nullptr data() of an empty string_view is not read
-      detail::copy_string_bytes(buf_ptr, arg.data(), len);
+      // An empty view may have a null data pointer. Keep it on the zero-length-safe path.
+      if (detail::outline_string_copy && len > 64u)
+      {
+        std::memcpy(buf_ptr, arg.data(), len);
+      }
+      else
+      {
+        detail::copy_string_bytes(buf_ptr, arg.data(), len);
+      }
 
       buffer = buf_ptr + len;
     }

@@ -15,7 +15,6 @@
 #ifndef QUILL_MODULE
   #include <atomic>
   #include <cstddef>
-  #include <cstdint>
   #include <new>
   #include <string>
 #endif
@@ -182,15 +181,15 @@ public:
   }
 
   /**
-   * Shrinks the queue if capacity is a valid smaller power of 2.
+   * Shrinks the queue if the rounded capacity is smaller than the current capacity.
    * @param capacity New target capacity.
    * @note: producer (frontend) is safe to call this - Do not call on the consumer (the backend worker)
    */
   void shrink(size_t capacity)
   {
-    if (capacity > (_producer->bounded_queue.capacity() >> 1))
+    capacity = next_power_of_two(capacity);
+    if (capacity >= _producer->bounded_queue.capacity())
     {
-      // We should only shrink if the new capacity is less or at least equal to the previous_power_of_2
       return;
     }
 
@@ -269,14 +268,20 @@ public:
    */
   QUILL_NODISCARD size_t bytes_written() const noexcept
   {
-    size_t bytes{_bytes_read_from_previous_nodes};
-
-    for (Node const* node = _consumer; node != nullptr; node = node->next.load(std::memory_order_acquire))
+    // Once the producer publishes a successor, the old node's byte count is final.
+    // Keep the total up to the last node seen so repeated calls do not walk the whole queue.
+    for (;;)
     {
-      bytes += node->bounded_queue.bytes_written();
-    }
+      Node const* const next = _counted_node->next.load(std::memory_order_acquire);
+      size_t const bytes = _bytes_before_counted_node + _counted_node->bounded_queue.bytes_written();
+      if (!next)
+      {
+        return bytes;
+      }
 
-    return bytes;
+      _bytes_before_counted_node = bytes;
+      _counted_node = next;
+    }
   }
 
   /**
@@ -388,6 +393,14 @@ private:
     // switch to the new buffer, existing one is deleted
     auto const previous_capacity = _consumer->bounded_queue.capacity();
     _bytes_read_from_previous_nodes += _consumer->bounded_queue.bytes_read();
+
+    // The reader can pass the last node seen by bytes_written() between calls.
+    if (_counted_node == _consumer)
+    {
+      _counted_node = next_node;
+      _bytes_before_counted_node = _bytes_read_from_previous_nodes;
+    }
+
     delete _consumer;
 
     _consumer = next_node;
@@ -402,21 +415,25 @@ private:
   }
 
 private:
-  /**
-   * Modified by either the producer or consumer but never both.
-   *
-   * The producer writes to the queue of its node with copies of the queue's storage, mask and
-   * Writer. They are kept here, next to _producer and at the start of the thread context, so that a
-   * log statement reads one cache line at one-byte offsets. Moved behind _producer, they would add
-   * a dependent cache miss to each log statement of a thread that has not logged for a while.
-   */
-  alignas(QUILL_CACHE_LINE_ALIGNED) Node* _producer{nullptr};
+  // The producer fields fit on either of the two cache lines before _consumer.
+  // Using the second line reduced cache misses on Linux, but increased burst latency on Windows.
+#if !defined(_WIN32)
+  std::byte _producer_padding[QUILL_CACHE_LINE_SIZE];
+  static_assert(sizeof(_producer_padding) + QUILL_CACHE_LINE_SIZE <= QUILL_CACHE_LINE_ALIGNED,
+                "Leave a full cache line for the producer before the consumer");
+#endif
+
+  // Keep the cached storage, mask and writer together so a reservation does not have to
+  // follow _producer to the current node. All four fields still have short offsets on x86.
+  Node* _producer{nullptr};
   std::byte* _storage{nullptr};
   size_t _mask{0};
   BoundedSPSCQueue::Writer _writer;
   size_t _max_capacity; /**< producer only, to grow */
   alignas(QUILL_CACHE_LINE_ALIGNED) Node* _consumer{nullptr};
-  size_t _bytes_read_from_previous_nodes{0}; /**< consumer only */
+  size_t _bytes_read_from_previous_nodes{0};    /**< consumer only */
+  mutable Node const* _counted_node{_consumer}; /**< consumer only, see bytes_written() */
+  mutable size_t _bytes_before_counted_node{0};
 };
 
 #if defined(_WIN32) && defined(_MSC_VER) && !defined(__GNUC__)

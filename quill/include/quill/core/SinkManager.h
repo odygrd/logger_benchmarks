@@ -15,6 +15,7 @@
 #ifndef QUILL_MODULE
   #include <algorithm>
   #include <cstdint>
+  #include <filesystem>
   #include <memory>
   #include <string>
   #include <type_traits>
@@ -38,6 +39,8 @@ namespace detail
 class SinkManager
 {
 private:
+  friend class BackendWorker;
+
   // Returns the id of the file of a normalized path, and whether the path led to an existing file.
   // With an error string, a failure sets it and returns an empty id instead of throwing
   using FileSinkIdFunction = std::string (*)(fs::path const&, bool&, std::string*);
@@ -692,7 +695,7 @@ private:
     for (auto search_it =
            std::lower_bound(_sinks.begin(), _sinks.end(), sink_id,
                             [](SinkInfo const& elem, SinkId const& b) { return elem.sink_id < b; });
-         (search_it != std::end(_sinks)) && (search_it->sink_id == sink_id); ++search_it)
+         (search_it != _sinks.end()) && (search_it->sink_id == sink_id); ++search_it)
     {
       if (file_sinks_only && !search_it->file_sink_id)
       {

@@ -7,14 +7,16 @@
 #pragma once
 
 #include "quill/backend/TimestampFormatter.h"
-#include "quill/bundled/fmt/base.h"
+#include "quill/bundled/fmt/format.h"
 #include "quill/core/Attributes.h"
 #include "quill/core/BufferUtilities.h"
 #include "quill/core/ByteScan.h"
 #include "quill/core/Common.h"
 #include "quill/core/Filesystem.h"
-#include "quill/core/MacroMetadata.h"
-#include "quill/sinks/FileSink.h"
+#include "quill/core/MacroMetadata.h" // IWYU pragma: export
+#include "quill/sinks/BinaryRecord.h"
+#include "quill/sinks/FileSink.h" // IWYU pragma: export
+#include "quill/sinks/LogRecord.h"
 #include "quill/sinks/StreamSink.h"
 
 #ifndef QUILL_MODULE
@@ -23,6 +25,7 @@
   #include <cstddef>
   #include <cstdint>
   #include <cstring>
+  #include <filesystem>
   #include <string>
   #include <string_view>
   #include <utility>
@@ -172,6 +175,7 @@ private:
   QUILL_ATTRIBUTE_HOT void _format_logfmt_line(LogRecord const& record)
   {
     _logfmt_line.clear();
+    _renamed_keys.clear();
 
     append_to_buffer(_logfmt_line, std::string_view{"time="});
     size_t const timestamp_size = _timestamp_formatter.prepare_timestamp(
@@ -193,90 +197,111 @@ private:
     append_to_buffer(_logfmt_line, std::string_view{" msg="});
     append_logfmt_value(_logfmt_line, record.log_message);
 
+    if (char const* const tags = record.log_metadata->tags())
+    {
+      _append_tags(tags);
+    }
+
     if (record.named_args)
     {
-      std::vector<std::pair<std::string, std::string>> const& named_args = *record.named_args;
-      bool renamed{false};
+      _append_fields(record, *record.named_args);
+    }
 
-      for (size_t i = 0; i < named_args.size(); ++i)
-      {
-        std::string_view key = named_args[i].first;
-
-        if (QUILL_UNLIKELY(renamed || !_is_written_as_is(key)))
-        {
-          // The keys before this one are written as they are, which _rename_keys() keeps
-          if (!renamed)
-          {
-            _rename_keys(named_args);
-            renamed = true;
-          }
-
-          key = _renamed_keys[i];
-        }
-
-        _logfmt_line.push_back(' ');
-        append_to_buffer(_logfmt_line, key);
-        _logfmt_line.push_back('=');
-        append_logfmt_value(_logfmt_line, named_args[i].second);
-      }
+    if (record.mdc_fields)
+    {
+      _append_fields(record, *record.mdc_fields);
     }
 
     _logfmt_line.push_back('\n');
   }
 
-  /**
-   * Stores in _renamed_keys the key that the line writes for each of `named_args`. A key that is
-   * empty, has a byte that a key cannot have or is the key of a field of every line is written as
-   * sanitize_logfmt_key() gives it, which gets the first of `_1`, `_2`, ... that no other key of
-   * the line has when another key has it, so that each value keeps a key of its own. The other keys
-   * are written as they are, see _is_written_as_is().
-   */
-  QUILL_ATTRIBUTE_COLD void _rename_keys(std::vector<std::pair<std::string, std::string>> const& named_args)
+  /** Appends the tags of a log statement, if it has any, e.g. ` tags=net,tls` */
+  void _append_tags(std::string_view tags)
   {
-    // The key of a field, the key of an argument, which covers each key written as it is, or a key
-    // renamed before
-    auto const is_taken = [this, &named_args](std::string_view key)
+    if (tags.empty())
     {
-      return _is_reserved_key(key) ||
-        std::any_of(named_args.begin(), named_args.end(),
-                    [key](auto const& named_arg) { return named_arg.first == key; }) ||
-        (std::find(_renamed_keys.begin(), _renamed_keys.end(), key) != _renamed_keys.end());
-    };
+      return;
+    }
 
-    _renamed_keys.clear();
-
-    for (auto const& named_arg : named_args)
+    std::string value{take_tag(tags)};
+    while (!tags.empty())
     {
-      if (_is_written_as_is(named_arg.first))
-      {
-        _renamed_keys.push_back(named_arg.first);
-      }
-      else
-      {
-        // Keep suffixing here because logfmt also reserves keys from earlier renames.
-        std::string unique_key{sanitize_logfmt_key(named_arg.first)};
-        size_t const key_size{unique_key.size()};
+      value += ',';
+      value += take_tag(tags);
+    }
 
-        for (size_t suffix{1}; is_taken(unique_key); ++suffix)
-        {
-          unique_key.resize(key_size);
-          unique_key += '_';
-          unique_key += std::to_string(suffix);
-        }
+    append_to_buffer(_logfmt_line, std::string_view{" tags="});
+    append_logfmt_value(_logfmt_line, value);
+  }
 
-        _renamed_keys.push_back(std::move(unique_key));
+  /** Appends each of `fields`, the named arguments or the MDC fields of `record`, as ` key=value` */
+  QUILL_ATTRIBUTE_HOT void _append_fields(LogRecord const& record,
+                                          std::vector<std::pair<std::string, std::string>> const& fields)
+  {
+    for (auto const& [name, value] : fields)
+    {
+      std::string_view key{name};
+      bool const is_argument_name = (&fields == record.mdc_fields) && _has_name(record.named_args, key);
+
+      if (QUILL_UNLIKELY(is_argument_name || !_is_written_as_is(key)))
+      {
+        key = _rename_key(record, key);
       }
+
+      _logfmt_line.push_back(' ');
+      append_to_buffer(_logfmt_line, key);
+      _logfmt_line.push_back('=');
+      append_logfmt_value(_logfmt_line, value);
     }
   }
 
-  /** @return true for a key that the line writes as it is, see _rename_keys() */
-  QUILL_NODISCARD static bool _is_written_as_is(std::string_view key) noexcept
+  /**
+   * @return the key for an argument or MDC field that the line cannot write under its own name: the
+   * name is empty, has a byte that a key cannot have or is the key of a field of every line, or an
+   * MDC field has the name of an argument. The key is sanitize_logfmt_key() of `name`, with the
+   * first of `_1`, `_2`, ... that no other key of the line has when another key has it. It is valid
+   * until the next call.
+   */
+  QUILL_NODISCARD QUILL_ATTRIBUTE_COLD std::string_view _rename_key(LogRecord const& record, std::string_view name)
   {
-    return !key.empty() && (find_logfmt_quoted_byte(key.data(), 0, key.size()) == key.size()) &&
-      !_is_reserved_key(key);
+    // The names of the arguments and of the MDC fields cover each key written as it is
+    auto const is_taken = [this, &record](std::string_view key)
+    {
+      return _is_reserved_key(key) || _has_name(record.named_args, key) ||
+        _has_name(record.mdc_fields, key) ||
+        (std::find(_renamed_keys.begin(), _renamed_keys.end(), key) != _renamed_keys.end());
+    };
+
+    std::string unique_key{sanitize_logfmt_key(name)};
+    size_t const key_size{unique_key.size()};
+
+    for (size_t suffix{1}; is_taken(unique_key); ++suffix)
+    {
+      unique_key.resize(key_size);
+      unique_key += '_';
+      unique_key += std::to_string(suffix);
+    }
+
+    return _renamed_keys.emplace_back(std::move(unique_key));
   }
 
-  /** @return true for the keys of the fields that every line has */
+  /** @return true when one of `fields`, the arguments or MDC fields of a record, is named `name` */
+  QUILL_NODISCARD static bool _has_name(std::vector<std::pair<std::string, std::string>> const* fields,
+                                        std::string_view name) noexcept
+  {
+    return fields &&
+      std::any_of(fields->begin(), fields->end(),
+                  [name](auto const& field) { return field.first == name; });
+  }
+
+  /** @return true for a name that can be a key and is not the key of a field of the line */
+  QUILL_NODISCARD static bool _is_written_as_is(std::string_view name) noexcept
+  {
+    return !name.empty() && (find_logfmt_quoted_byte(name.data(), 0, name.size()) == name.size()) &&
+      !_is_reserved_key(name);
+  }
+
+  /** @return true for the keys of the fields that every line has, and of the tags */
   QUILL_NODISCARD static bool _is_reserved_key(std::string_view key) noexcept
   {
     // memcmp() of a known size is compared inline, where string_view's operator== can be a call
@@ -287,7 +312,7 @@ private:
     };
 
     return equals("time") || equals("level") || equals("logger") || equals("caller") ||
-      equals("thread") || equals("msg");
+      equals("thread") || equals("msg") || equals("tags");
   }
 
   /** RFC 3339 in UTC with nanoseconds, e.g. 2026-12-02T09:30:15.123456789, without the Z of UTC */
@@ -304,8 +329,9 @@ QUILL_BEGIN_EXPORT
 
 /**
  * Writes each record to a file as one logfmt line of space-separated key=value pairs: `time`,
- * `level`, `logger`, `caller`, `thread` and `msg`, the formatted message, then each named argument
- * as its own key. The pattern formatter does not apply.
+ * `level`, `logger`, `caller`, `thread` and `msg`, the formatted message, then `tags`, if the log
+ * statement has any, and each named argument and each MDC field of the thread as its own key. The
+ * pattern formatter does not apply.
  * `quill::RotatingSink<quill::LogfmtFileSink>` of quill/sinks/RotatingSink.h rotates the file.
  */
 class LogfmtFileSink : public detail::LogfmtSink<FileSink>

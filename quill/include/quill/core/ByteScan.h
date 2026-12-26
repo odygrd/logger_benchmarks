@@ -193,8 +193,8 @@ QUILL_NODISCARD inline size_t find_json_escape_candidate(char const* data, size_
 template <unsigned char Last, unsigned char A, unsigned char B, unsigned char C>
 QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline size_t find_logfmt_byte(char const* data, size_t pos, size_t size) noexcept
 {
-  auto const matches = [](unsigned char byte)
-  { return (byte <= Last) || (byte == A) || (byte == B) || (byte == C); };
+  auto const matches = [](unsigned char c)
+  { return (c <= Last) || (c == A) || (c == B) || (c == C); };
 #if !defined(_M_ARM64EC) && (defined(__SSE2__) || defined(_M_X64))
   auto const mask = [](__m128i bytes)
   {
@@ -230,50 +230,97 @@ QUILL_NODISCARD inline bool has_byte_outside_printable_ascii(uint64_t word) noex
 /** The backend's printable-character predicate evaluated once for each byte value. */
 struct PrintableChars
 {
+  /**
+   * @return how many bytes of text to escape at pos, 0 when the byte is printable. A C1 control
+   * character is two bytes in UTF-8, 0xC2 and one from 0x80 to 0x9F. The second one can be the
+   * first byte of the next argument, so a 0xC2 at the end of text is not printable
+   */
+  QUILL_NODISCARD size_t escape_size(std::string_view text, size_t pos) const noexcept
+  {
+    if (printable[static_cast<unsigned char>(text[pos])])
+    {
+      return 0;
+    }
+
+    if (!escapes_c1_controls || (text[pos] != '\xC2') || (pos + 1 == text.size()))
+    {
+      return 1;
+    }
+
+    return ((static_cast<unsigned char>(text[pos + 1]) & 0xE0u) == 0x80u) ? 2 : 0;
+  }
+
   QUILL_NODISCARD bool contains_non_printable(std::string_view text) const noexcept
   {
     char const* const data = text.data();
     size_t const size = text.size();
-    auto const contains_rejected_byte = [this, data](size_t first, size_t last)
+
+    // Only words with a byte outside ' ' to '~' need table lookups. The table can accept
+    // those bytes too, e.g. newlines or bytes of UTF-8.
+    auto const is_printable_word = [this, data](size_t first)
     {
-      for (size_t i = first; i < last; ++i)
+      if (QUILL_LIKELY(!has_byte_outside_printable_ascii(load_unaligned<uint64_t>(data + first))))
+      {
+        return true;
+      }
+
+      for (size_t i = first; i < first + sizeof(uint64_t); ++i)
       {
         if (!printable[static_cast<unsigned char>(data[i])])
         {
-          return true;
+          return false;
         }
       }
-      return false;
+      return true;
     };
 
     size_t pos{0};
     if (printable_ascii)
     {
-      // Only words with a byte outside ' ' to '~' need table lookups. The table can accept
-      // those bytes too, e.g. newlines or bytes of UTF-8.
       size_t const word_end = size - (size % sizeof(uint64_t));
-      for (; pos < word_end; pos += sizeof(uint64_t))
+      while ((pos != word_end) && is_printable_word(pos))
       {
-        if (QUILL_UNLIKELY(has_byte_outside_printable_ascii(load_unaligned<uint64_t>(data + pos))) &&
-            contains_rejected_byte(pos, pos + sizeof(uint64_t)))
-        {
-          return true;
-        }
+        pos += sizeof(uint64_t);
       }
 
-      if ((pos != size) && (size >= sizeof(uint32_t)) &&
+      if ((pos == word_end) && (size >= sizeof(uint32_t)) &&
           !has_byte_outside_printable_ascii(load_byte_scan_tail(data, size)))
       {
         return false;
       }
     }
 
-    return contains_rejected_byte(pos, size);
+    // The table also rejects the 0xC2 of a printable character, so this looks at the rest too
+    for (; pos != size; ++pos)
+    {
+      if (escape_size(text, pos) != 0)
+      {
+        return true;
+      }
+    }
+    return false;
   }
 
   std::array<bool, 256> printable{};
   bool printable_ascii{false}; /**< every byte from ' ' to '~' is printable */
+
+  /** printable[0xC2] is then false, and the byte after a 0xC2 decides, see escape_size() */
+  bool escapes_c1_controls{false};
 };
+
+/**
+ * Takes the first tag off `tags`, the text of the tags of a log statement, e.g. "#net #tls " for
+ * TAGS("net", "tls")
+ * @return the name of the tag, e.g. "net"
+ */
+QUILL_NODISCARD inline std::string_view take_tag(std::string_view& tags) noexcept
+{
+  std::string_view tag = tags.substr(0, tags.find(" #"));
+  tags.remove_prefix((std::min)(tag.size() + 1, tags.size()));
+
+  tag.remove_prefix((tag.substr(0, 1) == "#") ? 1 : 0);
+  return tag.substr(0, tag.find_last_not_of(' ') + 1);
+}
 
 /** @return true if every byte is in [0x00, 0x7f] */
 QUILL_NODISCARD inline bool is_ascii(std::string_view text) noexcept
