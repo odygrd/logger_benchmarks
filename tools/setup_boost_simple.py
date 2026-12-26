@@ -17,7 +17,7 @@ def repo_root() -> Path:
 
 
 # Configuration
-BOOST_VERSION = "1.92.0"
+BOOST_VERSION = "1.93.0"
 BOOST_URL = f"https://github.com/boostorg/boost/releases/download/boost-{BOOST_VERSION}/boost-{BOOST_VERSION}-cmake.tar.gz"
 TARGET_DIR = repo_root() / "third_party" / "boost"
 
