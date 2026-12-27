@@ -33,13 +33,7 @@ int main()
   g_log.permanent_error_policy(reckless::error_policy::block);
   g_log.temporary_error_policy(reckless::error_policy::block);
 
-  cpu_set_t cpus;
-  CPU_ZERO(&cpus);
-  CPU_SET(5, &cpus);
-  if (::pthread_setaffinity_np(g_log.worker_thread().native_handle(), sizeof(cpus), &cpus) != 0)
-  {
-    abort();
-  }
+  set_pthread_affinity(g_log.worker_thread().native_handle(), 5);
 
   g_log.info("Warm up");
   g_log.flush();

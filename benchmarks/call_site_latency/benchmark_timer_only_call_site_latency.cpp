@@ -39,4 +39,9 @@ void timer_only_benchmark(std::vector<int32_t> thread_count_array, size_t num_it
 }
 
 /***/
-int main(int argc, char* argv[]) { timer_only_benchmark(THREAD_LIST_COUNT, ITERATIONS); }
+int main(int argc, char* argv[])
+{
+  // The logger is created on this CPU
+  set_thread_affinity(0);
+  timer_only_benchmark(THREAD_LIST_COUNT, ITERATIONS);
+}

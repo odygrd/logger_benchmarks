@@ -61,4 +61,9 @@ void reckless_benchmark(std::vector<int32_t> thread_count_array, size_t num_iter
 }
 
 /***/
-int main(int argc, char* argv[]) { reckless_benchmark(THREAD_LIST_COUNT, ITERATIONS); }
+int main(int argc, char* argv[])
+{
+  // The logger is created on this CPU
+  set_thread_affinity(0);
+  reckless_benchmark(THREAD_LIST_COUNT, ITERATIONS);
+}

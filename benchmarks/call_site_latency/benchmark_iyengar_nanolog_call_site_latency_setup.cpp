@@ -11,11 +11,10 @@ void bench_setup()
 {
   std::remove("iyengar_nanoLog_call_site_latency_percentile_linux_benchmark.log");
 
-  // Iyengar NanoLog does not expose its worker thread handle. Pin this thread
-  // before initialization so the worker inherits the backend CPU.
-  set_thread_affinity(5);
   nanolog::initialize(nanolog::GuaranteedLogger(), "./",
                       "iyengar_nanoLog_call_site_latency_percentile_linux_benchmark.log", 10 * 1024 /* 10GB */);
+  // Iyengar NanoLog does not expose its worker thread
+  pin_other_threads(5);
 
   std::this_thread::sleep_for(std::chrono::seconds(1));
 

@@ -30,11 +30,7 @@ int main()
 
   std::string log_file = fmt::format("benchmark_bqlog_backend_total_time_{}_1.log", date_str);
 
-  set_thread_affinity(5);
-
-  // BqLog does not expose its backend worker affinity. tools/run_all.py starts this process on
-  // CPU 5 so the worker inherits that affinity before this caller thread moves to CPU 1.
-  // On Windows the worker is pinned explicitly instead.
+  set_thread_affinity(1);
 
   bq::log log_obj = bq::log::create_log("text", R"(
         log.worker_interval_ms=0
@@ -44,8 +40,8 @@ int main()
         appenders_config.appender_0.file_name= benchmark_bqlog_backend_total_time
     )");
 
-  pin_other_threads_on_windows(5);
-  set_thread_affinity(1);
+  // BqLog does not expose its worker thread
+  pin_other_threads(5);
 
   BQ_LOG_FAST_INFO(log_obj, "Warm up");
   log_obj.force_flush();

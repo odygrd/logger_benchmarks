@@ -48,8 +48,7 @@ bool file_tail_contains(std::filesystem::path const& path, char const* marker)
  */
 int main()
 {
-  // The worker inherits the creating thread's affinity.
-  set_thread_affinity(5);
+  set_thread_affinity(1);
 
   std::filesystem::path log_file{"benchmark_iyengar_backend_total_time.log"};
   std::filesystem::path actual_log_file{"benchmark_iyengar_backend_total_time.log.1.txt"};
@@ -57,7 +56,8 @@ int main()
 
   // Guaranteed nano log.
   nanolog::initialize(nanolog::GuaranteedLogger(), "./", log_file.c_str(), 10 * 1024 /* 10GB */);
-  set_thread_affinity(1);
+  // Iyengar NanoLog does not expose its worker thread
+  pin_other_threads(5);
 
   LOG_CRIT << "Warm up";
   std::this_thread::sleep_for(std::chrono::seconds(1));

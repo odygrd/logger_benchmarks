@@ -20,7 +20,7 @@ int main()
   auto logger = std::make_unique<LwlogLogger>("bench_logger", log_file.string());
   // The time and the thread id are the backend's: lwlog reads both when it writes the message
   logger->set_pattern("%T.%E [%t] %$:%# %l %v");
-  pin_other_threads_on_windows(5);
+  pin_other_threads(5);
 
   logger->info("Warm up");
   std::this_thread::sleep_for(std::chrono::seconds{1});

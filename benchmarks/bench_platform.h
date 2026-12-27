@@ -2,8 +2,11 @@
 
 #include <cstddef>
 #include <cstdlib>
+#include <sstream>
+#include <string>
 #include <system_error>
 #include <thread>
+#include <vector>
 
 #if defined(_WIN32)
   #ifndef NOMINMAX
@@ -17,18 +20,23 @@
   #include <tlhelp32.h>
 
   #include <algorithm>
-  #include <vector>
 #else
   #include <cerrno>
+  #include <filesystem>
   #include <pthread.h>
   #include <sched.h>
+  #include <unistd.h>
 #endif
 
 /**
  * Maps the CPU numbers used by the benchmarks (0 = main thread, 1-4 = caller threads,
  * 5 = backend thread) to an OS logical processor.
  *
- * On Linux this is the identity mapping.
+ * The environment variable BENCH_CPUS replaces the mapping with six other CPUs in that order, such
+ * as 8,8,9,10,11,24 to put the backend on another NUMA node. tools/run_all.py sets it from
+ * --producer-cpus and --backend-cpu.
+ *
+ * Without it, this is the identity mapping on Linux.
  *
  * On Windows each benchmark CPU maps to the first logical processor of a distinct physical core,
  * preferring the highest performance efficiency class (P-cores on hybrid CPUs), so the benchmark
@@ -36,6 +44,37 @@
  */
 inline size_t bench_cpu(size_t cpu)
 {
+  static std::vector<size_t> const chosen_cpus = []()
+  {
+    std::string value;
+#if defined(_MSC_VER)
+    // MSVC warns about std::getenv()
+    char buffer[256]{};
+    size_t size{0};
+    (void)::getenv_s(&size, buffer, sizeof(buffer), "BENCH_CPUS");
+    value = buffer;
+#else
+    char const* const variable = std::getenv("BENCH_CPUS");
+    if (variable)
+    {
+      value = variable;
+    }
+#endif
+
+    std::vector<size_t> result;
+    std::istringstream list{value};
+    for (std::string item; std::getline(list, item, ',');)
+    {
+      result.push_back(std::stoul(item));
+    }
+    return result;
+  }();
+
+  if (!chosen_cpus.empty())
+  {
+    return chosen_cpus.at(cpu);
+  }
+
 #if defined(_WIN32)
   static std::vector<size_t> const cpu_map = []()
   {
@@ -101,7 +140,7 @@ inline void set_thread_affinity(size_t cpu_num)
   // Set this thread affinity
   cpu_set_t cpuset;
   CPU_ZERO(&cpuset);
-  CPU_SET(cpu_num, &cpuset);
+  CPU_SET(bench_cpu(cpu_num), &cpuset);
 
   auto const err = sched_setaffinity(0, sizeof(cpuset), &cpuset);
 
@@ -123,22 +162,21 @@ inline void set_pthread_affinity(std::thread::native_handle_type thread, int cpu
 #else
   cpu_set_t cpus;
   CPU_ZERO(&cpus);
-  CPU_SET(cpu, &cpus);
+  CPU_SET(bench_cpu(static_cast<size_t>(cpu)), &cpus);
   if (::pthread_setaffinity_np(thread, sizeof(cpus), &cpus) != 0)
     abort();
 #endif
 }
 
 /**
- * Some loggers do not expose their worker thread. On Linux the worker inherits the affinity of the
- * thread that creates it, so the benchmarks pin the creating thread (or tools/run_all.py starts the
- * process with taskset) before the logger is initialised, and this function is a no-op.
+ * Some loggers do not expose their worker thread. This pins every thread of the process except the
+ * calling thread to the given benchmark CPU. It must be called after the logger is initialised and
+ * before any caller thread is started.
  *
- * Windows threads start with the process affinity instead of the creating thread's affinity, so on
- * Windows this pins every thread of the process except the calling thread to the given benchmark
- * CPU. It must be called after the logger is initialised and before any caller thread is started.
+ * The logger is created on a caller's CPU, as in an application, so the memory it allocates is on
+ * the callers' NUMA node.
  */
-inline void pin_other_threads_on_windows([[maybe_unused]] size_t cpu_num)
+inline void pin_other_threads(size_t cpu_num)
 {
 #if defined(_WIN32)
   DWORD const process_id = GetCurrentProcessId();
@@ -178,5 +216,24 @@ inline void pin_other_threads_on_windows([[maybe_unused]] size_t cpu_num)
   }
 
   CloseHandle(snapshot);
+#else
+  cpu_set_t cpuset;
+  CPU_ZERO(&cpuset);
+  CPU_SET(bench_cpu(cpu_num), &cpuset);
+
+  for (auto const& task : std::filesystem::directory_iterator{"/proc/self/task"})
+  {
+    pid_t const thread_id = std::stoi(task.path().filename().string());
+    if (thread_id == ::gettid())
+    {
+      continue;
+    }
+
+    // ESRCH: the thread exited after it was listed
+    if ((sched_setaffinity(thread_id, sizeof(cpuset), &cpuset) != 0) && (errno != ESRCH))
+    {
+      abort();
+    }
+  }
 #endif
 }

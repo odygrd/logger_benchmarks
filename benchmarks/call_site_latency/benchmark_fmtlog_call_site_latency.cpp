@@ -67,4 +67,9 @@ void fmtlog_benchmark(std::vector<int32_t> thread_count_array, size_t num_iterat
 }
 
 /***/
-int main(int argc, char* argv[]) { fmtlog_benchmark(THREAD_LIST_COUNT, ITERATIONS); }
+int main(int argc, char* argv[])
+{
+  // The logger is created on this CPU
+  set_thread_affinity(0);
+  fmtlog_benchmark(THREAD_LIST_COUNT, ITERATIONS);
+}

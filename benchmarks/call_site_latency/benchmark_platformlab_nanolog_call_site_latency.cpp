@@ -60,4 +60,9 @@ void platformlab_nanolog(std::vector<int32_t> thread_count_array, size_t num_ite
 }
 
 /***/
-int main(int argc, char* argv[]) { platformlab_nanolog(THREAD_LIST_COUNT, ITERATIONS); }
+int main(int argc, char* argv[])
+{
+  // The logger is created on this CPU
+  set_thread_affinity(0);
+  platformlab_nanolog(THREAD_LIST_COUNT, ITERATIONS);
+}

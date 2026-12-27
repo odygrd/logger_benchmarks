@@ -60,18 +60,30 @@ def find_benchmarks(build_dir: Path, scenarios: list[str] | None, include_huge_p
     return paths
 
 
-def benchmark_command(bench: Path) -> list[str]:
+def parse_cpu_list(text: str) -> list[int]:
+    """
+    The CPUs of a list such as 8-11 or 0,2,4,6
+    """
+    cpus = []
+    for part in text.split(","):
+        first, _, last = part.partition("-")
+        cpus += range(int(first), int(last or first) + 1)
+    return cpus
+
+
+def benchmark_command(bench: Path, producer_cpus: list[int] | None) -> list[str]:
     if IS_WINDOWS:
-        # There is no taskset on Windows. The benchmarks pin their caller and backend threads
-        # in-process, mapping the benchmark CPUs to distinct physical cores (see bench_cpu() in
-        # benchmarks/bench_platform.h)
         return [str(bench)]
 
-    # BqLog creates its asynchronous worker before main() changes the caller
-    # thread's affinity. Start it on CPU 5 so the worker inherits the backend
-    # CPU; the benchmark then moves its caller threads to CPUs 0-4.
-    cpu_set = "5" if "bqlog" in bench.name.lower() else "1-5"
-    return ["taskset", "-c", cpu_set, str(bench)]
+    # The benchmarks pin their own threads. This places the ones that a library starts before main() and the
+    # benchmark cannot pin, such as the thread that writes PlatformLab NanoLog's file
+    cpus = ",".join(map(str, producer_cpus)) if producer_cpus else "1-5"
+    return ["taskset", "-c", cpus, str(bench)]
+
+
+def numa_node(cpu: int) -> str:
+    nodes = [path.name for path in Path(f"/sys/devices/system/cpu/cpu{cpu}").glob("node*")]
+    return nodes[0] if nodes else "unavailable"
 
 
 def read_text(path: str) -> str:
@@ -81,8 +93,12 @@ def read_text(path: str) -> str:
         return "unavailable"
 
 
-def system_fingerprint() -> str:
+def system_fingerprint(producer_cpus: list[int] | None, backend_cpu: int | None) -> str:
     lines = [f"platform: {platform.platform()}", f"python: {platform.python_version()}"]
+
+    if producer_cpus:
+        lines.append("producer cpus: " + ", ".join(f"{cpu} ({numa_node(cpu)})" for cpu in producer_cpus))
+        lines.append(f"backend cpu: {backend_cpu} ({numa_node(backend_cpu)})")
 
     if IS_WINDOWS:
         lines.append(f"processor: {platform.processor()}")
@@ -94,21 +110,23 @@ def system_fingerprint() -> str:
             cpu_model = line.split(":", 1)[1].strip()
             break
 
+    cpu = producer_cpus[0] if producer_cpus else 1
     lines += [
         f"kernel: {platform.release()}",
         f"cpu: {cpu_model}",
         f"cmdline: {read_text('/proc/cmdline')}",
-        f"governor cpu1: {read_text('/sys/devices/system/cpu/cpu1/cpufreq/scaling_governor')}",
+        f"governor cpu{cpu}: {read_text(f'/sys/devices/system/cpu/cpu{cpu}/cpufreq/scaling_governor')}",
         f"no_turbo: {read_text('/sys/devices/system/cpu/intel_pstate/no_turbo')}",
+        f"numa_balancing: {read_text('/proc/sys/kernel/numa_balancing')}",
         f"transparent_hugepage: {read_text('/sys/kernel/mm/transparent_hugepage/enabled')}",
     ]
 
     idle_states = []
-    for state in sorted(Path("/sys/devices/system/cpu/cpu1/cpuidle").glob("state*")):
+    for state in sorted(Path(f"/sys/devices/system/cpu/cpu{cpu}/cpuidle").glob("state*")):
         name = read_text(str(state / "name"))
         disabled = read_text(str(state / "disable"))
         idle_states.append(f"{name}={'off' if disabled == '1' else 'on'}")
-    lines.append(f"cpuidle cpu1: {' '.join(idle_states) or 'unavailable'}")
+    lines.append(f"cpuidle cpu{cpu}: {' '.join(idle_states) or 'unavailable'}")
 
     return "\n".join(lines)
 
@@ -200,7 +218,24 @@ def main() -> int:
     parser.add_argument("--tag", default="",
                         help="added to the results file names, so a rerun does not overwrite earlier results")
     parser.add_argument("--keep-logs", action="store_true", help="keep the log files the benchmarks write")
+    parser.add_argument("--producer-cpus", type=parse_cpu_list, default=None,
+                        help="the CPUs of the four caller threads, such as 8-11 or 0,2,4,6 (default: 1-4)")
+    parser.add_argument("--backend-cpu", type=int, default=None, help="the CPU of the backend thread (default: 5)")
     args = parser.parse_args()
+
+    # The benchmarks pin their own threads, see bench_cpu() in benchmarks/bench_platform.h
+    environment = dict(os.environ)
+    if args.producer_cpus is not None or args.backend_cpu is not None:
+        if args.producer_cpus is None or args.backend_cpu is None:
+            parser.error("--producer-cpus and --backend-cpu go together")
+        if len(set(args.producer_cpus + [args.backend_cpu])) != 5 or len(args.producer_cpus) != 4:
+            parser.error("--producer-cpus needs four CPUs, without the one of --backend-cpu")
+        if IS_WINDOWS and max(args.producer_cpus + [args.backend_cpu]) > 63:
+            parser.error("Windows can pin only to CPUs 0 to 63, its first processor group")
+
+        # The main thread shares the first caller's CPU: it only waits while the callers run
+        cpus = [args.producer_cpus[0], *args.producer_cpus, args.backend_cpu]
+        environment["BENCH_CPUS"] = ",".join(map(str, cpus))
 
     benchmarks = find_benchmarks(args.build_dir, args.scenarios, args.include_huge_pages)
     if args.only:
@@ -216,7 +251,7 @@ def main() -> int:
 
     # Run the benchmarks with high priority on Windows
     creation_flags = subprocess.HIGH_PRIORITY_CLASS if IS_WINDOWS else 0
-    fingerprint = system_fingerprint()
+    fingerprint = system_fingerprint(args.producer_cpus, args.backend_cpu)
     run_dir = repo_root()
     TRACKED_FILES.update(tracked_files(run_dir))
 
@@ -233,8 +268,8 @@ def main() -> int:
             before = run_dir_files(run_dir)
             start = time.time()
 
-            result = subprocess.run(benchmark_command(bench), cwd=run_dir, capture_output=True, text=True,
-                                    creationflags=creation_flags)
+            result = subprocess.run(benchmark_command(bench, args.producer_cpus), cwd=run_dir, env=environment,
+                                    capture_output=True, text=True, creationflags=creation_flags)
 
             after = run_dir_files(run_dir)
             written = [path for path, mtime in after.items() if path not in before or mtime > before[path]]

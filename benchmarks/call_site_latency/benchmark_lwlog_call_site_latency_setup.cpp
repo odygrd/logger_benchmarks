@@ -27,7 +27,7 @@ LwlogLogger* bench_setup()
 
   // wait for the backend thread to start
   std::this_thread::sleep_for(std::chrono::seconds(1));
-  pin_other_threads_on_windows(5);
+  pin_other_threads(5);
 
   return g_logger.get();
 }
