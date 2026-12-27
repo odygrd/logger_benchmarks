@@ -1,0 +1,14 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\backend_total_time\BENCHMARK_spdlog_backend_total_time.exe
+pass: 3
+seed: 1240862694
+position: 13
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+throughput is 1.62 million msgs/sec average, total time elapsed: 2465 ms, producer threads: 1, producers done after: 2463 ms, log file size 405.94 MB, expected log lines: 4000003
+
+
+exit code: 0
+wall time: 2.8 s
+delivery: benchmark_spdlog_backend_total_time.log lines 4000003, expected == 4000003: OK

@@ -1,0 +1,17 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\call_site_latency\benchmark_ms_binlog_call_site_latency_int_int_double_cold.exe
+pass: 6
+seed: 2019224745
+position: 18
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Cold cache check: sweeping 8192 KiB in the default allocation, a line read before the sweep reloads in 8.73146 ns (median)
+Thread Count 1 - Total messages 20500 - Logger: Ms binLog - Benchmark: Caller Thread Latency - Scenario: cold
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  145.9  |  162.2  |  265.8  |  390.6  |  555.0  |  7177.8  |  90315.1  |
+
+
+exit code: 0
+wall time: 4.2 s
+delivery: binlog_call_site_latency_percentile_linux_benchmark.blog binary, not checked

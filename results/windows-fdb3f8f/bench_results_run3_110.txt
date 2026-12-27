@@ -1,0 +1,20 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\call_site_latency\benchmark_quill_unbounded_call_site_latency_multi_str_single.exe
+pass: 3
+seed: 1240862694
+position: 110
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Thread Count 1 - Total messages 101000 - Logger: Quill - Benchmark: Caller Thread Latency, Unbounded - [benchmark_type: multi_str] - Scenario: single
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  45.6  |  50.5  |  56.4  |  71.6  |  156.8  |  378.1  |  28962.2  |
+
+Thread Count 4 - Total messages 404000 - Logger: Quill - Benchmark: Caller Thread Latency, Unbounded - [benchmark_type: multi_str] - Scenario: single
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  38.0  |  51.5  |  65.6  |  87.3  |  168.2  |  326.6  |  28394.2  |
+
+
+exit code: 0
+wall time: 41.8 s
+delivery: benchmark_quill_unbounded_call_site_latency.log lines 505005, expected >= 505000: OK

@@ -1,0 +1,20 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\call_site_latency\benchmark_fmtlog_call_site_latency_int_int_double_burst.exe
+pass: 1
+seed: 1240862694
+position: 165
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Thread Count 1 - Total messages 202000 - Logger: fmtlog - Benchmark: Caller Thread Latency - Scenario: burst
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  12.6  |  14.3  |  17.9  |  21.2  |  28.9  |  43.3  |  1397.2  |
+
+Thread Count 4 - Total messages 808000 - Logger: fmtlog - Benchmark: Caller Thread Latency - Scenario: burst
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  13.3  |  15.2  |  17.8  |  20.4  |  27.4  |  47.9  |  1806.9  |
+
+
+exit code: 0
+wall time: 45.9 s
+delivery: fmtlog_call_site_latency_percentile_linux_benchmark.log lines 1010005, expected >= 1010000: OK

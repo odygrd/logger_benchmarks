@@ -1,0 +1,21 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\call_site_latency\benchmark_bqlog_call_site_latency_multi_str_single.exe
+pass: 2
+seed: 1240862694
+position: 126
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+[Bq]platform capabilities: mmap=1 multi_process=1 file_lock=1 crash_handler=0 backtrace=1 dirent=1 thread_name=1 default_base_dir=1 user_counter=1 base_dir=C:\path\to\logger_benchmarks
+Thread Count 1 - Total messages 101000 - Logger: bqlog - Benchmark: Caller Thread Latency - Scenario: single
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  59.7  |  107.4  |  122.1  |  133.5  |  335.8  |  732.4  |  26483.4  |
+
+Thread Count 4 - Total messages 404000 - Logger: bqlog - Benchmark: Caller Thread Latency - Scenario: single
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  49.9  |  95.5  |  127.5  |  171.4  |  310.9  |  631.0  |  9651732.8  |
+
+
+exit code: 0
+wall time: 40.8 s
+delivery: bqlog_call_site_latency_percentile_linux_benchmark.log_20261226_1.log lines 505005, expected >= 505000: OK

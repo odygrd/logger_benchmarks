@@ -1,0 +1,15 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\backend_total_time\BENCHMARK_bqlog_backend_total_time_4_threads.exe
+pass: 1
+seed: 1240862694
+position: 91
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+[Bq]platform capabilities: mmap=1 multi_process=1 file_lock=1 crash_handler=0 backtrace=1 dirent=1 thread_name=1 default_base_dir=1 user_counter=1 base_dir=C:\path\to\logger_benchmarks
+throughput is 5.89 million msgs/sec average, total time elapsed: 679 ms, producer threads: 4, producers done after: 679 ms, log file size 415.60 MB, expected log lines: 4000006
+
+
+exit code: 0
+wall time: 1.2 s
+delivery: benchmark_bqlog_backend_total_time_20261226_1.log lines 4000006, expected == 4000006: OK

@@ -1,0 +1,19 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\backend_total_time\BENCHMARK_quill_bounded_blocking_backend_total_time.exe
+pass: 3
+seed: 1240862694
+position: 115
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+throughput is 5.35 million msgs/sec average, total time elapsed: 748 ms, producer threads: 1, producers done after: 743 ms, log file size 402.12 MB, expected log lines: 4000003
+
+
+stderr:
+00:12:05 Quill INFO: Experienced 2 blocking occurrences on thread 122664
+00:12:05 Quill INFO: Experienced 241 blocking occurrences on thread 122664
+
+
+exit code: 0
+wall time: 1.1 s
+delivery: benchmark_quill_backend_total_time.log lines 4000003, expected == 4000003: OK

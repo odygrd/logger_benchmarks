@@ -1,0 +1,22 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\call_site_latency\benchmark_g3log_call_site_latency_int_int_double_cold.exe
+pass: 5
+seed: 2019224745
+position: 26
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Cold cache check: sweeping 8192 KiB in the default allocation, a line read before the sweep reloads in 17.3103 ns (median)
+Thread Count 1 - Total messages 20500 - Logger: G3Log - Benchmark: Caller Thread Latency - Scenario: cold
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  6345.0  |  6582.6  |  6915.2  |  7278.7  |  11115.0  |  51725.5  |  339333.8  |
+
+
+stderr:
+g3log g3FileSink shutdown at: 00:58:58 976838
+Log file at: [./g2log_logger.g3log.20261227-005854.log]
+
+
+exit code: 0
+wall time: 4.3 s
+delivery: g2log_logger.g3log.20261227-005854.log lines 20507, expected >= 20500: OK

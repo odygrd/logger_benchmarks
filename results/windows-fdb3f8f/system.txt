@@ -1,0 +1,23 @@
+Windows benchmark machine (odywin), logger_benchmarks fdb3f8f4762428eab764275a78c07f2e9f2bd212 (vendors Quill 33a53da9)
+
+OS:          Windows 11 Home, version 26H2, build 26300.10253 (10.0.26300)
+CPU:         12th Gen Intel Core i5-12600K (6 P-cores + 4 E-cores, 16 logical processors), untuned, no isolated CPUs
+Memory:      2 x 16 GB DDR5 Kingston KF552C40-16, running at 4800 MT/s
+Power plan:  Balanced (381b4222-f694-41f0-9685-ff5bb260df2e)
+Compiler:    MSVC 19.44.35217 for x64 (Visual Studio Community 2022 17.14.16, toolset 14.44.35207)
+Build:       CMake 3.31.6-msvc6, Ninja 1.12.1, Release, /DWIN32 /D_WINDOWS /EHsc /GR /utf-8 /arch:AVX2 /O2 /Ob2 /DNDEBUG
+Python:      3.12.15 (run_all.py, generate_tables.py)
+Large pages: not used: all 255 cold/disabled_cold runs report "default allocation"
+
+Run:         python tools/run_all.py --passes 3, seed 1240862694, one uninterrupted run, 167 binaries
+             start 2026-12-26T20:53:27Z, end 2026-12-27T00:31:28Z, exit 0
+Extra:       python tools/run_all.py --passes 3 --first-pass 4 --tag extra --only "call_site_latency_(disabled|int_int_double_cold|int_int_largestr_cold|multi_str_(cold|single|burst))\.exe|ms_binlog_backend_total_time_4_threads|fmtlog_call_site_latency_(many_sites_burst|vector_largestr_single)|g3log_call_site_latency_int_int_largestr_burst|ms_binlog_call_site_latency_vector_largestr_cold|spdlog_call_site_latency_vector_largestr_single"
+             seed 2019224745, 64 binaries (passes 4-6, same build), start 2026-12-27T00:32:32Z,
+             end 2026-12-27T01:31:22Z, exit 0. windows.json is best of six for them and best of three for the other 103.
+Results:     python tools/generate_tables.py --stat best --format json (stdout written by Python, UTF-8), nothing on stderr
+
+Idle state:  total CPU 5.1 % on average before the run (max 6.8 %), 6.4 % before the extra passes (max 8.2 %).
+             Desktop session, not stopped: Microsoft Edge, Outlook, T3 Code, MobaXterm, NordVPN, Razer Synapse,
+             NVIDIA Share, JetBrains Toolbox, Nahimic, java. No game, compiler or other build ran.
+             There was keyboard or mouse input once, about 21:30Z (pass 1), and none seen afterwards. A script on the last E-core at idle priority
+             recorded this every 5 minutes and held a keep-awake request (the plan sleeps after 30 minutes).

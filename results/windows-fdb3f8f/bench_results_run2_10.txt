@@ -1,0 +1,20 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\call_site_latency\benchmark_ms_binlog_call_site_latency_multi_str_single.exe
+pass: 2
+seed: 1240862694
+position: 10
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Thread Count 1 - Total messages 101000 - Logger: Ms binLog - Benchmark: Caller Thread Latency - Scenario: single
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  136.2  |  187.7  |  220.3  |  248.5  |  583.8  |  1672.6  |  95156.7  |
+
+Thread Count 4 - Total messages 404000 - Logger: Ms binLog - Benchmark: Caller Thread Latency - Scenario: single
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  167.1  |  200.7  |  231.7  |  261.0  |  503.5  |  1611.9  |  74238.1  |
+
+
+exit code: 0
+wall time: 43.7 s
+delivery: binlog_call_site_latency_percentile_linux_benchmark.blog binary, not checked

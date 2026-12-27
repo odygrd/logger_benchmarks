@@ -1,0 +1,17 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\call_site_latency\benchmark_spdlog_call_site_latency_vector_largestr_cold.exe
+pass: 1
+seed: 1240862694
+position: 150
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Cold cache check: sweeping 8192 KiB in the default allocation, a line read before the sweep reloads in 9.82501 ns (median)
+Thread Count 1 - Total messages 20500 - Logger: Spdlog - Benchmark: Caller Thread Latency - Scenario: cold
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  12905.3  |  13172.3  |  13549.9  |  13937.2  |  17650.9  |  69800.1  |  473906.4  |
+
+
+exit code: 0
+wall time: 3.4 s
+delivery: spdlog_call_site_latency_percentile_linux_benchmark.log lines 20501, expected >= 20500: OK
