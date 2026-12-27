@@ -1,0 +1,43 @@
+diff --git a/lwlog/include/details/pattern/sgr_encoder_impl.h b/lwlog/include/details/pattern/sgr_encoder_impl.h
+index 9d5b6fa01dd9093878be905de04f708b544c8530..df5afaa0e51ad86e2079f93c5b9a0ac8077b1acb 100644
+--- a/lwlog/include/details/pattern/sgr_encoder_impl.h
++++ b/lwlog/include/details/pattern/sgr_encoder_impl.h
+@@ -42,7 +42,7 @@ namespace lwlog::details
+ 		out.append('m');
+ 	}
+ 
+-	bool sgr_encoder::can_encode(std::string_view token)
++	inline bool sgr_encoder::can_encode(std::string_view token)
+ 	{
+ 		if (sgr_encoder::has_prefix(token, "bg_")) { token.remove_prefix(3); }
+ 		if (sgr_encoder::has_prefix(token, "dark_")) { token.remove_prefix(5); }
+@@ -58,17 +58,17 @@ namespace lwlog::details
+ 		return false;
+ 	}
+ 
+-	bool sgr_encoder::is_base_name_char(unsigned char ch)
++	inline bool sgr_encoder::is_base_name_char(unsigned char ch)
+ 	{
+ 		return (ch >= 'a' && ch <= 'z') || ch == '_';
+ 	}
+ 
+-	bool sgr_encoder::has_prefix(std::string_view str, std::string_view prefix)
++	inline bool sgr_encoder::has_prefix(std::string_view str, std::string_view prefix)
+ 	{
+ 		return str.compare(0, prefix.size(), prefix) == 0;
+ 	}
+ 
+-	const sgr_color_spec* sgr_encoder::find_color_spec(std::string_view color)
++	inline const sgr_color_spec* sgr_encoder::find_color_spec(std::string_view color)
+ 	{
+ 		for (const auto& spec : sgr_colors)
+ 		{
+@@ -81,7 +81,7 @@ namespace lwlog::details
+ 		return nullptr;
+ 	}
+ 
+-	std::uint8_t sgr_encoder::resolve_color(const sgr_color_spec& spec, bool is_background, bool is_dark)
++	inline std::uint8_t sgr_encoder::resolve_color(const sgr_color_spec& spec, bool is_background, bool is_dark)
+ 	{
+ 		const std::uint8_t channel_offset{ static_cast<std::uint8_t>(is_background ?
+ 			color_channel_offset::background : color_channel_offset::foreground) };

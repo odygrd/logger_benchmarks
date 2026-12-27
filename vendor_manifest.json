@@ -68,6 +68,30 @@
       "repo_url": "https://github.com/choll/xtr.git",
       "ref": "d0428bf5c64454e84ee79a6144bf1e7831d37e56",
       "target_dir": "third_party/xtr"
+    },
+    {
+      "name": "cpplogging",
+      "repo_url": "https://github.com/chronoxor/CppLogging.git",
+      "ref": "80be875b1d044bac44269191ff967a20a15166a5",
+      "target_dir": "third_party/cpplogging"
+    },
+    {
+      "name": "cppcommon",
+      "repo_url": "https://github.com/chronoxor/CppCommon.git",
+      "ref": "b6b9927fc4cb3a7bcba499d7306961e720bdf59f",
+      "target_dir": "third_party/cppcommon"
+    },
+    {
+      "name": "haclog",
+      "repo_url": "https://github.com/MuggleWei/haclog.git",
+      "ref": "55c4f0c81713760f96285c94a22fb29a1d32d392",
+      "target_dir": "third_party/haclog"
+    },
+    {
+      "name": "lwlog",
+      "repo_url": "https://github.com/ChristianPanov/lwlog.git",
+      "ref": "707dfbc6b8d112ab64dd7c52ddd095554f040525",
+      "target_dir": "third_party/lwlog"
     }
   ]
 }
