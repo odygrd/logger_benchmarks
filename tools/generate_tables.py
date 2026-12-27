@@ -69,6 +69,18 @@ LATENCY_LOGGER_MAP = {
         "name": "g3log",
         "url": "https://github.com/KjellKod/g3log",
     },
+    "CppLogging": {
+        "name": "CppLogging",
+        "url": "https://github.com/chronoxor/CppLogging",
+    },
+    "haclog": {
+        "name": "haclog",
+        "url": "https://github.com/MuggleWei/haclog",
+    },
+    "lwlog": {
+        "name": "lwlog",
+        "url": "https://github.com/ChristianPanov/lwlog",
+    },
     "Boost.Log": {
         "name": "Boost.Log",
         "url": "https://www.boost.org",
@@ -112,6 +124,22 @@ BACKEND_LOGGER_MAP = {
         "name": "BqLog",
         "url": "https://github.com/Tencent/BqLog",
     },
+    "BENCHMARK_cpplogging_backend_total_time": {
+        "name": "CppLogging",
+        "url": "https://github.com/chronoxor/CppLogging",
+    },
+    "BENCHMARK_cpplogging_binary_backend_total_time": {
+        "name": "CppLogging (binary log)",
+        "url": "https://github.com/chronoxor/CppLogging",
+    },
+    "BENCHMARK_haclog_backend_total_time": {
+        "name": "haclog",
+        "url": "https://github.com/MuggleWei/haclog",
+    },
+    "BENCHMARK_lwlog_backend_total_time": {
+        "name": "lwlog",
+        "url": "https://github.com/ChristianPanov/lwlog",
+    },
     "BENCHMARK_boost_log_backend_total_time": {
         "name": "Boost.Log",
         "url": "https://www.boost.org",
@@ -137,6 +165,10 @@ README_THROUGHPUT_LOGGERS = {
     "Reckless",
     QUILL_MACRO_FREE_MODE,
     "BqLog",
+    "CppLogging",
+    "CppLogging (binary log)",
+    "haclog",
+    "lwlog",
     "Boost.Log",
 }
 
@@ -158,6 +190,9 @@ LATENCY_SECTION_METADATA = {
             "Iyengar NanoLog",
             "Spdlog",
             "G3Log",
+            "CppLogging",
+            "haclog",
+            "lwlog",
             "Boost.Log",
         },
     },
@@ -178,6 +213,9 @@ LATENCY_SECTION_METADATA = {
             "Iyengar NanoLog",
             "Spdlog",
             "G3Log",
+            "CppLogging",
+            "haclog",
+            "lwlog",
             "Boost.Log",
         },
     },
@@ -212,6 +250,9 @@ LATENCY_SECTION_METADATA = {
             "Iyengar NanoLog",
             "Spdlog",
             "G3Log",
+            "CppLogging",
+            "haclog",
+            "lwlog",
             "Boost.Log",
         },
     },

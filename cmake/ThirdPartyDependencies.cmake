@@ -256,3 +256,84 @@ function(logger_benchmarks_add_bqlog)
     add_library(bqlog ALIAS BqLog)
   endif()
 endfunction()
+
+# CppLogging and its CppCommon dependency, with the {fmt} of this repository
+function(logger_benchmarks_add_cpplogging)
+  if(TARGET cpplogging)
+    return()
+  endif()
+
+  file(GLOB_RECURSE cppcommon_sources "${CMAKE_SOURCE_DIR}/third_party/cppcommon/source/*.cpp")
+  # Needs libuuid, and the logger does not use it
+  list(FILTER cppcommon_sources EXCLUDE REGEX "/uuid\\.cpp$")
+  add_library(cppcommon STATIC ${cppcommon_sources})
+  target_compile_features(cppcommon PUBLIC cxx_std_20)
+  target_include_directories(cppcommon PUBLIC "${CMAKE_SOURCE_DIR}/third_party/cppcommon/include")
+  target_link_libraries(cppcommon PUBLIC fmt::fmt Threads::Threads)
+  if(WIN32)
+    target_link_libraries(cppcommon PUBLIC dbghelp rpcrt4 userenv)
+    if(MSVC)
+      # It uses std::set_unexpected(), removed in C++17, unless __cplusplus has the real value
+      target_compile_options(cppcommon PUBLIC /Zc:__cplusplus)
+    endif()
+  else()
+    target_link_libraries(cppcommon PUBLIC ${CMAKE_DL_LIBS} rt)
+  endif()
+
+  file(GLOB_RECURSE cpplogging_sources "${CMAKE_SOURCE_DIR}/third_party/cpplogging/source/*.cpp")
+  # The rolling file appender needs zlib and minizip, and the benchmarks do not use it
+  list(FILTER cpplogging_sources EXCLUDE REGEX "/rolling_file_appender\\.cpp$")
+  add_library(cpplogging STATIC ${cpplogging_sources})
+  target_include_directories(cpplogging PUBLIC "${CMAKE_SOURCE_DIR}/third_party/cpplogging/include")
+  target_link_libraries(cpplogging PUBLIC cppcommon)
+endfunction()
+
+# haclog's own CMakeLists.txt changes the global flags and output directories
+function(logger_benchmarks_add_haclog)
+  if(TARGET haclog)
+    return()
+  endif()
+
+  set(haclog_dir "${CMAKE_SOURCE_DIR}/third_party/haclog")
+
+  file(READ "${haclog_dir}/version.txt" HACLOG_VERSION)
+  string(STRIP "${HACLOG_VERSION}" HACLOG_VERSION)
+  set(HACLOG_USE_DLL OFF)
+  set(HACLOG_ENABLE_DEBUG_FUNCS 0)
+  # Only used by haclog's debug functions
+  set(HACLOG_HAVE_BACKTRACE 0)
+  configure_file("${haclog_dir}/haclog/haclog_config.h.in"
+                 "${CMAKE_BINARY_DIR}/generated/haclog/haclog/haclog_config.h")
+
+  file(GLOB_RECURSE haclog_sources "${haclog_dir}/haclog/*.c")
+  add_library(haclog STATIC ${haclog_sources})
+  set_target_properties(haclog PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
+  # The top level CMakeLists.txt sets the instruction set for C++ only
+  if(MSVC)
+    target_compile_options(haclog PRIVATE /utf-8 /arch:AVX2)
+    target_compile_definitions(haclog PRIVATE _CRT_SECURE_NO_WARNINGS)
+    # The benchmarks forward __VA_ARGS__ to haclog's macros, and the default preprocessor of MSVC passes it as
+    # one argument
+    target_compile_options(haclog INTERFACE /Zc:preprocessor)
+  else()
+    target_compile_options(haclog PRIVATE -m64 -march=x86-64-v3)
+  endif()
+  target_include_directories(haclog PUBLIC "${haclog_dir}" "${CMAKE_BINARY_DIR}/generated/haclog")
+  target_link_libraries(haclog PUBLIC Threads::Threads)
+endfunction()
+
+function(logger_benchmarks_add_lwlog)
+  if(TARGET lwlog)
+    return()
+  endif()
+
+  set(lwlog_include_dir "${CMAKE_SOURCE_DIR}/third_party/lwlog/lwlog/include")
+
+  add_library(lwlog STATIC
+    "${lwlog_include_dir}/details/pattern/attribute.cpp"
+    "${lwlog_include_dir}/details/topic_registry.cpp"
+  )
+  target_compile_features(lwlog PUBLIC cxx_std_17)
+  target_include_directories(lwlog PUBLIC "${lwlog_include_dir}")
+  target_link_libraries(lwlog PUBLIC Threads::Threads)
+endfunction()

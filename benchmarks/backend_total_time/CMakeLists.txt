@@ -45,4 +45,12 @@ endif()
 
 add_throughput_benchmark(bqlog bqlog_backend_total_time.cpp bqlog fmt::fmt)
 add_throughput_benchmark(bqlog_binary bqlog_binary_backend_total_time.cpp bqlog fmt::fmt)
+add_throughput_benchmark(cpplogging cpplogging_backend_total_time.cpp cpplogging)
+
+add_throughput_benchmark(cpplogging_binary cpplogging_backend_total_time.cpp cpplogging)
+target_compile_definitions(BENCHMARK_cpplogging_binary_backend_total_time PRIVATE BENCH_CPPLOGGING_BINARY)
+target_compile_definitions(BENCHMARK_cpplogging_binary_backend_total_time_4_threads PRIVATE BENCH_CPPLOGGING_BINARY)
+
+add_throughput_benchmark(haclog haclog_backend_total_time.cpp haclog)
+add_throughput_benchmark(lwlog lwlog_backend_total_time.cpp lwlog)
 add_throughput_benchmark(boost_log boost_log_backend_total_time.cpp boost_log fmt::fmt)

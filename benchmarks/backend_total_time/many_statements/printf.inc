@@ -6,10 +6,10 @@ case 0:
   BENCH_LOG("Event #0 position: %f | message: %s | cancel: %u | risk: %f | risk: %f", static_cast<double>(iteration) / 8, bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8);
   break;
 case 1:
-  BENCH_LOG("#1 message: %s, latency: %u, gap: %s, level: %lu", bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3), bench_symbols[iteration & 7], iteration);
+  BENCH_LOG("#1 message: %s, latency: %u, gap: %s, level: %" PRIu64 "", bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3), bench_symbols[iteration & 7], iteration);
   break;
 case 2:
-  BENCH_LOG("Order update #2 message: %u | level: %lu | cancel: %f | retry: %c | retry: %lu", static_cast<uint32_t>(iteration * 3), iteration, static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26), iteration);
+  BENCH_LOG("Order update #2 message: %u | level: %" PRIu64 " | cancel: %f | retry: %c | retry: %" PRIu64 "", static_cast<uint32_t>(iteration * 3), iteration, static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26), iteration);
   break;
 case 3:
   BENCH_LOG("Session #3 bytes: %u, sequence: %c, count: %s, request: %c", static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7], static_cast<char>('A' + iteration % 26));
@@ -21,19 +21,19 @@ case 5:
   BENCH_LOG("Session #5 price: %c", static_cast<char>('A' + iteration % 26));
   break;
 case 6:
-  BENCH_LOG("Session #6 level: %ld", -static_cast<int64_t>(iteration));
+  BENCH_LOG("Session #6 level: %" PRId64 "", -static_cast<int64_t>(iteration));
   break;
 case 7:
   BENCH_LOG("Risk check #7 venue: %u symbol: %c", static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + iteration % 26));
   break;
 case 8:
-  BENCH_LOG("Risk check #8 order: %c, count: %ld, limit: %c", static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26));
+  BENCH_LOG("Risk check #8 order: %c, count: %" PRId64 ", limit: %c", static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26));
   break;
 case 9:
   BENCH_LOG("Session #9 gap: %u", static_cast<uint32_t>(iteration * 3));
   break;
 case 10:
-  BENCH_LOG("Market data #10 request: %c latency: %c limit: %ld", static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration));
+  BENCH_LOG("Market data #10 request: %c latency: %c limit: %" PRId64 "", static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration));
   break;
 case 11:
   BENCH_LOG("Session #11 connection: %u", static_cast<uint32_t>(iteration * 3));
@@ -42,13 +42,13 @@ case 12:
   BENCH_LOG("Session #12 spread: %u | order: %f | count: %u | ask: %c | bid: %c", static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26));
   break;
 case 13:
-  BENCH_LOG("#13 session: %ld price: %f message: %lu", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, iteration);
+  BENCH_LOG("#13 session: %" PRId64 " price: %f message: %" PRIu64 "", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, iteration);
   break;
 case 14:
-  BENCH_LOG("#14 spread: %c, position: %ld", static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration));
+  BENCH_LOG("#14 spread: %c, position: %" PRId64 "", static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration));
   break;
 case 15:
-  BENCH_LOG("Order update #15 cancel: %u, limit: %ld, message: %lu, quantity: %u", static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration), iteration, static_cast<uint32_t>(iteration * 3));
+  BENCH_LOG("Order update #15 cancel: %u, limit: %" PRId64 ", message: %" PRIu64 ", quantity: %u", static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration), iteration, static_cast<uint32_t>(iteration * 3));
   break;
 case 16:
   BENCH_LOG("Session #16 cancel: %u, retry: %u, price: %c, latency: %f", static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8);
@@ -57,88 +57,88 @@ case 17:
   BENCH_LOG("Risk check #17 latency: %c, side: %s", static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7]);
   break;
 case 18:
-  BENCH_LOG("Risk check #18 session: %c, sequence: %ld, bytes: %c, message: %s, worker: %ld", static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7], -static_cast<int64_t>(iteration));
+  BENCH_LOG("Risk check #18 session: %c, sequence: %" PRId64 ", bytes: %c, message: %s, worker: %" PRId64 "", static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7], -static_cast<int64_t>(iteration));
   break;
 case 19:
-  BENCH_LOG("#19 limit: %c message: %c book: %ld fill: %u", static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3));
+  BENCH_LOG("#19 limit: %c message: %c book: %" PRId64 " fill: %u", static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3));
   break;
 case 20:
-  BENCH_LOG("Order update #20 symbol: %ld, gap: %f, position: %s, fill: %c", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, bench_symbols[iteration & 7], static_cast<char>('A' + iteration % 26));
+  BENCH_LOG("Order update #20 symbol: %" PRId64 ", gap: %f, position: %s, fill: %c", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, bench_symbols[iteration & 7], static_cast<char>('A' + iteration % 26));
   break;
 case 21:
-  BENCH_LOG("Session #21 book: %ld, retry: %s, side: %u, limit: %lu", -static_cast<int64_t>(iteration), bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3), iteration);
+  BENCH_LOG("Session #21 book: %" PRId64 ", retry: %s, side: %u, limit: %" PRIu64 "", -static_cast<int64_t>(iteration), bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3), iteration);
   break;
 case 22:
-  BENCH_LOG("Risk check #22 message: %c, order: %c, fill: %s, price: %ld", static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7], -static_cast<int64_t>(iteration));
+  BENCH_LOG("Risk check #22 message: %c, order: %c, fill: %s, price: %" PRId64 "", static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7], -static_cast<int64_t>(iteration));
   break;
 case 23:
   BENCH_LOG("Market data #23 request: %s", bench_symbols[iteration & 7]);
   break;
 case 24:
-  BENCH_LOG("Session #24 book: %ld spread: %f", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8);
+  BENCH_LOG("Session #24 book: %" PRId64 " spread: %f", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8);
   break;
 case 25:
   BENCH_LOG("Event #25 bid: %f", static_cast<double>(iteration) / 8);
   break;
 case 26:
-  BENCH_LOG("Event #26 fill: %c | session: %c | risk: %u | venue: %u | level: %lu", static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26), static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3), iteration);
+  BENCH_LOG("Event #26 fill: %c | session: %c | risk: %u | venue: %u | level: %" PRIu64 "", static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26), static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3), iteration);
   break;
 case 27:
   BENCH_LOG("#27 bid: %u, symbol: %u, order: %c, side: %s, side: %s", static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7], bench_symbols[iteration & 7]);
   break;
 case 28:
-  BENCH_LOG("Event #28 sequence: %ld", -static_cast<int64_t>(iteration));
+  BENCH_LOG("Event #28 sequence: %" PRId64 "", -static_cast<int64_t>(iteration));
   break;
 case 29:
   BENCH_LOG("Session #29 book: %s | quantity: %s", bench_symbols[iteration & 7], bench_symbols[iteration & 7]);
   break;
 case 30:
-  BENCH_LOG("Session #30 level: %s symbol: %f gap: %u fill: %lu", bench_symbols[iteration & 7], static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3), iteration);
+  BENCH_LOG("Session #30 level: %s symbol: %f gap: %u fill: %" PRIu64 "", bench_symbols[iteration & 7], static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3), iteration);
   break;
 case 31:
   BENCH_LOG("Order update #31 price: %u message: %u", static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
   break;
 case 32:
-  BENCH_LOG("#32 sequence: %lu level: %ld", iteration, -static_cast<int64_t>(iteration));
+  BENCH_LOG("#32 sequence: %" PRIu64 " level: %" PRId64 "", iteration, -static_cast<int64_t>(iteration));
   break;
 case 33:
-  BENCH_LOG("Risk check #33 book: %ld retry: %u risk: %s limit: %f bytes: %c", -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), bench_symbols[iteration & 7], static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26));
+  BENCH_LOG("Risk check #33 book: %" PRId64 " retry: %u risk: %s limit: %f bytes: %c", -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), bench_symbols[iteration & 7], static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26));
   break;
 case 34:
-  BENCH_LOG("#34 bid: %u connection: %u latency: %ld price: %f", static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8);
+  BENCH_LOG("#34 bid: %u connection: %u latency: %" PRId64 " price: %f", static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8);
   break;
 case 35:
-  BENCH_LOG("Session #35 risk: %ld retry: %lu order: %c", -static_cast<int64_t>(iteration), iteration, static_cast<char>('A' + iteration % 26));
+  BENCH_LOG("Session #35 risk: %" PRId64 " retry: %" PRIu64 " order: %c", -static_cast<int64_t>(iteration), iteration, static_cast<char>('A' + iteration % 26));
   break;
 case 36:
-  BENCH_LOG("Market data #36 venue: %f | request: %ld | book: %u | retry: %lu | session: %s", static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), iteration, bench_symbols[iteration & 7]);
+  BENCH_LOG("Market data #36 venue: %f | request: %" PRId64 " | book: %u | retry: %" PRIu64 " | session: %s", static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), iteration, bench_symbols[iteration & 7]);
   break;
 case 37:
-  BENCH_LOG("Order update #37 bid: %lu | cancel: %c | quantity: %lu", iteration, static_cast<char>('A' + iteration % 26), iteration);
+  BENCH_LOG("Order update #37 bid: %" PRIu64 " | cancel: %c | quantity: %" PRIu64 "", iteration, static_cast<char>('A' + iteration % 26), iteration);
   break;
 case 38:
   BENCH_LOG("Order update #38 gap: %s", bench_symbols[iteration & 7]);
   break;
 case 39:
-  BENCH_LOG("Session #39 depth: %ld, retry: %ld, bid: %lu, sequence: %s, order: %ld", -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration), iteration, bench_symbols[iteration & 7], -static_cast<int64_t>(iteration));
+  BENCH_LOG("Session #39 depth: %" PRId64 ", retry: %" PRId64 ", bid: %" PRIu64 ", sequence: %s, order: %" PRId64 "", -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration), iteration, bench_symbols[iteration & 7], -static_cast<int64_t>(iteration));
   break;
 case 40:
-  BENCH_LOG("Market data #40 position: %ld", -static_cast<int64_t>(iteration));
+  BENCH_LOG("Market data #40 position: %" PRId64 "", -static_cast<int64_t>(iteration));
   break;
 case 41:
-  BENCH_LOG("Market data #41 bytes: %ld limit: %s worker: %lu price: %s", -static_cast<int64_t>(iteration), bench_symbols[iteration & 7], iteration, bench_symbols[iteration & 7]);
+  BENCH_LOG("Market data #41 bytes: %" PRId64 " limit: %s worker: %" PRIu64 " price: %s", -static_cast<int64_t>(iteration), bench_symbols[iteration & 7], iteration, bench_symbols[iteration & 7]);
   break;
 case 42:
-  BENCH_LOG("Order update #42 position: %f | gap: %lu | symbol: %u | venue: %s | message: %f", static_cast<double>(iteration) / 8, iteration, static_cast<uint32_t>(iteration * 3), bench_symbols[iteration & 7], static_cast<double>(iteration) / 8);
+  BENCH_LOG("Order update #42 position: %f | gap: %" PRIu64 " | symbol: %u | venue: %s | message: %f", static_cast<double>(iteration) / 8, iteration, static_cast<uint32_t>(iteration * 3), bench_symbols[iteration & 7], static_cast<double>(iteration) / 8);
   break;
 case 43:
-  BENCH_LOG("Market data #43 order: %f | gap: %u | cancel: %ld", static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration));
+  BENCH_LOG("Market data #43 order: %f | gap: %u | cancel: %" PRId64 "", static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration));
   break;
 case 44:
-  BENCH_LOG("Session #44 position: %lu", iteration);
+  BENCH_LOG("Session #44 position: %" PRIu64 "", iteration);
   break;
 case 45:
-  BENCH_LOG("#45 message: %u, ask: %lu, retry: %u, quantity: %c", static_cast<uint32_t>(iteration * 3), iteration, static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + iteration % 26));
+  BENCH_LOG("#45 message: %u, ask: %" PRIu64 ", retry: %u, quantity: %c", static_cast<uint32_t>(iteration * 3), iteration, static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + iteration % 26));
   break;
 case 46:
   BENCH_LOG("Market data #46 connection: %c | spread: %s | price: %c | fill: %c", static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7], static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26));
@@ -147,112 +147,112 @@ case 47:
   BENCH_LOG("Session #47 price: %f | spread: %u", static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3));
   break;
 case 48:
-  BENCH_LOG("Event #48 quantity: %c side: %s side: %ld", static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7], -static_cast<int64_t>(iteration));
+  BENCH_LOG("Event #48 quantity: %c side: %s side: %" PRId64 "", static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7], -static_cast<int64_t>(iteration));
   break;
 case 49:
   BENCH_LOG("Risk check #49 latency: %s, level: %f", bench_symbols[iteration & 7], static_cast<double>(iteration) / 8);
   break;
 case 50:
-  BENCH_LOG("Event #50 cancel: %ld", -static_cast<int64_t>(iteration));
+  BENCH_LOG("Event #50 cancel: %" PRId64 "", -static_cast<int64_t>(iteration));
   break;
 case 51:
-  BENCH_LOG("Session #51 bid: %f session: %s count: %f position: %ld count: %u", static_cast<double>(iteration) / 8, bench_symbols[iteration & 7], static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3));
+  BENCH_LOG("Session #51 bid: %f session: %s count: %f position: %" PRId64 " count: %u", static_cast<double>(iteration) / 8, bench_symbols[iteration & 7], static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3));
   break;
 case 52:
   BENCH_LOG("Event #52 gap: %u", static_cast<uint32_t>(iteration * 3));
   break;
 case 53:
-  BENCH_LOG("#53 side: %lu | quantity: %ld", iteration, -static_cast<int64_t>(iteration));
+  BENCH_LOG("#53 side: %" PRIu64 " | quantity: %" PRId64 "", iteration, -static_cast<int64_t>(iteration));
   break;
 case 54:
   BENCH_LOG("#54 venue: %u | symbol: %c | latency: %s", static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7]);
   break;
 case 55:
-  BENCH_LOG("Event #55 ask: %ld risk: %u retry: %f connection: %u retry: %ld", -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration));
+  BENCH_LOG("Event #55 ask: %" PRId64 " risk: %u retry: %f connection: %u retry: %" PRId64 "", -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration));
   break;
 case 56:
-  BENCH_LOG("Market data #56 level: %f, quantity: %f, connection: %f, bytes: %f, venue: %lu", static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8, iteration);
+  BENCH_LOG("Market data #56 level: %f, quantity: %f, connection: %f, bytes: %f, venue: %" PRIu64 "", static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8, iteration);
   break;
 case 57:
   BENCH_LOG("#57 depth: %u | fill: %c | fill: %c", static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26));
   break;
 case 58:
-  BENCH_LOG("#58 position: %ld, session: %s, quantity: %s", -static_cast<int64_t>(iteration), bench_symbols[iteration & 7], bench_symbols[iteration & 7]);
+  BENCH_LOG("#58 position: %" PRId64 ", session: %s, quantity: %s", -static_cast<int64_t>(iteration), bench_symbols[iteration & 7], bench_symbols[iteration & 7]);
   break;
 case 59:
-  BENCH_LOG("Market data #59 book: %s count: %c risk: %u fill: %lu", bench_symbols[iteration & 7], static_cast<char>('A' + iteration % 26), static_cast<uint32_t>(iteration * 3), iteration);
+  BENCH_LOG("Market data #59 book: %s count: %c risk: %u fill: %" PRIu64 "", bench_symbols[iteration & 7], static_cast<char>('A' + iteration % 26), static_cast<uint32_t>(iteration * 3), iteration);
   break;
 case 60:
-  BENCH_LOG("Risk check #60 price: %u | risk: %f | latency: %ld | message: %c", static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26));
+  BENCH_LOG("Risk check #60 price: %u | risk: %f | latency: %" PRId64 " | message: %c", static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26));
   break;
 case 61:
-  BENCH_LOG("Risk check #61 level: %u | limit: %c | limit: %ld | depth: %s", static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration), bench_symbols[iteration & 7]);
+  BENCH_LOG("Risk check #61 level: %u | limit: %c | limit: %" PRId64 " | depth: %s", static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration), bench_symbols[iteration & 7]);
   break;
 case 62:
-  BENCH_LOG("Order update #62 connection: %ld, retry: %f, sequence: %u, price: %c", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + iteration % 26));
+  BENCH_LOG("Order update #62 connection: %" PRId64 ", retry: %f, sequence: %u, price: %c", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + iteration % 26));
   break;
 case 63:
-  BENCH_LOG("#63 message: %c ask: %ld session: %ld", static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration));
+  BENCH_LOG("#63 message: %c ask: %" PRId64 " session: %" PRId64 "", static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration));
   break;
 case 64:
-  BENCH_LOG("#64 level: %u | depth: %ld | side: %c", static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26));
+  BENCH_LOG("#64 level: %u | depth: %" PRId64 " | side: %c", static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26));
   break;
 case 65:
-  BENCH_LOG("#65 message: %f | cancel: %lu | level: %s | depth: %u", static_cast<double>(iteration) / 8, iteration, bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3));
+  BENCH_LOG("#65 message: %f | cancel: %" PRIu64 " | level: %s | depth: %u", static_cast<double>(iteration) / 8, iteration, bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3));
   break;
 case 66:
-  BENCH_LOG("#66 limit: %lu ask: %c spread: %ld gap: %ld", iteration, static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration));
+  BENCH_LOG("#66 limit: %" PRIu64 " ask: %c spread: %" PRId64 " gap: %" PRId64 "", iteration, static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration));
   break;
 case 67:
-  BENCH_LOG("#67 message: %u | price: %lu", static_cast<uint32_t>(iteration * 3), iteration);
+  BENCH_LOG("#67 message: %u | price: %" PRIu64 "", static_cast<uint32_t>(iteration * 3), iteration);
   break;
 case 68:
-  BENCH_LOG("Session #68 quantity: %f | risk: %ld | ask: %c | limit: %f | order: %ld", static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration));
+  BENCH_LOG("Session #68 quantity: %f | risk: %" PRId64 " | ask: %c | limit: %f | order: %" PRId64 "", static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration));
   break;
 case 69:
   BENCH_LOG("Order update #69 limit: %c, message: %s, symbol: %f", static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7], static_cast<double>(iteration) / 8);
   break;
 case 70:
-  BENCH_LOG("Risk check #70 quantity: %lu | position: %s", iteration, bench_symbols[iteration & 7]);
+  BENCH_LOG("Risk check #70 quantity: %" PRIu64 " | position: %s", iteration, bench_symbols[iteration & 7]);
   break;
 case 71:
-  BENCH_LOG("#71 retry: %ld | bytes: %lu | spread: %u | gap: %u", -static_cast<int64_t>(iteration), iteration, static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
+  BENCH_LOG("#71 retry: %" PRId64 " | bytes: %" PRIu64 " | spread: %u | gap: %u", -static_cast<int64_t>(iteration), iteration, static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
   break;
 case 72:
-  BENCH_LOG("Order update #72 sequence: %f | retry: %s | session: %ld | gap: %lu | limit: %lu", static_cast<double>(iteration) / 8, bench_symbols[iteration & 7], -static_cast<int64_t>(iteration), iteration, iteration);
+  BENCH_LOG("Order update #72 sequence: %f | retry: %s | session: %" PRId64 " | gap: %" PRIu64 " | limit: %" PRIu64 "", static_cast<double>(iteration) / 8, bench_symbols[iteration & 7], -static_cast<int64_t>(iteration), iteration, iteration);
   break;
 case 73:
-  BENCH_LOG("Order update #73 book: %c | session: %ld | fill: %c | spread: %s | order: %s", static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7], bench_symbols[iteration & 7]);
+  BENCH_LOG("Order update #73 book: %c | session: %" PRId64 " | fill: %c | spread: %s | order: %s", static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7], bench_symbols[iteration & 7]);
   break;
 case 74:
-  BENCH_LOG("#74 cancel: %ld", -static_cast<int64_t>(iteration));
+  BENCH_LOG("#74 cancel: %" PRId64 "", -static_cast<int64_t>(iteration));
   break;
 case 75:
-  BENCH_LOG("Event #75 limit: %c, session: %u, risk: %lu, spread: %u, symbol: %u", static_cast<char>('A' + iteration % 26), static_cast<uint32_t>(iteration * 3), iteration, static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
+  BENCH_LOG("Event #75 limit: %c, session: %u, risk: %" PRIu64 ", spread: %u, symbol: %u", static_cast<char>('A' + iteration % 26), static_cast<uint32_t>(iteration * 3), iteration, static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
   break;
 case 76:
-  BENCH_LOG("Market data #76 level: %c | spread: %lu | retry: %ld", static_cast<char>('A' + iteration % 26), iteration, -static_cast<int64_t>(iteration));
+  BENCH_LOG("Market data #76 level: %c | spread: %" PRIu64 " | retry: %" PRId64 "", static_cast<char>('A' + iteration % 26), iteration, -static_cast<int64_t>(iteration));
   break;
 case 77:
-  BENCH_LOG("Session #77 book: %f, connection: %f, position: %c, sequence: %ld", static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration));
+  BENCH_LOG("Session #77 book: %f, connection: %f, position: %c, sequence: %" PRId64 "", static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration));
   break;
 case 78:
   BENCH_LOG("Market data #78 position: %s, request: %c, symbol: %c, request: %c", bench_symbols[iteration & 7], static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26));
   break;
 case 79:
-  BENCH_LOG("#79 depth: %c | quantity: %s | side: %f | fill: %lu", static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7], static_cast<double>(iteration) / 8, iteration);
+  BENCH_LOG("#79 depth: %c | quantity: %s | side: %f | fill: %" PRIu64 "", static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7], static_cast<double>(iteration) / 8, iteration);
   break;
 case 80:
-  BENCH_LOG("Risk check #80 bytes: %ld | bytes: %f | cancel: %lu | session: %s | sequence: %f", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, iteration, bench_symbols[iteration & 7], static_cast<double>(iteration) / 8);
+  BENCH_LOG("Risk check #80 bytes: %" PRId64 " | bytes: %f | cancel: %" PRIu64 " | session: %s | sequence: %f", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, iteration, bench_symbols[iteration & 7], static_cast<double>(iteration) / 8);
   break;
 case 81:
-  BENCH_LOG("Market data #81 book: %lu", iteration);
+  BENCH_LOG("Market data #81 book: %" PRIu64 "", iteration);
   break;
 case 82:
   BENCH_LOG("Event #82 message: %c message: %s", static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7]);
   break;
 case 83:
-  BENCH_LOG("#83 book: %lu depth: %ld level: %u worker: %ld request: %c", iteration, -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26));
+  BENCH_LOG("#83 book: %" PRIu64 " depth: %" PRId64 " level: %u worker: %" PRId64 " request: %c", iteration, -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26));
   break;
 case 84:
   BENCH_LOG("Risk check #84 cancel: %c", static_cast<char>('A' + iteration % 26));
@@ -261,10 +261,10 @@ case 85:
   BENCH_LOG("Event #85 quantity: %f | latency: %c | price: %c | ask: %f | fill: %f", static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8);
   break;
 case 86:
-  BENCH_LOG("#86 worker: %lu, spread: %lu, session: %ld, venue: %u, spread: %f", iteration, iteration, -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8);
+  BENCH_LOG("#86 worker: %" PRIu64 ", spread: %" PRIu64 ", session: %" PRId64 ", venue: %u, spread: %f", iteration, iteration, -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8);
   break;
 case 87:
-  BENCH_LOG("Event #87 price: %u level: %ld side: %lu", static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration), iteration);
+  BENCH_LOG("Event #87 price: %u level: %" PRId64 " side: %" PRIu64 "", static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration), iteration);
   break;
 case 88:
   BENCH_LOG("Event #88 side: %u cancel: %f connection: %c book: %s session: %f", static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7], static_cast<double>(iteration) / 8);
@@ -273,91 +273,91 @@ case 89:
   BENCH_LOG("Risk check #89 order: %f, depth: %u, message: %f, latency: %u", static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3));
   break;
 case 90:
-  BENCH_LOG("Order update #90 venue: %ld | limit: %f | position: %c | request: %c", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26));
+  BENCH_LOG("Order update #90 venue: %" PRId64 " | limit: %f | position: %c | request: %c", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26));
   break;
 case 91:
   BENCH_LOG("Event #91 bid: %s, request: %u, worker: %f", bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8);
   break;
 case 92:
-  BENCH_LOG("Order update #92 level: %f | book: %lu | risk: %u | side: %c", static_cast<double>(iteration) / 8, iteration, static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + iteration % 26));
+  BENCH_LOG("Order update #92 level: %f | book: %" PRIu64 " | risk: %u | side: %c", static_cast<double>(iteration) / 8, iteration, static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + iteration % 26));
   break;
 case 93:
-  BENCH_LOG("Market data #93 fill: %ld | bid: %f | gap: %f | price: %ld | session: %f", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8);
+  BENCH_LOG("Market data #93 fill: %" PRId64 " | bid: %f | gap: %f | price: %" PRId64 " | session: %f", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8);
   break;
 case 94:
-  BENCH_LOG("Order update #94 connection: %ld | position: %f | connection: %f | sequence: %c", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26));
+  BENCH_LOG("Order update #94 connection: %" PRId64 " | position: %f | connection: %f | sequence: %c", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26));
   break;
 case 95:
   BENCH_LOG("Session #95 order: %c gap: %f cancel: %u spread: %s request: %c", static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3), bench_symbols[iteration & 7], static_cast<char>('A' + iteration % 26));
   break;
 case 96:
-  BENCH_LOG("Order update #96 bytes: %ld, side: %ld, connection: %u, bytes: %f", -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8);
+  BENCH_LOG("Order update #96 bytes: %" PRId64 ", side: %" PRId64 ", connection: %u, bytes: %f", -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8);
   break;
 case 97:
-  BENCH_LOG("Order update #97 request: %u bid: %f level: %u retry: %f level: %lu", static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8, iteration);
+  BENCH_LOG("Order update #97 request: %u bid: %f level: %u retry: %f level: %" PRIu64 "", static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8, iteration);
   break;
 case 98:
-  BENCH_LOG("Order update #98 ask: %u fill: %lu", static_cast<uint32_t>(iteration * 3), iteration);
+  BENCH_LOG("Order update #98 ask: %u fill: %" PRIu64 "", static_cast<uint32_t>(iteration * 3), iteration);
   break;
 case 99:
-  BENCH_LOG("Event #99 price: %s | book: %ld", bench_symbols[iteration & 7], -static_cast<int64_t>(iteration));
+  BENCH_LOG("Event #99 price: %s | book: %" PRId64 "", bench_symbols[iteration & 7], -static_cast<int64_t>(iteration));
   break;
 case 100:
-  BENCH_LOG("#100 cancel: %c depth: %c sequence: %f bytes: %ld latency: %c", static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26));
+  BENCH_LOG("#100 cancel: %c depth: %c sequence: %f bytes: %" PRId64 " latency: %c", static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26));
   break;
 case 101:
-  BENCH_LOG("Order update #101 count: %lu | fill: %c | request: %f | venue: %s", iteration, static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8, bench_symbols[iteration & 7]);
+  BENCH_LOG("Order update #101 count: %" PRIu64 " | fill: %c | request: %f | venue: %s", iteration, static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8, bench_symbols[iteration & 7]);
   break;
 case 102:
   BENCH_LOG("Risk check #102 spread: %s", bench_symbols[iteration & 7]);
   break;
 case 103:
-  BENCH_LOG("Session #103 count: %ld symbol: %s level: %f", -static_cast<int64_t>(iteration), bench_symbols[iteration & 7], static_cast<double>(iteration) / 8);
+  BENCH_LOG("Session #103 count: %" PRId64 " symbol: %s level: %f", -static_cast<int64_t>(iteration), bench_symbols[iteration & 7], static_cast<double>(iteration) / 8);
   break;
 case 104:
   BENCH_LOG("Session #104 depth: %u, ask: %s, order: %f, spread: %s, fill: %u", static_cast<uint32_t>(iteration * 3), bench_symbols[iteration & 7], static_cast<double>(iteration) / 8, bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3));
   break;
 case 105:
-  BENCH_LOG("Order update #105 bid: %lu", iteration);
+  BENCH_LOG("Order update #105 bid: %" PRIu64 "", iteration);
   break;
 case 106:
-  BENCH_LOG("Risk check #106 fill: %s ask: %lu cancel: %c quantity: %u", bench_symbols[iteration & 7], iteration, static_cast<char>('A' + iteration % 26), static_cast<uint32_t>(iteration * 3));
+  BENCH_LOG("Risk check #106 fill: %s ask: %" PRIu64 " cancel: %c quantity: %u", bench_symbols[iteration & 7], iteration, static_cast<char>('A' + iteration % 26), static_cast<uint32_t>(iteration * 3));
   break;
 case 107:
-  BENCH_LOG("Market data #107 price: %ld", -static_cast<int64_t>(iteration));
+  BENCH_LOG("Market data #107 price: %" PRId64 "", -static_cast<int64_t>(iteration));
   break;
 case 108:
-  BENCH_LOG("Risk check #108 worker: %f | gap: %ld | retry: %f | gap: %f", static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8);
+  BENCH_LOG("Risk check #108 worker: %f | gap: %" PRId64 " | retry: %f | gap: %f", static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8);
   break;
 case 109:
-  BENCH_LOG("#109 price: %ld fill: %lu bid: %f bytes: %ld limit: %c", -static_cast<int64_t>(iteration), iteration, static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26));
+  BENCH_LOG("#109 price: %" PRId64 " fill: %" PRIu64 " bid: %f bytes: %" PRId64 " limit: %c", -static_cast<int64_t>(iteration), iteration, static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26));
   break;
 case 110:
-  BENCH_LOG("Market data #110 ask: %s, cancel: %c, book: %ld", bench_symbols[iteration & 7], static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration));
+  BENCH_LOG("Market data #110 ask: %s, cancel: %c, book: %" PRId64 "", bench_symbols[iteration & 7], static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration));
   break;
 case 111:
-  BENCH_LOG("Market data #111 sequence: %f, session: %lu, order: %u, bytes: %lu, gap: %s", static_cast<double>(iteration) / 8, iteration, static_cast<uint32_t>(iteration * 3), iteration, bench_symbols[iteration & 7]);
+  BENCH_LOG("Market data #111 sequence: %f, session: %" PRIu64 ", order: %u, bytes: %" PRIu64 ", gap: %s", static_cast<double>(iteration) / 8, iteration, static_cast<uint32_t>(iteration * 3), iteration, bench_symbols[iteration & 7]);
   break;
 case 112:
-  BENCH_LOG("Risk check #112 bytes: %u | cancel: %f | position: %ld | book: %c", static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26));
+  BENCH_LOG("Risk check #112 bytes: %u | cancel: %f | position: %" PRId64 " | book: %c", static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26));
   break;
 case 113:
-  BENCH_LOG("Event #113 latency: %f price: %c connection: %lu", static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26), iteration);
+  BENCH_LOG("Event #113 latency: %f price: %c connection: %" PRIu64 "", static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26), iteration);
   break;
 case 114:
-  BENCH_LOG("Order update #114 venue: %lu depth: %ld level: %ld price: %s side: %u", iteration, -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration), bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3));
+  BENCH_LOG("Order update #114 venue: %" PRIu64 " depth: %" PRId64 " level: %" PRId64 " price: %s side: %u", iteration, -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration), bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3));
   break;
 case 115:
-  BENCH_LOG("Session #115 count: %s | gap: %lu", bench_symbols[iteration & 7], iteration);
+  BENCH_LOG("Session #115 count: %s | gap: %" PRIu64 "", bench_symbols[iteration & 7], iteration);
   break;
 case 116:
   BENCH_LOG("Market data #116 position: %f bytes: %u", static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3));
   break;
 case 117:
-  BENCH_LOG("Risk check #117 symbol: %f | bytes: %lu | count: %lu", static_cast<double>(iteration) / 8, iteration, iteration);
+  BENCH_LOG("Risk check #117 symbol: %f | bytes: %" PRIu64 " | count: %" PRIu64 "", static_cast<double>(iteration) / 8, iteration, iteration);
   break;
 case 118:
-  BENCH_LOG("Risk check #118 depth: %lu", iteration);
+  BENCH_LOG("Risk check #118 depth: %" PRIu64 "", iteration);
   break;
 case 119:
   BENCH_LOG("Session #119 ask: %c", static_cast<char>('A' + iteration % 26));
@@ -366,40 +366,40 @@ case 120:
   BENCH_LOG("Market data #120 connection: %s, sequence: %s, book: %u", bench_symbols[iteration & 7], bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3));
   break;
 case 121:
-  BENCH_LOG("Order update #121 order: %ld level: %f order: %u", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3));
+  BENCH_LOG("Order update #121 order: %" PRId64 " level: %f order: %u", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3));
   break;
 case 122:
-  BENCH_LOG("#122 gap: %ld, order: %f, bid: %ld, side: %s, bytes: %f", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), bench_symbols[iteration & 7], static_cast<double>(iteration) / 8);
+  BENCH_LOG("#122 gap: %" PRId64 ", order: %f, bid: %" PRId64 ", side: %s, bytes: %f", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), bench_symbols[iteration & 7], static_cast<double>(iteration) / 8);
   break;
 case 123:
-  BENCH_LOG("Session #123 bid: %ld cancel: %ld order: %lu request: %ld", -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration), iteration, -static_cast<int64_t>(iteration));
+  BENCH_LOG("Session #123 bid: %" PRId64 " cancel: %" PRId64 " order: %" PRIu64 " request: %" PRId64 "", -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration), iteration, -static_cast<int64_t>(iteration));
   break;
 case 124:
-  BENCH_LOG("Order update #124 quantity: %c | bytes: %ld | message: %u | sequence: %ld", static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration));
+  BENCH_LOG("Order update #124 quantity: %c | bytes: %" PRId64 " | message: %u | sequence: %" PRId64 "", static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration));
   break;
 case 125:
   BENCH_LOG("#125 count: %f | bid: %f | latency: %s", static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8, bench_symbols[iteration & 7]);
   break;
 case 126:
-  BENCH_LOG("Order update #126 order: %u, limit: %lu, limit: %f, retry: %f", static_cast<uint32_t>(iteration * 3), iteration, static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8);
+  BENCH_LOG("Order update #126 order: %u, limit: %" PRIu64 ", limit: %f, retry: %f", static_cast<uint32_t>(iteration * 3), iteration, static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8);
   break;
 case 127:
   BENCH_LOG("Session #127 price: %s", bench_symbols[iteration & 7]);
   break;
 case 128:
-  BENCH_LOG("#128 worker: %s | book: %ld | session: %c", bench_symbols[iteration & 7], -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26));
+  BENCH_LOG("#128 worker: %s | book: %" PRId64 " | session: %c", bench_symbols[iteration & 7], -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26));
   break;
 case 129:
-  BENCH_LOG("Session #129 latency: %lu level: %ld", iteration, -static_cast<int64_t>(iteration));
+  BENCH_LOG("Session #129 latency: %" PRIu64 " level: %" PRId64 "", iteration, -static_cast<int64_t>(iteration));
   break;
 case 130:
-  BENCH_LOG("Session #130 session: %ld | session: %s | session: %c | fill: %s | sequence: %ld", -static_cast<int64_t>(iteration), bench_symbols[iteration & 7], static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7], -static_cast<int64_t>(iteration));
+  BENCH_LOG("Session #130 session: %" PRId64 " | session: %s | session: %c | fill: %s | sequence: %" PRId64 "", -static_cast<int64_t>(iteration), bench_symbols[iteration & 7], static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7], -static_cast<int64_t>(iteration));
   break;
 case 131:
   BENCH_LOG("#131 side: %s", bench_symbols[iteration & 7]);
   break;
 case 132:
-  BENCH_LOG("Market data #132 quantity: %lu, position: %s, retry: %lu, price: %s", iteration, bench_symbols[iteration & 7], iteration, bench_symbols[iteration & 7]);
+  BENCH_LOG("Market data #132 quantity: %" PRIu64 ", position: %s, retry: %" PRIu64 ", price: %s", iteration, bench_symbols[iteration & 7], iteration, bench_symbols[iteration & 7]);
   break;
 case 133:
   BENCH_LOG("Session #133 quantity: %c, retry: %f, bytes: %c, book: %f, depth: %f", static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8);
@@ -408,7 +408,7 @@ case 134:
   BENCH_LOG("Session #134 spread: %c quantity: %c", static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26));
   break;
 case 135:
-  BENCH_LOG("Event #135 fill: %lu | spread: %lu", iteration, iteration);
+  BENCH_LOG("Event #135 fill: %" PRIu64 " | spread: %" PRIu64 "", iteration, iteration);
   break;
 case 136:
   BENCH_LOG("Event #136 connection: %s | venue: %f | risk: %c | quantity: %f | sequence: %c", bench_symbols[iteration & 7], static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26));
@@ -417,25 +417,25 @@ case 137:
   BENCH_LOG("Session #137 limit: %s", bench_symbols[iteration & 7]);
   break;
 case 138:
-  BENCH_LOG("Risk check #138 depth: %ld, connection: %ld, limit: %u, request: %f", -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8);
+  BENCH_LOG("Risk check #138 depth: %" PRId64 ", connection: %" PRId64 ", limit: %u, request: %f", -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8);
   break;
 case 139:
-  BENCH_LOG("Event #139 side: %f, cancel: %ld, session: %u, count: %u, latency: %f", static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8);
+  BENCH_LOG("Event #139 side: %f, cancel: %" PRId64 ", session: %u, count: %u, latency: %f", static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8);
   break;
 case 140:
-  BENCH_LOG("Event #140 spread: %u depth: %c gap: %f price: %ld ask: %s", static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), bench_symbols[iteration & 7]);
+  BENCH_LOG("Event #140 spread: %u depth: %c gap: %f price: %" PRId64 " ask: %s", static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), bench_symbols[iteration & 7]);
   break;
 case 141:
-  BENCH_LOG("Event #141 latency: %ld, count: %s, request: %ld", -static_cast<int64_t>(iteration), bench_symbols[iteration & 7], -static_cast<int64_t>(iteration));
+  BENCH_LOG("Event #141 latency: %" PRId64 ", count: %s, request: %" PRId64 "", -static_cast<int64_t>(iteration), bench_symbols[iteration & 7], -static_cast<int64_t>(iteration));
   break;
 case 142:
-  BENCH_LOG("Session #142 gap: %s gap: %u price: %ld depth: %s", bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration), bench_symbols[iteration & 7]);
+  BENCH_LOG("Session #142 gap: %s gap: %u price: %" PRId64 " depth: %s", bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration), bench_symbols[iteration & 7]);
   break;
 case 143:
   BENCH_LOG("#143 request: %c", static_cast<char>('A' + iteration % 26));
   break;
 case 144:
-  BENCH_LOG("Order update #144 spread: %ld gap: %ld session: %c book: %f depth: %ld", -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration));
+  BENCH_LOG("Order update #144 spread: %" PRId64 " gap: %" PRId64 " session: %c book: %f depth: %" PRId64 "", -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration));
   break;
 case 145:
   BENCH_LOG("Order update #145 level: %u | request: %c | connection: %u | risk: %f | fill: %s", static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + iteration % 26), static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8, bench_symbols[iteration & 7]);
@@ -444,19 +444,19 @@ case 146:
   BENCH_LOG("#146 count: %c, gap: %u, count: %f, cancel: %u, cancel: %c", static_cast<char>('A' + iteration % 26), static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + iteration % 26));
   break;
 case 147:
-  BENCH_LOG("Market data #147 ask: %c, session: %u, worker: %ld", static_cast<char>('A' + iteration % 26), static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration));
+  BENCH_LOG("Market data #147 ask: %c, session: %u, worker: %" PRId64 "", static_cast<char>('A' + iteration % 26), static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration));
   break;
 case 148:
-  BENCH_LOG("Session #148 latency: %ld retry: %lu side: %ld side: %f position: %c", -static_cast<int64_t>(iteration), iteration, -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26));
+  BENCH_LOG("Session #148 latency: %" PRId64 " retry: %" PRIu64 " side: %" PRId64 " side: %f position: %c", -static_cast<int64_t>(iteration), iteration, -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26));
   break;
 case 149:
-  BENCH_LOG("Market data #149 depth: %u risk: %ld cancel: %f", static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8);
+  BENCH_LOG("Market data #149 depth: %u risk: %" PRId64 " cancel: %f", static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8);
   break;
 case 150:
   BENCH_LOG("Order update #150 symbol: %f", static_cast<double>(iteration) / 8);
   break;
 case 151:
-  BENCH_LOG("Session #151 quantity: %ld | cancel: %f | bytes: %f | price: %ld", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration));
+  BENCH_LOG("Session #151 quantity: %" PRId64 " | cancel: %f | bytes: %f | price: %" PRId64 "", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration));
   break;
 case 152:
   BENCH_LOG("Event #152 level: %u, session: %u", static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
@@ -465,25 +465,25 @@ case 153:
   BENCH_LOG("#153 risk: %f", static_cast<double>(iteration) / 8);
   break;
 case 154:
-  BENCH_LOG("Risk check #154 latency: %lu", iteration);
+  BENCH_LOG("Risk check #154 latency: %" PRIu64 "", iteration);
   break;
 case 155:
-  BENCH_LOG("Risk check #155 retry: %lu quantity: %u ask: %ld level: %u retry: %u", iteration, static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
+  BENCH_LOG("Risk check #155 retry: %" PRIu64 " quantity: %u ask: %" PRId64 " level: %u retry: %u", iteration, static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
   break;
 case 156:
-  BENCH_LOG("Event #156 bytes: %ld", -static_cast<int64_t>(iteration));
+  BENCH_LOG("Event #156 bytes: %" PRId64 "", -static_cast<int64_t>(iteration));
   break;
 case 157:
-  BENCH_LOG("Order update #157 level: %ld", -static_cast<int64_t>(iteration));
+  BENCH_LOG("Order update #157 level: %" PRId64 "", -static_cast<int64_t>(iteration));
   break;
 case 158:
-  BENCH_LOG("Risk check #158 ask: %f | request: %c | ask: %f | level: %lu | sequence: %s", static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8, iteration, bench_symbols[iteration & 7]);
+  BENCH_LOG("Risk check #158 ask: %f | request: %c | ask: %f | level: %" PRIu64 " | sequence: %s", static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8, iteration, bench_symbols[iteration & 7]);
   break;
 case 159:
   BENCH_LOG("Market data #159 bid: %u ask: %u", static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
   break;
 case 160:
-  BENCH_LOG("Order update #160 risk: %lu, cancel: %f", iteration, static_cast<double>(iteration) / 8);
+  BENCH_LOG("Order update #160 risk: %" PRIu64 ", cancel: %f", iteration, static_cast<double>(iteration) / 8);
   break;
 case 161:
   BENCH_LOG("Order update #161 count: %s", bench_symbols[iteration & 7]);
@@ -498,25 +498,25 @@ case 164:
   BENCH_LOG("#164 count: %s | spread: %c", bench_symbols[iteration & 7], static_cast<char>('A' + iteration % 26));
   break;
 case 165:
-  BENCH_LOG("#165 fill: %lu | sequence: %s | retry: %lu | bytes: %ld", iteration, bench_symbols[iteration & 7], iteration, -static_cast<int64_t>(iteration));
+  BENCH_LOG("#165 fill: %" PRIu64 " | sequence: %s | retry: %" PRIu64 " | bytes: %" PRId64 "", iteration, bench_symbols[iteration & 7], iteration, -static_cast<int64_t>(iteration));
   break;
 case 166:
-  BENCH_LOG("Event #166 session: %lu", iteration);
+  BENCH_LOG("Event #166 session: %" PRIu64 "", iteration);
   break;
 case 167:
   BENCH_LOG("Order update #167 bid: %f", static_cast<double>(iteration) / 8);
   break;
 case 168:
-  BENCH_LOG("Event #168 risk: %ld limit: %lu position: %lu request: %ld latency: %ld", -static_cast<int64_t>(iteration), iteration, iteration, -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration));
+  BENCH_LOG("Event #168 risk: %" PRId64 " limit: %" PRIu64 " position: %" PRIu64 " request: %" PRId64 " latency: %" PRId64 "", -static_cast<int64_t>(iteration), iteration, iteration, -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration));
   break;
 case 169:
-  BENCH_LOG("Risk check #169 ask: %lu", iteration);
+  BENCH_LOG("Risk check #169 ask: %" PRIu64 "", iteration);
   break;
 case 170:
   BENCH_LOG("#170 bytes: %u, sequence: %u", static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
   break;
 case 171:
-  BENCH_LOG("Order update #171 retry: %u latency: %lu latency: %c count: %u", static_cast<uint32_t>(iteration * 3), iteration, static_cast<char>('A' + iteration % 26), static_cast<uint32_t>(iteration * 3));
+  BENCH_LOG("Order update #171 retry: %u latency: %" PRIu64 " latency: %c count: %u", static_cast<uint32_t>(iteration * 3), iteration, static_cast<char>('A' + iteration % 26), static_cast<uint32_t>(iteration * 3));
   break;
 case 172:
   BENCH_LOG("Order update #172 book: %c cancel: %s", static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7]);
@@ -525,16 +525,16 @@ case 173:
   BENCH_LOG("Market data #173 connection: %s | request: %c", bench_symbols[iteration & 7], static_cast<char>('A' + iteration % 26));
   break;
 case 174:
-  BENCH_LOG("Order update #174 worker: %c, retry: %u, venue: %lu, order: %ld", static_cast<char>('A' + iteration % 26), static_cast<uint32_t>(iteration * 3), iteration, -static_cast<int64_t>(iteration));
+  BENCH_LOG("Order update #174 worker: %c, retry: %u, venue: %" PRIu64 ", order: %" PRId64 "", static_cast<char>('A' + iteration % 26), static_cast<uint32_t>(iteration * 3), iteration, -static_cast<int64_t>(iteration));
   break;
 case 175:
-  BENCH_LOG("Order update #175 connection: %ld, limit: %lu, depth: %lu, book: %lu", -static_cast<int64_t>(iteration), iteration, iteration, iteration);
+  BENCH_LOG("Order update #175 connection: %" PRId64 ", limit: %" PRIu64 ", depth: %" PRIu64 ", book: %" PRIu64 "", -static_cast<int64_t>(iteration), iteration, iteration, iteration);
   break;
 case 176:
-  BENCH_LOG("#176 latency: %c venue: %f count: %ld connection: %c", static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26));
+  BENCH_LOG("#176 latency: %c venue: %f count: %" PRId64 " connection: %c", static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26));
   break;
 case 177:
-  BENCH_LOG("#177 session: %lu | count: %ld | latency: %ld | message: %f", iteration, -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8);
+  BENCH_LOG("#177 session: %" PRIu64 " | count: %" PRId64 " | latency: %" PRId64 " | message: %f", iteration, -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8);
   break;
 case 178:
   BENCH_LOG("#178 venue: %s", bench_symbols[iteration & 7]);
@@ -543,16 +543,16 @@ case 179:
   BENCH_LOG("Session #179 cancel: %u", static_cast<uint32_t>(iteration * 3));
   break;
 case 180:
-  BENCH_LOG("Order update #180 count: %c | message: %ld | risk: %ld", static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration));
+  BENCH_LOG("Order update #180 count: %c | message: %" PRId64 " | risk: %" PRId64 "", static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration));
   break;
 case 181:
-  BENCH_LOG("Order update #181 retry: %ld, quantity: %u, price: %ld, spread: %lu, sequence: %f", -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration), iteration, static_cast<double>(iteration) / 8);
+  BENCH_LOG("Order update #181 retry: %" PRId64 ", quantity: %u, price: %" PRId64 ", spread: %" PRIu64 ", sequence: %f", -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration), iteration, static_cast<double>(iteration) / 8);
   break;
 case 182:
-  BENCH_LOG("Market data #182 price: %ld | symbol: %f | sequence: %c | session: %s | position: %u", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3));
+  BENCH_LOG("Market data #182 price: %" PRId64 " | symbol: %f | sequence: %c | session: %s | position: %u", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3));
   break;
 case 183:
-  BENCH_LOG("Market data #183 request: %ld, order: %f, message: %u, bytes: %u", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
+  BENCH_LOG("Market data #183 request: %" PRId64 ", order: %f, message: %u, bytes: %u", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
   break;
 case 184:
   BENCH_LOG("#184 session: %c", static_cast<char>('A' + iteration % 26));
@@ -567,7 +567,7 @@ case 187:
   BENCH_LOG("Event #187 connection: %c, connection: %c, session: %u", static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26), static_cast<uint32_t>(iteration * 3));
   break;
 case 188:
-  BENCH_LOG("#188 connection: %lu side: %u", iteration, static_cast<uint32_t>(iteration * 3));
+  BENCH_LOG("#188 connection: %" PRIu64 " side: %u", iteration, static_cast<uint32_t>(iteration * 3));
   break;
 case 189:
   BENCH_LOG("Risk check #189 position: %u | order: %u | fill: %f", static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8);
@@ -579,7 +579,7 @@ case 191:
   BENCH_LOG("#191 gap: %f limit: %c book: %s symbol: %s", static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7], bench_symbols[iteration & 7]);
   break;
 case 192:
-  BENCH_LOG("Market data #192 message: %lu | symbol: %c", iteration, static_cast<char>('A' + iteration % 26));
+  BENCH_LOG("Market data #192 message: %" PRIu64 " | symbol: %c", iteration, static_cast<char>('A' + iteration % 26));
   break;
 case 193:
   BENCH_LOG("Event #193 count: %u | worker: %c", static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + iteration % 26));
@@ -588,16 +588,16 @@ case 194:
   BENCH_LOG("Event #194 ask: %s latency: %u level: %u message: %f", bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8);
   break;
 case 195:
-  BENCH_LOG("Risk check #195 bid: %ld, price: %lu", -static_cast<int64_t>(iteration), iteration);
+  BENCH_LOG("Risk check #195 bid: %" PRId64 ", price: %" PRIu64 "", -static_cast<int64_t>(iteration), iteration);
   break;
 case 196:
-  BENCH_LOG("Risk check #196 ask: %ld | symbol: %c | latency: %f", -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8);
+  BENCH_LOG("Risk check #196 ask: %" PRId64 " | symbol: %c | latency: %f", -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8);
   break;
 case 197:
-  BENCH_LOG("Order update #197 position: %f order: %lu sequence: %u", static_cast<double>(iteration) / 8, iteration, static_cast<uint32_t>(iteration * 3));
+  BENCH_LOG("Order update #197 position: %f order: %" PRIu64 " sequence: %u", static_cast<double>(iteration) / 8, iteration, static_cast<uint32_t>(iteration * 3));
   break;
 case 198:
-  BENCH_LOG("Risk check #198 retry: %ld book: %f", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8);
+  BENCH_LOG("Risk check #198 retry: %" PRId64 " book: %f", -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8);
   break;
 case 199:
   BENCH_LOG("Risk check #199 level: %c", static_cast<char>('A' + iteration % 26));
@@ -606,7 +606,7 @@ case 200:
   BENCH_LOG("#200 fill: %s symbol: %s order: %u venue: %s", bench_symbols[iteration & 7], bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3), bench_symbols[iteration & 7]);
   break;
 case 201:
-  BENCH_LOG("Order update #201 fill: %f | price: %s | level: %lu | ask: %ld", static_cast<double>(iteration) / 8, bench_symbols[iteration & 7], iteration, -static_cast<int64_t>(iteration));
+  BENCH_LOG("Order update #201 fill: %f | price: %s | level: %" PRIu64 " | ask: %" PRId64 "", static_cast<double>(iteration) / 8, bench_symbols[iteration & 7], iteration, -static_cast<int64_t>(iteration));
   break;
 case 202:
   BENCH_LOG("#202 order: %c position: %f", static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8);
@@ -618,34 +618,34 @@ case 204:
   BENCH_LOG("#204 quantity: %c, count: %s, session: %c", static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7], static_cast<char>('A' + iteration % 26));
   break;
 case 205:
-  BENCH_LOG("Session #205 level: %lu | venue: %ld", iteration, -static_cast<int64_t>(iteration));
+  BENCH_LOG("Session #205 level: %" PRIu64 " | venue: %" PRId64 "", iteration, -static_cast<int64_t>(iteration));
   break;
 case 206:
-  BENCH_LOG("Risk check #206 worker: %c | spread: %ld | price: %u | price: %ld", static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration));
+  BENCH_LOG("Risk check #206 worker: %c | spread: %" PRId64 " | price: %u | price: %" PRId64 "", static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration));
   break;
 case 207:
-  BENCH_LOG("Session #207 position: %s level: %lu position: %u", bench_symbols[iteration & 7], iteration, static_cast<uint32_t>(iteration * 3));
+  BENCH_LOG("Session #207 position: %s level: %" PRIu64 " position: %u", bench_symbols[iteration & 7], iteration, static_cast<uint32_t>(iteration * 3));
   break;
 case 208:
-  BENCH_LOG("Session #208 session: %u book: %ld worker: %u symbol: %u", static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
+  BENCH_LOG("Session #208 session: %u book: %" PRId64 " worker: %u symbol: %u", static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
   break;
 case 209:
-  BENCH_LOG("Risk check #209 worker: %ld, fill: %ld, session: %s, connection: %s", -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration), bench_symbols[iteration & 7], bench_symbols[iteration & 7]);
+  BENCH_LOG("Risk check #209 worker: %" PRId64 ", fill: %" PRId64 ", session: %s, connection: %s", -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration), bench_symbols[iteration & 7], bench_symbols[iteration & 7]);
   break;
 case 210:
-  BENCH_LOG("Order update #210 position: %lu venue: %ld price: %s", iteration, -static_cast<int64_t>(iteration), bench_symbols[iteration & 7]);
+  BENCH_LOG("Order update #210 position: %" PRIu64 " venue: %" PRId64 " price: %s", iteration, -static_cast<int64_t>(iteration), bench_symbols[iteration & 7]);
   break;
 case 211:
-  BENCH_LOG("Order update #211 level: %f, connection: %u, price: %c, session: %u, message: %ld", static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + iteration % 26), static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration));
+  BENCH_LOG("Order update #211 level: %f, connection: %u, price: %c, session: %u, message: %" PRId64 "", static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + iteration % 26), static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration));
   break;
 case 212:
-  BENCH_LOG("Risk check #212 venue: %lu venue: %ld", iteration, -static_cast<int64_t>(iteration));
+  BENCH_LOG("Risk check #212 venue: %" PRIu64 " venue: %" PRId64 "", iteration, -static_cast<int64_t>(iteration));
   break;
 case 213:
-  BENCH_LOG("Order update #213 request: %lu", iteration);
+  BENCH_LOG("Order update #213 request: %" PRIu64 "", iteration);
   break;
 case 214:
-  BENCH_LOG("#214 quantity: %s | message: %s | venue: %lu | risk: %ld", bench_symbols[iteration & 7], bench_symbols[iteration & 7], iteration, -static_cast<int64_t>(iteration));
+  BENCH_LOG("#214 quantity: %s | message: %s | venue: %" PRIu64 " | risk: %" PRId64 "", bench_symbols[iteration & 7], bench_symbols[iteration & 7], iteration, -static_cast<int64_t>(iteration));
   break;
 case 215:
   BENCH_LOG("Order update #215 risk: %u count: %s side: %f", static_cast<uint32_t>(iteration * 3), bench_symbols[iteration & 7], static_cast<double>(iteration) / 8);
@@ -657,37 +657,37 @@ case 217:
   BENCH_LOG("Market data #217 connection: %f book: %u", static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3));
   break;
 case 218:
-  BENCH_LOG("Order update #218 retry: %ld sequence: %s quantity: %ld order: %f", -static_cast<int64_t>(iteration), bench_symbols[iteration & 7], -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8);
+  BENCH_LOG("Order update #218 retry: %" PRId64 " sequence: %s quantity: %" PRId64 " order: %f", -static_cast<int64_t>(iteration), bench_symbols[iteration & 7], -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8);
   break;
 case 219:
-  BENCH_LOG("Market data #219 count: %s | sequence: %s | venue: %c | bid: %c | bid: %lu", bench_symbols[iteration & 7], bench_symbols[iteration & 7], static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26), iteration);
+  BENCH_LOG("Market data #219 count: %s | sequence: %s | venue: %c | bid: %c | bid: %" PRIu64 "", bench_symbols[iteration & 7], bench_symbols[iteration & 7], static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26), iteration);
   break;
 case 220:
   BENCH_LOG("Risk check #220 spread: %f | connection: %c | level: %u", static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26), static_cast<uint32_t>(iteration * 3));
   break;
 case 221:
-  BENCH_LOG("Order update #221 ask: %lu", iteration);
+  BENCH_LOG("Order update #221 ask: %" PRIu64 "", iteration);
   break;
 case 222:
   BENCH_LOG("Order update #222 price: %f, level: %c, quantity: %u, venue: %f", static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26), static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8);
   break;
 case 223:
-  BENCH_LOG("Market data #223 quantity: %lu session: %f ask: %lu sequence: %s side: %f", iteration, static_cast<double>(iteration) / 8, iteration, bench_symbols[iteration & 7], static_cast<double>(iteration) / 8);
+  BENCH_LOG("Market data #223 quantity: %" PRIu64 " session: %f ask: %" PRIu64 " sequence: %s side: %f", iteration, static_cast<double>(iteration) / 8, iteration, bench_symbols[iteration & 7], static_cast<double>(iteration) / 8);
   break;
 case 224:
-  BENCH_LOG("Market data #224 gap: %lu, venue: %s, spread: %u, connection: %lu", iteration, bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3), iteration);
+  BENCH_LOG("Market data #224 gap: %" PRIu64 ", venue: %s, spread: %u, connection: %" PRIu64 "", iteration, bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3), iteration);
   break;
 case 225:
   BENCH_LOG("#225 count: %s | bytes: %u", bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3));
   break;
 case 226:
-  BENCH_LOG("Risk check #226 quantity: %ld gap: %u risk: %u", -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
+  BENCH_LOG("Risk check #226 quantity: %" PRId64 " gap: %u risk: %u", -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
   break;
 case 227:
-  BENCH_LOG("#227 request: %lu count: %c", iteration, static_cast<char>('A' + iteration % 26));
+  BENCH_LOG("#227 request: %" PRIu64 " count: %c", iteration, static_cast<char>('A' + iteration % 26));
   break;
 case 228:
-  BENCH_LOG("#228 quantity: %s | bid: %ld | limit: %lu | ask: %f | message: %s", bench_symbols[iteration & 7], -static_cast<int64_t>(iteration), iteration, static_cast<double>(iteration) / 8, bench_symbols[iteration & 7]);
+  BENCH_LOG("#228 quantity: %s | bid: %" PRId64 " | limit: %" PRIu64 " | ask: %f | message: %s", bench_symbols[iteration & 7], -static_cast<int64_t>(iteration), iteration, static_cast<double>(iteration) / 8, bench_symbols[iteration & 7]);
   break;
 case 229:
   BENCH_LOG("Event #229 venue: %f", static_cast<double>(iteration) / 8);
@@ -696,7 +696,7 @@ case 230:
   BENCH_LOG("Event #230 bytes: %c | fill: %f", static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8);
   break;
 case 231:
-  BENCH_LOG("Risk check #231 position: %c, fill: %c, fill: %lu", static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26), iteration);
+  BENCH_LOG("Risk check #231 position: %c, fill: %c, fill: %" PRIu64 "", static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26), iteration);
   break;
 case 232:
   BENCH_LOG("Event #232 session: %u, order: %u, depth: %c, request: %u, gap: %f", static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + iteration % 26), static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8);
@@ -705,10 +705,10 @@ case 233:
   BENCH_LOG("Market data #233 limit: %c | level: %f | retry: %c", static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8, static_cast<char>('A' + iteration % 26));
   break;
 case 234:
-  BENCH_LOG("#234 worker: %lu, ask: %ld, quantity: %c", iteration, -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26));
+  BENCH_LOG("#234 worker: %" PRIu64 ", ask: %" PRId64 ", quantity: %c", iteration, -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26));
   break;
 case 235:
-  BENCH_LOG("Event #235 session: %f | gap: %ld | worker: %c | position: %f | order: %f", static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8);
+  BENCH_LOG("Event #235 session: %f | gap: %" PRId64 " | worker: %c | position: %f | order: %f", static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8);
   break;
 case 236:
   BENCH_LOG("Event #236 bytes: %f worker: %f price: %s sequence: %u venue: %u", static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8, bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
@@ -717,55 +717,55 @@ case 237:
   BENCH_LOG("Risk check #237 limit: %c, side: %c, book: %s", static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26), bench_symbols[iteration & 7]);
   break;
 case 238:
-  BENCH_LOG("#238 spread: %s order: %lu session: %lu side: %s symbol: %lu", bench_symbols[iteration & 7], iteration, iteration, bench_symbols[iteration & 7], iteration);
+  BENCH_LOG("#238 spread: %s order: %" PRIu64 " session: %" PRIu64 " side: %s symbol: %" PRIu64 "", bench_symbols[iteration & 7], iteration, iteration, bench_symbols[iteration & 7], iteration);
   break;
 case 239:
-  BENCH_LOG("Market data #239 spread: %s | level: %u | depth: %lu | cancel: %s", bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3), iteration, bench_symbols[iteration & 7]);
+  BENCH_LOG("Market data #239 spread: %s | level: %u | depth: %" PRIu64 " | cancel: %s", bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3), iteration, bench_symbols[iteration & 7]);
   break;
 case 240:
   BENCH_LOG("Market data #240 cancel: %u", static_cast<uint32_t>(iteration * 3));
   break;
 case 241:
-  BENCH_LOG("Session #241 request: %ld | retry: %ld | fill: %u | book: %u", -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
+  BENCH_LOG("Session #241 request: %" PRId64 " | retry: %" PRId64 " | fill: %u | book: %u", -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
   break;
 case 242:
-  BENCH_LOG("#242 message: %lu | retry: %lu", iteration, iteration);
+  BENCH_LOG("#242 message: %" PRIu64 " | retry: %" PRIu64 "", iteration, iteration);
   break;
 case 243:
-  BENCH_LOG("Session #243 worker: %s | retry: %ld | level: %u | bid: %u", bench_symbols[iteration & 7], -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
+  BENCH_LOG("Session #243 worker: %s | retry: %" PRId64 " | level: %u | bid: %u", bench_symbols[iteration & 7], -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
   break;
 case 244:
   BENCH_LOG("Order update #244 side: %c | venue: %f | retry: %s", static_cast<char>('A' + iteration % 26), static_cast<double>(iteration) / 8, bench_symbols[iteration & 7]);
   break;
 case 245:
-  BENCH_LOG("Session #245 depth: %lu level: %u", iteration, static_cast<uint32_t>(iteration * 3));
+  BENCH_LOG("Session #245 depth: %" PRIu64 " level: %u", iteration, static_cast<uint32_t>(iteration * 3));
   break;
 case 246:
-  BENCH_LOG("Market data #246 sequence: %s cancel: %c risk: %lu book: %lu request: %u", bench_symbols[iteration & 7], static_cast<char>('A' + iteration % 26), iteration, iteration, static_cast<uint32_t>(iteration * 3));
+  BENCH_LOG("Market data #246 sequence: %s cancel: %c risk: %" PRIu64 " book: %" PRIu64 " request: %u", bench_symbols[iteration & 7], static_cast<char>('A' + iteration % 26), iteration, iteration, static_cast<uint32_t>(iteration * 3));
   break;
 case 247:
-  BENCH_LOG("Risk check #247 bytes: %s, venue: %ld, request: %ld, spread: %ld, risk: %lu", bench_symbols[iteration & 7], -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration), iteration);
+  BENCH_LOG("Risk check #247 bytes: %s, venue: %" PRId64 ", request: %" PRId64 ", spread: %" PRId64 ", risk: %" PRIu64 "", bench_symbols[iteration & 7], -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration), iteration);
   break;
 case 248:
-  BENCH_LOG("Risk check #248 quantity: %lu | depth: %ld", iteration, -static_cast<int64_t>(iteration));
+  BENCH_LOG("Risk check #248 quantity: %" PRIu64 " | depth: %" PRId64 "", iteration, -static_cast<int64_t>(iteration));
   break;
 case 249:
-  BENCH_LOG("Order update #249 bid: %lu sequence: %lu symbol: %ld session: %f price: %ld", iteration, iteration, -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration));
+  BENCH_LOG("Order update #249 bid: %" PRIu64 " sequence: %" PRIu64 " symbol: %" PRId64 " session: %f price: %" PRId64 "", iteration, iteration, -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration));
   break;
 case 250:
-  BENCH_LOG("#250 symbol: %lu | sequence: %u | quantity: %lu | price: %s | depth: %u", iteration, static_cast<uint32_t>(iteration * 3), iteration, bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3));
+  BENCH_LOG("#250 symbol: %" PRIu64 " | sequence: %u | quantity: %" PRIu64 " | price: %s | depth: %u", iteration, static_cast<uint32_t>(iteration * 3), iteration, bench_symbols[iteration & 7], static_cast<uint32_t>(iteration * 3));
   break;
 case 251:
   BENCH_LOG("Order update #251 gap: %c", static_cast<char>('A' + iteration % 26));
   break;
 case 252:
-  BENCH_LOG("Session #252 limit: %s bid: %lu latency: %f ask: %ld bytes: %c", bench_symbols[iteration & 7], iteration, static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26));
+  BENCH_LOG("Session #252 limit: %s bid: %" PRIu64 " latency: %f ask: %" PRId64 " bytes: %c", bench_symbols[iteration & 7], iteration, static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), static_cast<char>('A' + iteration % 26));
   break;
 case 253:
-  BENCH_LOG("Order update #253 depth: %c fill: %ld", static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration));
+  BENCH_LOG("Order update #253 depth: %c fill: %" PRId64 "", static_cast<char>('A' + iteration % 26), -static_cast<int64_t>(iteration));
   break;
 case 254:
-  BENCH_LOG("Risk check #254 risk: %u request: %ld", static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration));
+  BENCH_LOG("Risk check #254 risk: %u request: %" PRId64 "", static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration));
   break;
 case 255:
   BENCH_LOG("#255 count: %s | order: %c | sequence: %c | limit: %u", bench_symbols[iteration & 7], static_cast<char>('A' + iteration % 26), static_cast<char>('A' + iteration % 26), static_cast<uint32_t>(iteration * 3));
