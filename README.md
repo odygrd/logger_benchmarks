@@ -69,13 +69,21 @@ For each selected dependency, the updater:
 2. resolves the latest commit from the configured update branch
 3. uses `origin/master` by default, unless a dependency declares `"update_branch"` in `vendor_manifest.json`
 4. falls back to the remote default branch if the selected branch does not exist
-5. replaces the vendored directory with the raw upstream snapshot
+5. replaces the vendored directory with the upstream snapshot and applies the patches in `vendor_patches/<name>/`; a
+   patch that no longer applies stops the update and leaves that directory unchanged
 6. writes the resolved commit back to `vendor_manifest.json`
 7. stages the affected manifest and vendor paths so `git commit` can include them directly
 
 Dependencies with `"skip_update": true` in `vendor_manifest.json` are left on their pinned refs during
 `--update`. `fmt` currently stays pinned to the upstream `12.2.1` release.
 `spdlog` currently tracks `origin/v1.x` during `--update`.
+
+Quill stays pinned too, as its results belong to one commit. Move it to the commit being released, which copies its
+headers and CMake files only (`"paths"` in the manifest):
+
+```bash
+python3 tools/update_vendor.py sync quill --ref <commit, tag or branch as origin/<name>>
+```
 
 You can also update a single dependency:
 
@@ -97,7 +105,16 @@ python3 tools/update_vendor.py sync fmtlog -update
 Treat every `target_dir` listed in `vendor_manifest.json` as vendor-owned. Local fixes should live in
 `vendor_patches/<name>/`, not as undocumented manual edits inside vendored source trees.
 If you intentionally change a vendored tree and want to re-record that delta, run `capture-patch`.
-The `--update` path does not reapply or refresh `vendor_patches`; it stages the raw upstream tree.
+
+### Add A Library
+
+A library is updated with the others once it has an entry in `vendor_manifest.json`. A library that uses another one,
+such as CppLogging, which uses CppCommon, needs an entry for both. Then add:
+
+1. its target in `cmake/ThirdPartyDependencies.cmake`, called from `CMakeLists.txt`
+2. its latency and throughput benchmarks under `benchmarks/`; `tools/run_all.py` finds the binaries by itself
+3. its name, link and logger names in `tools/generate_tables.py`
+4. its settings in the sections below, where they differ from the other libraries
 
 ## Benchmarks
 
