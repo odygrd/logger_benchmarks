@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
-project(logger_benchmarks LANGUAGES CXX)
+# haclog is written in C
+project(logger_benchmarks LANGUAGES C CXX)
 
 set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
 if(POLICY CMP0074)
@@ -66,6 +67,9 @@ if(NOT WIN32)
     logger_benchmarks_add_xtr()
 endif()
 logger_benchmarks_add_bqlog()
+logger_benchmarks_add_cpplogging()
+logger_benchmarks_add_haclog()
+logger_benchmarks_add_lwlog()
 logger_benchmarks_add_boost_log()
 
 add_subdirectory(benchmarks)

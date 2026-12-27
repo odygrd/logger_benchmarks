@@ -12,7 +12,7 @@ Every library writes the same messages. Libraries take their arguments in differ
 file is generated per call style:
 
 - fmt.inc: BENCH_LOG("text {}", args...), for libraries with {fmt} style format strings
-- printf.inc: BENCH_LOG("text %lu", args...), with C conversions, for PlatformLab NanoLog
+- printf.inc: BENCH_LOG("text %u", args...), with C conversions, for PlatformLab NanoLog and haclog
 - reckless.inc: BENCH_LOG("text %d", args...), with the conversions Reckless accepts
 - stream.inc: BENCH_LOG_STREAM(<< "text " << arg ...), for stream style libraries
 
@@ -38,8 +38,8 @@ SEPARATORS = [" ", ", ", " | "]
 # The argument types an application commonly logs, all derived from the iteration:
 # (expression, C conversion, Reckless conversion)
 ARGUMENTS = [
-    ("iteration", "%lu", "%d"),
-    ("-static_cast<int64_t>(iteration)", "%ld", "%d"),
+    ("iteration", '%" PRIu64 "', "%d"),
+    ("-static_cast<int64_t>(iteration)", '%" PRId64 "', "%d"),
     ("static_cast<double>(iteration) / 8", "%f", "%f"),
     ("bench_symbols[iteration & 7]", "%s", "%s"),
     ("static_cast<char>('A' + iteration % 26)", "%c", "%s"),

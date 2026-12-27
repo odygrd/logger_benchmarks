@@ -144,6 +144,21 @@ add_call_site_latency_benchmark(bqlog DISABLED
   LIBRARIES bqlog Threads::Threads
   PAYLOADS int_int_double int_int_largestr multi_str many_sites)
 
+# CppLogging has no std::vector support
+add_call_site_latency_benchmark(cpplogging DISABLED
+  SOURCE benchmark_cpplogging_call_site_latency.cpp SETUP benchmark_cpplogging_call_site_latency_setup.cpp
+  LIBRARIES cpplogging PAYLOADS int_int_double int_int_largestr multi_str many_sites)
+
+# haclog has no std::vector support
+add_call_site_latency_benchmark(haclog DISABLED
+  SOURCE benchmark_haclog_call_site_latency.cpp SETUP benchmark_haclog_call_site_latency_setup.cpp
+  LIBRARIES haclog PAYLOADS int_int_double int_int_largestr multi_str many_sites)
+
+# lwlog has no std::vector support
+add_call_site_latency_benchmark(lwlog DISABLED
+  SOURCE benchmark_lwlog_call_site_latency.cpp SETUP benchmark_lwlog_call_site_latency_setup.cpp
+  LIBRARIES lwlog PAYLOADS int_int_double int_int_largestr multi_str many_sites)
+
 add_call_site_latency_benchmark(boost_log DISABLED
   SOURCE benchmark_boost_log_call_site_latency.cpp
   SETUP benchmark_boost_log_call_site_latency_setup.cpp LIBRARIES boost_log Threads::Threads)

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cinttypes> // PRIu64 and PRId64, in many_statements/printf.inc
 #include <cstddef>
 #include <cstdint>
 
