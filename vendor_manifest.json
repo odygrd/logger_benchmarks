@@ -5,7 +5,12 @@
       "repo_url": "https://github.com/odygrd/quill.git",
       "ref": "33a53da95fc1d9106ff7371e0d857698293aaa46",
       "target_dir": "quill",
-      "skip_update": true
+      "skip_update": true,
+      "paths": [
+        "CMakeLists.txt",
+        "cmake",
+        "include"
+      ]
     },
     {
       "name": "Iyengar_NanoLog",

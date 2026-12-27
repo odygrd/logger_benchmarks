@@ -10,7 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 
@@ -22,6 +22,8 @@ class Dependency:
     target_dir: Path
     skip_update: bool = False
     update_branch: str | None = None
+    # Only these files and directories of the repository, everything when empty
+    paths: tuple[str, ...] = ()
 
 
 def repo_root() -> Path:
@@ -60,6 +62,7 @@ def load_manifest() -> tuple[dict, list[Dependency]]:
             target_dir=Path(entry["target_dir"]),
             skip_update=entry.get("skip_update", False),
             update_branch=entry.get("update_branch"),
+            paths=tuple(entry.get("paths", ())),
         )
         for entry in raw_manifest["dependencies"]
     ]
@@ -95,10 +98,10 @@ def resolve_ref(dep: Dependency, override_ref: str | None = None) -> str:
     return result.stdout.strip()
 
 
-def export_ref(cache_dir: Path, commit: str, destination: Path) -> None:
+def export_ref(dep: Dependency, commit: str, destination: Path) -> None:
     destination.mkdir(parents=True, exist_ok=True)
     archive = subprocess.Popen(
-        ["git", "-C", str(cache_dir), "archive", commit],
+        ["git", "-C", str(cache_root() / dep.name), "archive", commit, *dep.paths],
         stdout=subprocess.PIPE,
     )
     try:
@@ -234,14 +237,13 @@ def capture_patch(dep: Dependency, commit: str) -> Path | None:
     if not target_dir.exists():
         raise SystemExit(f"cannot capture patch for missing target directory: {dep.target_dir}")
 
-    cache_dir = cache_root() / dep.name
     patch_dir = patches_root() / dep.name
     patch_dir.mkdir(parents=True, exist_ok=True)
     patch_path = patch_dir / "0001-local.patch"
 
     with tempfile.TemporaryDirectory(prefix=f"{dep.name}-capture-", dir=repo_root()) as temp_dir:
         work_dir = Path(temp_dir) / "work"
-        export_ref(cache_dir, commit, work_dir)
+        export_ref(dep, commit, work_dir)
 
         run(["git", "init"], cwd=work_dir, capture_output=True)
         run(["git", "config", "user.name", "vendor-sync"], cwd=work_dir)
@@ -281,7 +283,7 @@ def capture_patch(dep: Dependency, commit: str) -> Path | None:
     return None
 
 
-def sync_dependency(dep: Dependency, commit: str, *, apply_local_patches: bool = True) -> None:
+def sync_dependency(dep: Dependency, commit: str, *, warn_without_patches: bool = True) -> None:
     root = repo_root()
     target_dir = (root / dep.target_dir).resolve()
     if root not in target_dir.parents and target_dir != root:
@@ -295,12 +297,18 @@ def sync_dependency(dep: Dependency, commit: str, *, apply_local_patches: bool =
     if staging_dir.exists():
         shutil.rmtree(staging_dir)
 
-    cache_dir = cache_root() / dep.name
     print(f"[export] {dep.name}: {commit} -> {dep.target_dir}")
-    export_ref(cache_dir, commit, staging_dir)
-    patch_count = apply_patches(dep, staging_dir) if apply_local_patches else 0
+    export_ref(dep, commit, staging_dir)
+    try:
+        patch_count = apply_patches(dep, staging_dir)
+    except subprocess.CalledProcessError:
+        shutil.rmtree(staging_dir)
+        raise SystemExit(
+            f"{dep.name}: a patch in vendor_patches/{dep.name} does not apply to {commit}, {dep.target_dir} is unchanged. "
+            f"Delete the patch if upstream has the fix, or rewrite it for the new version."
+        ) from None
     preserve_tracked_file_format(dep, staging_dir)
-    if patch_count == 0 and target_dir.exists() and apply_local_patches:
+    if patch_count == 0 and target_dir.exists() and warn_without_patches:
         print(
             f"[warning] {dep.name}: no local patch files recorded; sync will replace {dep.target_dir} with the raw upstream snapshot",
             file=sys.stderr,
@@ -397,19 +405,15 @@ def cmd_sync(args: argparse.Namespace, raw_manifest: dict, all_dependencies: lis
                 preferred_branch = dep.update_branch or args.branch
                 resolved, source_ref = resolve_remote_tip(dep, preferred_branch)
                 print(f"[updated] {dep.name}: {source_ref} -> {resolved}")
-                dep = Dependency(
-                    dep.name, dep.repo_url, resolved, dep.target_dir, dep.skip_update, dep.update_branch
-                )
+                dep = replace(dep, ref=resolved)
         else:
             resolved = resolve_ref(dep, args.ref)
             print(f"[resolved] {dep.name}: {(args.ref or dep.ref)} -> {resolved}")
 
         if args.ref:
-            dep = Dependency(
-                dep.name, dep.repo_url, resolved, dep.target_dir, dep.skip_update, dep.update_branch
-            )
+            dep = replace(dep, ref=resolved)
 
-        sync_dependency(dep, resolved, apply_local_patches=not args.update)
+        sync_dependency(dep, resolved, warn_without_patches=not args.update)
 
         if args.ref or (args.update and not dep.skip_update):
             update_manifest_ref(raw_manifest, dep.name, resolved)
