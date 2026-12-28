@@ -1,0 +1,22 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\call_site_latency\benchmark_quill_unbounded_call_site_latency_disabled.exe
+pass: 1
+seed: 694935531
+position: 13
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Thread Count 1 - Total messages 2500000 - Logger: Quill - Benchmark: Caller Thread Latency, Unbounded - [benchmark_type: int_int_double] - Scenario: disabled_hot
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  0.2  |  0.2  |  0.4  |  0.4  |  0.5  |  0.7  |  19.7  |
+
+Cold cache check: sweeping 8192 KiB in the default allocation, a line read before the sweep reloads in 11.0457 ns (median)
+Thread Count 1 - Total messages 20500 - Logger: Quill - Benchmark: Caller Thread Latency, Unbounded - [benchmark_type: int_int_double] - Scenario: disabled_cold
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  49.9  |  64.6  |  67.3  |  68.9  |  81.4  |  153.5  |  9517.7  |
+
+
+exit code: 0
+wall time: 3.7 s
+delivery: not checked, disabled statements write nothing
+log file: benchmark_quill_unbounded_call_site_latency.log 206 bytes

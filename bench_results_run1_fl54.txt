@@ -1,0 +1,19 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\call_site_latency\benchmark_quill_with_functions_unbounded_call_site_latency_disabled_argument.exe
+pass: 1
+seed: 2023835679
+position: 54
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Thread Count 1 - Total messages 2500000 - Logger: Quill - Benchmark: Caller Thread Latency, Macro Free Mode - [benchmark_type: int_int_double] - Scenario: disabled_argument
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  83.2  |  83.2  |  85.5  |  86.9  |  89.5  |  119.3  |  143.5  |
+
+Disabled argument: evaluated, computed 2500000 times in 2500000 calls
+
+
+exit code: 0
+wall time: 1.5 s
+delivery: not checked, disabled statements write nothing
+log file: benchmark_quill_functions_unbounded_call_site_latency.log 118 bytes

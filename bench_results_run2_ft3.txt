@@ -1,0 +1,50 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\backend_total_time\BENCHMARK_quill_backend_total_time_4_threads.exe
+pass: 2
+seed: 2819361346
+position: 3
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+throughput is 4.05 million msgs/sec average, total time elapsed: 988 ms, producer threads: 4, producers done after: 51 ms, log file size 433.64 MB, expected log lines: 4000006
+
+
+stderr:
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 256 KiB (previously 128 KiB) from thread 5316
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 256 KiB (previously 128 KiB) from thread 38928
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 256 KiB (previously 128 KiB) from thread 38444
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 256 KiB (previously 128 KiB) from thread 34516
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 512 KiB (previously 256 KiB) from thread 38444
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 512 KiB (previously 256 KiB) from thread 34516
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 512 KiB (previously 256 KiB) from thread 5316
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 512 KiB (previously 256 KiB) from thread 38928
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 1024 KiB (previously 512 KiB) from thread 38444
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 1024 KiB (previously 512 KiB) from thread 34516
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 1024 KiB (previously 512 KiB) from thread 38928
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 1024 KiB (previously 512 KiB) from thread 5316
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 2048 KiB (previously 1024 KiB) from thread 34516
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 2048 KiB (previously 1024 KiB) from thread 38928
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 2048 KiB (previously 1024 KiB) from thread 5316
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 2048 KiB (previously 1024 KiB) from thread 38444
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 4096 KiB (previously 2048 KiB) from thread 38928
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 4096 KiB (previously 2048 KiB) from thread 34516
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 4096 KiB (previously 2048 KiB) from thread 5316
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 4096 KiB (previously 2048 KiB) from thread 38444
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 8192 KiB (previously 4096 KiB) from thread 34516
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 8192 KiB (previously 4096 KiB) from thread 38928
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 8192 KiB (previously 4096 KiB) from thread 5316
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 8192 KiB (previously 4096 KiB) from thread 38444
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 16384 KiB (previously 8192 KiB) from thread 38444
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 16384 KiB (previously 8192 KiB) from thread 5316
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 16384 KiB (previously 8192 KiB) from thread 38928
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 16384 KiB (previously 8192 KiB) from thread 34516
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 32768 KiB (previously 16384 KiB) from thread 38444
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 32768 KiB (previously 16384 KiB) from thread 38928
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 32768 KiB (previously 16384 KiB) from thread 34516
+20:56:50 Quill INFO: Allocated a new SPSC queue with a capacity of 32768 KiB (previously 16384 KiB) from thread 5316
+
+
+exit code: 0
+wall time: 1.5 s
+delivery: benchmark_quill_backend_total_time.log lines 4000006, expected == 4000006: OK
+log file: benchmark_quill_backend_total_time.log 454700191 bytes

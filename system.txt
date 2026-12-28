@@ -1,0 +1,12 @@
+Windows 11 Home 26H2, build 10.0.26300.10253
+CPU: Intel Core i5-12600K; memory: 2 x 16 GB at 4800 MT/s
+Compiler: MSVC 19.44.35217 (Visual Studio 2022), x64
+Build: Ninja, CMAKE_BUILD_TYPE=Release, default flags of the repository (/arch:AVX2)
+Boost: 1.93.0
+Power plan: Balanced (381b4222-f694-41f0-9685-ff5bb260df2e)
+Python: 3.12.15
+logger_benchmarks: 485ee7fe08b828b71196a55459ab45b4f5f49138, Quill 38d26b84
+Seeds: throughput 2819361346, latency 2023835679, repeat 694935531, repeat of the disturbed binary 699477117
+Other programs open during the run, idle: two IDEs, desktop utilities. About 5% total CPU load before the run.
+windows.json is the best of the three main passes only (tags ft and fl); the files in repeat/ are not in it.
+The checkout path in the raw files is replaced with C:\path\to\logger_benchmarks.
