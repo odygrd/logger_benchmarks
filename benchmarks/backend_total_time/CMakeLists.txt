@@ -18,6 +18,7 @@ add_executable(BENCHMARK_quill_bounded_blocking_backend_total_time quill_backend
 target_compile_definitions(BENCHMARK_quill_bounded_blocking_backend_total_time PRIVATE BENCH_QUILL_BOUNDED_BLOCKING)
 target_link_libraries(BENCHMARK_quill_bounded_blocking_backend_total_time quill fmt::fmt)
 add_throughput_benchmark(quill_with_functions quill_with_functions_backend_total_time.cpp quill fmt::fmt)
+add_throughput_benchmark(quill_compact quill_compact_backend_total_time.cpp quill fmt::fmt)
 add_throughput_benchmark(fmtlog fmtlog_backend_total_time.cpp fmtlog fmt::fmt)
 add_throughput_benchmark(spdlog spdlog_backend_total_time.cpp spdlog fmt::fmt Threads::Threads)
 

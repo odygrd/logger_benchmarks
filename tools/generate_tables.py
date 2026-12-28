@@ -89,12 +89,14 @@ LATENCY_LOGGER_MAP = {
 
 BACKEND_LOGGER_MAP = {
     "BENCHMARK_ms_binlog_backend_total_time": {
-        "name": "MS BinLog (binary log)",
+        "name": "MS BinLog",
         "url": "https://github.com/Morgan-Stanley/binlog",
+        "binary": True,
     },
     "BENCHMARK_bqlog_binary_backend_total_time": {
-        "name": "BqLog (binary log)",
+        "name": "BqLog",
         "url": "https://github.com/Tencent/BqLog",
+        "binary": True,
     },
     "BENCHMARK_xtr_backend_total_time": {
         "name": "XTR",
@@ -116,6 +118,11 @@ BACKEND_LOGGER_MAP = {
         "name": "Reckless",
         "url": "https://github.com/mattiasflodin/reckless",
     },
+    "BENCHMARK_quill_compact_backend_total_time": {
+        "name": "Quill - Compact Log",
+        "url": "https://github.com/odygrd/quill",
+        "binary": True,
+    },
     "BENCHMARK_quill_with_functions_backend_total_time": {
         "name": QUILL_MACRO_FREE_MODE,
         "url": "https://github.com/odygrd/quill",
@@ -129,8 +136,9 @@ BACKEND_LOGGER_MAP = {
         "url": "https://github.com/chronoxor/CppLogging",
     },
     "BENCHMARK_cpplogging_binary_backend_total_time": {
-        "name": "CppLogging (binary log)",
+        "name": "CppLogging",
         "url": "https://github.com/chronoxor/CppLogging",
+        "binary": True,
     },
     "BENCHMARK_haclog_backend_total_time": {
         "name": "haclog",
@@ -145,8 +153,9 @@ BACKEND_LOGGER_MAP = {
         "url": "https://www.boost.org",
     },
     "BENCHMARK_nanolog_backend_total_time": {
-        "name": "PlatformLab NanoLog (binary log)",
+        "name": "PlatformLab NanoLog",
         "url": "https://github.com/PlatformLab/NanoLog",
+        "binary": True,
     },
     "BENCHMARK_iyengar_nanolog_backend_total_time": {
         "name": "Iyengar NanoLog",
@@ -154,23 +163,8 @@ BACKEND_LOGGER_MAP = {
     },
 }
 
-README_THROUGHPUT_LOGGERS = {
-    "MS BinLog (binary log)",
-    "PlatformLab NanoLog (binary log)",
-    "BqLog (binary log)",
-    "XTR",
-    "Quill",
-    "spdlog",
-    "fmtlog",
-    "Reckless",
-    QUILL_MACRO_FREE_MODE,
-    "BqLog",
-    "CppLogging",
-    "CppLogging (binary log)",
-    "haclog",
-    "lwlog",
-    "Boost.Log",
-}
+# Not published: it has no call that waits until every message is written
+UNPUBLISHED_THROUGHPUT_LOGGERS = {"Iyengar NanoLog"}
 
 LATENCY_SECTION_METADATA = {
     "int_int_double": {
@@ -391,12 +385,15 @@ def parse_backend_bench(bench_path: str, content: str) -> dict | None:
         return None
 
     producers = re.search(r"producers done after: (\d+) ms", content)
+    sizes = [int(size) for size in re.findall(r"^log file: .+ (\d+) bytes$", content, re.MULTILINE)]
     return {
         "logger": logger_info["name"],
         "threads": threads,
+        "binary": logger_info.get("binary", False),
         "throughput": float(match.group(1)),
         "elapsed_ms": float(match.group(2)),
         "producers_ms": float(producers.group(1)) if producers else None,
+        "file_bytes": sum(sizes) if sizes else None,
     }
 
 
@@ -470,7 +467,7 @@ def collect_backend_results(stat: str = "mean") -> dict:
 
         result = parse_backend_bench(bench_path, content)
         if result:
-            samples[result["threads"]][result["logger"]].append(result)
+            samples[(result["threads"], result["binary"])][result["logger"]].append(result)
 
     def best(results_list):
         # The single run with the highest throughput
@@ -480,7 +477,7 @@ def collect_backend_results(stat: str = "mean") -> dict:
     for key, logger_results in samples.items():
         for logger, results_list in logger_results.items():
             combined[key][logger] = combine(
-                results_list, ("throughput", "elapsed_ms", "producers_ms"), stat, best
+                results_list, ("throughput", "elapsed_ms", "producers_ms", "file_bytes"), stat, best
             )
 
     return combined
@@ -581,43 +578,40 @@ def format_latency_table(results: dict, scenario: str, payload: str, thread_coun
     return f"{title}\n\n" + render_table(columns, cells, 73, widths)
 
 
-def throughput_rows(results: dict, threads: int) -> list[dict]:
+def throughput_rows(results: dict, threads: int, binary: bool) -> list[dict]:
     """
     The rows of one throughput table, fastest first
     """
-    rows = []
+    urls = {info["name"]: info["url"] for info in BACKEND_LOGGER_MAP.values()}
+    keys = ("throughput", "elapsed_ms", "producers_ms", "file_bytes", "runs")
 
-    for logger, data in results.get(threads, {}).items():
-        if logger not in README_THROUGHPUT_LOGGERS:
-            continue
-
-        for logger_info in BACKEND_LOGGER_MAP.values():
-            if logger_info["name"] == logger:
-                rows.append({"name": logger_info["name"], "url": logger_info["url"], **data})
-                break
-
+    rows = [{"name": logger, "url": urls[logger], **{key: data[key] for key in keys}}
+            for logger, data in results.get((threads, binary), {}).items()
+            if logger not in UNPUBLISHED_THROUGHPUT_LOGGERS]
     rows.sort(key=lambda row: (-row["throughput"], row["name"]))
     return rows
 
 
-def format_throughput_table(results: dict, threads: int) -> str:
-    rows = throughput_rows(results, threads)
+def format_throughput_table(results: dict, threads: int, binary: bool) -> str:
+    rows = throughput_rows(results, threads, binary)
     if not rows:
         return ""
 
-    title = "1 Producer Thread" if threads == 1 else f"{threads} Producer Threads"
-    columns = ["Library", "million msg/second", "elapsed time", "producers done"]
+    title = f"{'Binary' if binary else 'Text'} log, {threads} producer thread{'s' if threads > 1 else ''}"
+    columns = ["Library", "million msg/second", "elapsed time", "producers done", "file size"]
     cells = []
     for row in rows:
-        producers = f"{row['producers_ms']:.0f} ms" if row.get("producers_ms") is not None else "-"
-        cells.append([link(row["name"], row["url"]), f"{row['throughput']:.2f}", f"{row['elapsed_ms']:.0f} ms", producers])
-    return f"**{title}**\n\n" + render_table(columns, cells, 74, [18, 12, 14])
+        producers = f"{row['producers_ms']:.0f} ms" if row["producers_ms"] is not None else "-"
+        size = f"{row['file_bytes'] / 1e6:.1f} MB" if row["file_bytes"] is not None else "-"
+        cells.append([link(row["name"], row["url"]), f"{row['throughput']:.2f}", f"{row['elapsed_ms']:.0f} ms",
+                      producers, size])
+    return f"**{title}**\n\n" + render_table(columns, cells, 74, [18, 12, 14, 10])
 
 
 def results_json(latency_results: dict, backend_results: dict, stat: str) -> dict:
     """
     Every table as data: the rows of each latency table by scenario, payload and threads, and of each
-    throughput table by producer threads
+    throughput table by kind of log file and producer threads
     """
     latency = []
     for scenario in list(SCENARIOS) + list(DISABLED_SCENARIOS):
@@ -628,10 +622,11 @@ def results_json(latency_results: dict, backend_results: dict, stat: str) -> dic
                     latency.append({"scenario": scenario, "payload": payload, "threads": threads, "rows": rows})
 
     throughput = []
-    for threads in (1, 4):
-        rows = throughput_rows(backend_results, threads)
-        if rows:
-            throughput.append({"threads": threads, "rows": rows})
+    for binary in (False, True):
+        for threads in (1, 4):
+            rows = throughput_rows(backend_results, threads, binary)
+            if rows:
+                throughput.append({"output": "binary" if binary else "text", "threads": threads, "rows": rows})
 
     return {"stat": stat, "percentiles": list(PERCENTILES), "latency": latency, "throughput": throughput}
 
@@ -684,7 +679,8 @@ def main() -> None:
         print(heading("Disabled Statement", 2) + "\n")
         print("\n".join(disabled))
 
-    throughput = [format_throughput_table(backend_results, threads) for threads in (1, 4)]
+    throughput = [format_throughput_table(backend_results, threads, binary)
+                  for binary in (False, True) for threads in (1, 4)]
     throughput = [table for table in throughput if table]
     if throughput:
         print(heading("Throughput", 2) + "\n")

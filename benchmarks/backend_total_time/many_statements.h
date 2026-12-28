@@ -4,6 +4,9 @@
 #include <cinttypes> // PRIu64 and PRId64, in many_statements/printf.inc
 #include <cstddef>
 #include <cstdint>
+#include <random>
+#include <string>
+#include <vector>
 
 /**
  * The throughput benchmarks log 256 distinct statements of one to five mixed arguments, in the order
@@ -28,4 +31,47 @@ inline std::array<uint8_t, 65536> const bench_statement_order = []()
     statement = static_cast<uint8_t>(state % 256);
   }
   return order;
+}();
+
+/**
+ * The arguments of each iteration, random but the same in every run, computed before timing starts:
+ * integers with any number of bits, doubles of which half are decimals such as 101.37 and half use
+ * all their digits, and strings of 1 to 32 letters. Each argument of a statement has its own.
+ * Their number is a prime, so a statement seldom has the same arguments again.
+ */
+struct BenchArguments
+{
+  std::string text;
+  uint64_t unsigned_integer;
+  int64_t signed_integer;
+  double number;
+  uint32_t small_integer;
+  char letter;
+};
+
+inline std::vector<BenchArguments> const bench_arguments = []()
+{
+  std::mt19937_64 random;
+  std::vector<BenchArguments> arguments(1021 * 5 + 5);
+  for (BenchArguments& args : arguments)
+  {
+    args.unsigned_integer = random();
+    args.unsigned_integer >>= random() % 64;
+    args.signed_integer = static_cast<int64_t>(random());
+    args.signed_integer /= int64_t{1} << (random() % 63);
+    args.small_integer = static_cast<uint32_t>(random());
+    args.small_integer >>= random() % 32;
+    args.number = static_cast<double>(random() % 1000000) / 100;
+    if (random() % 2 == 0)
+    {
+      args.number = static_cast<double>(random() >> 11) / 1e12;
+    }
+    size_t const length = 1 + random() % 32;
+    for (size_t i = 0; i < length; ++i)
+    {
+      args.text += static_cast<char>('a' + random() % 26);
+    }
+    args.letter = static_cast<char>('A' + random() % 26);
+  }
+  return arguments;
 }();

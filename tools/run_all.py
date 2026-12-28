@@ -8,8 +8,9 @@ pass, for tools/generate_tables.py.
 - Dirty pages are written back (os.sync) between binaries, so one benchmark's log file is not
   written to disk during the next benchmark.
 - Every results file starts with the system configuration and ends with a delivery check: the
-  lines of each text log the benchmark wrote, against the lines it should have written. The log
-  files are deleted afterwards.
+  lines of each text log the benchmark wrote, against the lines it should have written. The size of
+  each log file comes last, measured after the benchmark has ended and closed it. The log files are
+  deleted afterwards.
 """
 
 from __future__ import annotations
@@ -288,6 +289,8 @@ def main() -> int:
                     output.write(f"\nstderr:\n{result.stderr}\n")
                 output.write(f"\nexit code: {result.returncode}\nwall time: {time.time() - start:.1f} s\n")
                 output.write("\n".join(report) + "\n")
+                for path in sorted(written):
+                    output.write(f"log file: {path.name} {path.stat().st_size} bytes\n")
 
             for line in report:
                 if line.endswith("FAIL"):
