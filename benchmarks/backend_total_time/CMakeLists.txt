@@ -21,15 +21,15 @@ add_throughput_benchmark(quill_with_functions quill_with_functions_backend_total
 add_throughput_benchmark(fmtlog fmtlog_backend_total_time.cpp fmtlog fmt::fmt)
 add_throughput_benchmark(spdlog spdlog_backend_total_time.cpp spdlog fmt::fmt Threads::Threads)
 
-if(NOT WIN32)
-    # XTR is Linux only
+if(NOT WIN32 AND NOT BENCH_AARCH64)
+    # XTR is Linux x86-64 only
     add_throughput_benchmark(xtr xtr_backend_total_time.cpp xtr fmt::fmt Threads::Threads)
 endif()
 
 add_throughput_benchmark(ms_binlog ms_binlog_backend_total_time.cpp binlog fmt::fmt)
 
-if(NOT WIN32)
-    # Reckless does not compile with MSVC and the current Windows SDK
+if(NOT WIN32 AND NOT BENCH_AARCH64)
+    # Reckless is x86-64 only and does not compile with MSVC and the current Windows SDK
     add_throughput_benchmark(reckless reckless_backend_total_time.cpp reckless fmt::fmt)
 endif()
 
@@ -38,8 +38,8 @@ if(NOT WIN32)
     add_throughput_benchmark(iyengar_nanolog iyengar_nanolog_backend_total_time.cpp IyengarNanoLog fmt::fmt)
 endif()
 
-if(NOT WIN32)
-    # PlatformLab NanoLog is Linux only
+if(NOT WIN32 AND NOT BENCH_AARCH64)
+    # PlatformLab NanoLog is Linux x86-64 only
     add_throughput_benchmark(nanolog nanolog_backend_total_time.cpp platformlab_nanolog fmt::fmt)
 endif()
 

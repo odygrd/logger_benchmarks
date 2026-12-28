@@ -275,6 +275,15 @@ the Linux and Windows results side by side, from one such file per platform:
 python3 tools/generate_tables.py --stat best --format json > results_linux.json
 ```
 
+## Linux ARM64
+
+The benchmarks also build and run on 64-bit Arm Linux, with the same commands. The compile flags are
+`-march=armv8.2-a`, which every Arm server CPU since Neoverse N1 supports (AWS Graviton2, Ampere Altra), and
+the latency benchmarks read the virtual counter, `CNTVCT_EL0`. Its frequency depends on the machine: check
+the `Timer only` row before comparing single calls.
+
+XTR, PlatformLab NanoLog and Reckless contain x86-64 assembly and are not built.
+
 ## Windows (MSVC)
 
 The benchmarks also build and run on Windows with MSVC. Linux builds are unaffected: every

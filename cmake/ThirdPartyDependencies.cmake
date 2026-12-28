@@ -315,6 +315,8 @@ function(logger_benchmarks_add_haclog)
     # The benchmarks forward __VA_ARGS__ to haclog's macros, and the default preprocessor of MSVC passes it as
     # one argument
     target_compile_options(haclog INTERFACE /Zc:preprocessor)
+  elseif(BENCH_AARCH64)
+    target_compile_options(haclog PRIVATE -march=armv8.2-a)
   else()
     target_compile_options(haclog PRIVATE -m64 -march=x86-64-v3)
   endif()

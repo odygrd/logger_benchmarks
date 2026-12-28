@@ -109,6 +109,12 @@ def system_fingerprint(producer_cpus: list[int] | None, backend_cpu: int | None)
         if line.startswith("model name"):
             cpu_model = line.split(":", 1)[1].strip()
             break
+    else:
+        # AArch64 has no model name there, lscpu looks it up from the CPU part number
+        for line in subprocess.run(["lscpu"], capture_output=True, text=True).stdout.splitlines():
+            if line.startswith("Model name"):
+                cpu_model = line.split(":", 1)[1].strip()
+                break
 
     cpu = producer_cpus[0] if producer_cpus else 1
     lines += [

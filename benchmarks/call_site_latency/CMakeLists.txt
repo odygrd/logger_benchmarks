@@ -88,8 +88,8 @@ add_call_site_latency_benchmark(quill_bounded_huge_pages
   SOURCE benchmark_quill_call_site_latency.cpp SETUP benchmark_quill_call_site_latency_setup.cpp
   LIBRARIES quill SCENARIOS burst DEFINITIONS QUILL_USE_BOUNDED_DROPPING_QUEUE QUILL_USE_HUGE_PAGES)
 
-# PlatformLab NanoLog is Linux only and has no std::vector support
-if (NOT WIN32)
+# PlatformLab NanoLog is Linux x86-64 only and has no std::vector support
+if (NOT WIN32 AND NOT BENCH_AARCH64)
   add_call_site_latency_benchmark(platformlab DISABLED
     SOURCE benchmark_platformlab_nanolog_call_site_latency.cpp
     SETUP benchmark_platformlab_nanolog_call_site_latency_setup.cpp
@@ -104,9 +104,9 @@ if (NOT WIN32)
     LIBRARIES IyengarNanoLog Threads::Threads PAYLOADS int_int_double int_int_largestr multi_str many_sites)
 endif ()
 
-# Reckless does not compile with MSVC and the current Windows SDK, has no std::vector support and
-# no runtime log level
-if (NOT WIN32)
+# Reckless is x86-64 only, does not compile with MSVC and the current Windows SDK, has no std::vector
+# support and no runtime log level
+if (NOT WIN32 AND NOT BENCH_AARCH64)
   add_call_site_latency_benchmark(reckless
     SOURCE benchmark_reckless_call_site_latency.cpp
     SETUP benchmark_reckless_call_site_latency_setup.cpp
@@ -131,8 +131,8 @@ add_call_site_latency_benchmark(fmtlog DISABLED
   SOURCE benchmark_fmtlog_call_site_latency.cpp SETUP benchmark_fmtlog_call_site_latency_setup.cpp
   LIBRARIES fmtlog Threads::Threads)
 
-# XTR is Linux only
-if (NOT WIN32)
+# XTR is Linux x86-64 only
+if (NOT WIN32 AND NOT BENCH_AARCH64)
   add_call_site_latency_benchmark(xtr DISABLED
     SOURCE benchmark_xtr_call_site_latency.cpp SETUP benchmark_xtr_call_site_latency_setup.cpp
     LIBRARIES xtr Threads::Threads)

@@ -280,9 +280,9 @@ public:
     // The speed of the counted loop on this core: the fastest of a few runs
     for (int trial = 0; trial < 3; ++trial)
     {
-      uint64_t const begin = __rdtsc();
+      uint64_t const begin = bench_rdtsc();
       bench_counted_spin(calibration_iterations);
-      uint64_t const elapsed = __rdtsc() - begin;
+      uint64_t const elapsed = bench_rdtsc() - begin;
       _iterations_per_tick =
         std::max(_iterations_per_tick, static_cast<double>(calibration_iterations) / static_cast<double>(elapsed));
     }
@@ -302,7 +302,7 @@ public:
     // overrun it.
     for (;;)
     {
-      uint64_t const now = __rdtsc();
+      uint64_t const now = bench_rdtsc();
       if ((now >= _next) || ((_next - now) <= _fine_wait_ticks + _fine_wait_ticks / 4))
       {
         break;
@@ -317,11 +317,11 @@ public:
         // Follow the speed of the core. The floor keeps one interrupted loop from shrinking the
         // loops that follow it to nothing.
         _iterations_per_tick = std::max(
-          _min_iterations_per_tick, static_cast<double>(iterations) / static_cast<double>(__rdtsc() - now));
+          _min_iterations_per_tick, static_cast<double>(iterations) / static_cast<double>(bench_rdtsc() - now));
       }
     }
 
-    while (__rdtsc() < _next)
+    while (bench_rdtsc() < _next)
     {
     }
     _next += static_cast<uint64_t>(static_cast<double>(_dist(_gen)) * _ticks_per_ns);
@@ -350,7 +350,7 @@ inline void wait_for_all_threads_to_start(std::atomic<size_t>& started_threads, 
   if (started_threads.fetch_add(1, std::memory_order_acq_rel) + 1 == participant_count)
   {
     // The last thread to arrive sets the shared start time, 1 ms from now
-    start_tsc.store(__rdtsc() + static_cast<uint64_t>(1'000'000.0 / ns_rdtsc_tick), std::memory_order_release);
+    start_tsc.store(bench_rdtsc() + static_cast<uint64_t>(1'000'000.0 / ns_rdtsc_tick), std::memory_order_release);
   }
   while (start_tsc.load(std::memory_order_acquire) == 0)
   {

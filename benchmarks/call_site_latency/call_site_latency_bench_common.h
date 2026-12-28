@@ -6,7 +6,7 @@
 
 #if defined(_WIN32)
   #include <intrin.h>
-#else
+#elif !defined(__aarch64__)
   #include <x86intrin.h>
 #endif
 #include <algorithm>
@@ -84,8 +84,23 @@ inline char const* bench_scenario_name() noexcept
 }
 
 /**
- * RDTSC is not a serializing instruction. Fence both sides so the measured logging calls cannot
- * move into or out of the timed region.
+ * The timestamp counter: the TSC on x86-64 and the virtual counter on AArch64. Not serialized, it is
+ * only used to wait for the start time of a sample.
+ */
+inline uint64_t bench_rdtsc() noexcept
+{
+#if defined(__aarch64__)
+  uint64_t timestamp;
+  asm volatile("mrs %0, cntvct_el0" : "=r"(timestamp));
+  return timestamp;
+#else
+  return __rdtsc();
+#endif
+}
+
+/**
+ * Neither RDTSC on x86-64 nor CNTVCT_EL0 on AArch64 is a serializing read. Fence both sides so the
+ * measured logging calls cannot move into or out of the timed region.
  *
  * With GCC and Clang the fences and the read are one asm statement, so the compiler cannot put its
  * own instructions between the read and the fence after it. _mm_lfence() orders only memory
@@ -100,6 +115,10 @@ inline uint64_t serialized_rdtsc() noexcept
   _mm_lfence();
   uint64_t const timestamp = __rdtsc();
   _mm_lfence();
+  return timestamp;
+#elif defined(__aarch64__)
+  uint64_t timestamp;
+  asm volatile("isb\n\tmrs %0, cntvct_el0\n\tisb" : "=r"(timestamp) : : "memory");
   return timestamp;
 #else
   uint64_t low;
@@ -176,7 +195,12 @@ BENCH_NOINLINE inline void bench_touch_thread_state() noexcept
   [[maybe_unused]] volatile char* volatile frame_address = frame;
   [[maybe_unused]] char* volatile tls_address = &bench_thread_local_anchor;
 
+  // MFENCE on x86-64 and DSB on AArch64 wait for the stores to complete
+#if defined(__aarch64__)
+  asm volatile("dsb ish" ::: "memory");
+#else
   _mm_mfence();
+#endif
 }
 
 /**
