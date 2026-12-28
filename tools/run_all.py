@@ -233,9 +233,7 @@ def main() -> int:
         if IS_WINDOWS and max(args.producer_cpus + [args.backend_cpu]) > 63:
             parser.error("Windows can pin only to CPUs 0 to 63, its first processor group")
 
-        # The main thread shares the first caller's CPU: it only waits while the callers run
-        cpus = [args.producer_cpus[0], *args.producer_cpus, args.backend_cpu]
-        environment["BENCH_CPUS"] = ",".join(map(str, cpus))
+        environment["BENCH_CPUS"] = ",".join(map(str, args.producer_cpus + [args.backend_cpu]))
 
     benchmarks = find_benchmarks(args.build_dir, args.scenarios, args.include_huge_pages)
     if args.only:

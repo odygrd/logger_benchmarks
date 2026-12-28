@@ -225,9 +225,9 @@ python3 tools/run_all.py --passes 3 --scenarios single throughput
   written. A `FAIL` is also printed while running. The log files are deleted afterwards unless `--keep-logs` is
   given.
 
-The benchmarks use CPUs 0-5: the main thread runs on CPU 0, or on CPU 1 in the throughput benchmarks, the caller threads
-on CPUs 1-4 and the backend thread on CPU 5. Those CPUs must be available to the process. Do not run anything else on
-the machine at the same time.
+The benchmarks use CPUs 1-5: the caller threads run on CPUs 1-4 and the backend thread on CPU 5. The main thread creates
+the logger on CPU 1 and only waits while the caller threads run. Those CPUs must be available to the process. Do not run
+anything else on the machine at the same time.
 
 `--producer-cpus` and `--backend-cpu` choose other CPUs, on Linux and on Windows, for example to put the caller threads
 on one NUMA node and the backend on another:
@@ -237,7 +237,7 @@ python3 tools/run_all.py --producer-cpus 8-11 --backend-cpu 24
 python3 tools/run_all.py --producer-cpus 0,2,4,6 --backend-cpu 1
 ```
 
-- `--producer-cpus` takes four CPUs, one per caller thread. The main thread, which creates the logger, shares the first.
+- `--producer-cpus` takes four CPUs, one per caller thread. The main thread shares the first.
 - `lscpu -e` shows the NUMA node of each CPU. Many machines with two sockets number the CPUs of the nodes alternately.
 - Set `kernel.numa_balancing=0` on Linux, so the kernel does not move the queues between the nodes during a run.
 - The CPUs and their nodes are written in every results file. Do not mix the files with those of another placement:
@@ -321,7 +321,7 @@ Their targets are not added on Windows and `tools/run_all.py` skips their benchm
 On Windows `tools/run_all.py` starts each benchmark with `HIGH_PRIORITY_CLASS`, and the benchmarks pin their
 threads with `SetThreadAffinityMask`, which reaches only the CPUs 0 to 63 of the first processor group.
 
-The benchmark CPU numbers (0 main thread, 1-4 caller threads, 5 backend thread) are mapped by
+The benchmark CPU numbers (1-4 caller threads, 5 backend thread) are mapped by
 `bench_cpu()` in `benchmarks/bench_platform.h` to the first logical processor of distinct physical
 cores, preferring the highest performance efficiency class (P-cores on hybrid CPUs), so the
 benchmark threads never share an SMT sibling. On Linux `bench_cpu()` is the identity mapping.

@@ -722,8 +722,8 @@ inline void run_benchmark_mode(char const* benchmark_name, SampleMode mode, int3
 {
   size_t const thread_count_size = static_cast<size_t>(thread_count);
 
-  // main thread affinity
-  set_thread_affinity(0);
+  // The main thread shares the first caller's CPU, as it only waits while the callers run
+  set_thread_affinity(1);
 
   double const ns_rdtsc_tick = ns_per_rdtsc_tick();
 

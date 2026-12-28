@@ -29,11 +29,11 @@
 #endif
 
 /**
- * Maps the CPU numbers used by the benchmarks (0 = main thread, 1-4 = caller threads,
- * 5 = backend thread) to an OS logical processor.
+ * Maps the CPU numbers used by the benchmarks (1-4 = caller threads, 5 = backend thread) to an OS
+ * logical processor. The main thread uses CPU 1.
  *
- * The environment variable BENCH_CPUS replaces the mapping with six other CPUs in that order, such
- * as 8,8,9,10,11,24 to put the backend on another NUMA node. tools/run_all.py sets it from
+ * The environment variable BENCH_CPUS replaces the mapping with five other CPUs in that order, such
+ * as 8,9,10,11,24 to put the backend on another NUMA node. tools/run_all.py sets it from
  * --producer-cpus and --backend-cpu.
  *
  * Without it, this is the identity mapping on Linux.
@@ -72,7 +72,7 @@ inline size_t bench_cpu(size_t cpu)
 
   if (!chosen_cpus.empty())
   {
-    return chosen_cpus.at(cpu);
+    return chosen_cpus.at(cpu - 1);
   }
 
 #if defined(_WIN32)
