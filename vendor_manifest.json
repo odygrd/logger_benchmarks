@@ -3,7 +3,7 @@
     {
       "name": "quill",
       "repo_url": "https://github.com/odygrd/quill.git",
-      "ref": "33a53da95fc1d9106ff7371e0d857698293aaa46",
+      "ref": "5e1366560353a85495aaf403690b0c39dd842c9c",
       "target_dir": "quill",
       "skip_update": true,
       "paths": [
