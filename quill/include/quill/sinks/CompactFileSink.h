@@ -8,6 +8,7 @@
 
 #include "quill/backend/CompactLogFormat.h"
 #include "quill/core/Attributes.h"
+#include "quill/core/ByteScan.h"
 #include "quill/core/Filesystem.h"
 #include "quill/core/MacroMetadata.h"
 #include "quill/core/QuillError.h"
@@ -92,20 +93,37 @@ public:
 
     Payload const payload = _payload(record);
     uint32_t const site_id = _define(record, payload);
-    size_t const max_size = _max_record_size(payload);
-    char* const begin =
-      _definitions.empty() ? _reserve_buffered(max_size + detail::compact_escape_slack) : nullptr;
-    size_t const size = begin ? static_cast<size_t>(_put_record(begin, record, site_id, payload) - begin) : 0;
+    size_t const max_size = _max_record_size(payload) + detail::compact_args_padding;
+    size_t const definitions_size = _definitions.size();
+    char* const buffer = _reserve_buffered(definitions_size + max_size);
 
-    if (QUILL_UNLIKELY(size == 0 || detail::must_escape_compact_entry(begin, size)))
+    if (QUILL_UNLIKELY(!buffer))
     {
       _write_with_definitions(record, site_id, payload, max_size);
       return;
     }
 
-    _commit_buffered(size);
-    _segment_size += size;
+    if (definitions_size != 0)
+    {
+      // Most often the few bytes of another thread
+      std::memcpy(buffer, _definitions.data(), definitions_size);
+    }
+
+    char* const begin = buffer + definitions_size;
+    bool can_have_magic{false};
+    auto const size =
+      static_cast<size_t>(_put_record(begin, record, site_id, payload, can_have_magic) - begin);
+
+    if (QUILL_UNLIKELY(can_have_magic) && _has_magic(std::string_view{begin, size}))
+    {
+      _write_with_definitions(record, site_id, payload, max_size);
+      return;
+    }
+
+    _commit_buffered(definitions_size + size);
+    _segment_size += definitions_size + size;
     _last_timestamp = record.log_timestamp;
+    _definitions.clear();
   }
 
   /** @brief Flushes the file, see FileSink::flush_sink() */
@@ -147,7 +165,7 @@ private:
   struct Payload
   {
     Signature signature;
-    std::string_view bytes; /**< What the record has after its site and time */
+    std::string_view bytes; /**< What follows the site and the time, before detail::compact_args_padding bytes */
   };
 
   /** A log statement that is defined in the segment. The views refer to the key in _sites */
@@ -187,9 +205,44 @@ private:
   {
     QUILL_NODISCARD bool matches(LogRecord const& record) const noexcept
     {
-      return record.thread_id == thread_id && record.logger_name == logger_name &&
-        record.thread_name == thread_name && record.process_id == process_id && record.mdc == mdc &&
+      return _equals(record.thread_id, thread_id) && _equals(record.logger_name, logger_name) &&
+        _equals(record.thread_name, thread_name) && _equals(record.process_id, process_id) &&
+        _equals(record.mdc, mdc) &&
         (record.mdc_fields ? *record.mdc_fields == mdc_fields : mdc_fields.empty());
+    }
+
+    /** As ==, without a call: every record compares these short strings */
+    QUILL_NODISCARD static bool _equals(std::string_view lhs, std::string_view rhs) noexcept
+    {
+      size_t const size = lhs.size();
+
+      if (size != rhs.size())
+      {
+        return false;
+      }
+
+      size_t position{0};
+      uint64_t difference{0};
+
+      if (size >= sizeof(uint32_t))
+      {
+        for (; position + sizeof(uint64_t) < size; position += sizeof(uint64_t))
+        {
+          difference |= detail::load_unaligned<uint64_t>(lhs.data() + position) ^
+            detail::load_unaligned<uint64_t>(rhs.data() + position);
+        }
+
+        return (difference |
+                (detail::load_byte_scan_tail(lhs.data(), size) ^
+                 detail::load_byte_scan_tail(rhs.data(), size))) == 0;
+      }
+
+      while (position < size && lhs[position] == rhs[position])
+      {
+        ++position;
+      }
+
+      return position == size;
     }
 
     std::string_view thread_id;
@@ -236,7 +289,9 @@ private:
     {
       Signature signature;
       std::memcpy(&signature, record.encoded_args.data(), sizeof(signature));
-      return Payload{signature, record.encoded_args.substr(sizeof(signature))};
+      return Payload{signature,
+                     record.encoded_args.substr(
+                       sizeof(signature), record.encoded_args.size() - sizeof(signature) - detail::compact_args_padding)};
     }
 
     MacroMetadata const& metadata = *record.log_metadata;
@@ -266,17 +321,20 @@ private:
     }
 
     _append_varint(_message, record.unquoted_named_args);
-    return Payload{message_signature, _message};
+
+    size_t const size = _message.size();
+    _message.append(detail::compact_args_padding, '\0');
+    return Payload{message_signature, std::string_view{_message.data(), size}};
   }
 
-  /** An entry for a time that goes back, the site, the time and the payload */
+  /** An entry for a time that goes back, the site, the time and the payload, without its padding */
   QUILL_NODISCARD static size_t _max_record_size(Payload const& payload) noexcept
   {
-    return payload.bytes.size() + 32;
+    return payload.bytes.size() + 16;
   }
 
-  QUILL_NODISCARD QUILL_ATTRIBUTE_HOT char* _put_record(char* out, LogRecord const& record,
-                                                        uint32_t site_id, Payload const& payload) const noexcept
+  QUILL_NODISCARD QUILL_ATTRIBUTE_HOT char* _put_record(char* out, LogRecord const& record, uint32_t site_id,
+                                                        Payload const& payload, bool& can_have_magic) const noexcept
   {
     uint64_t elapsed = record.log_timestamp - _last_timestamp;
 
@@ -291,7 +349,8 @@ private:
 
     if (QUILL_LIKELY(!payload.bytes.empty()))
     {
-      std::memcpy(out, payload.bytes.data(), payload.bytes.size());
+      // In the bytes before the payload, only a time of 0 is a byte of 0, which can start the magic
+      can_have_magic = detail::copy_compact_args(out, payload.bytes.data(), payload.bytes.size());
     }
 
     return out + payload.bytes.size();
@@ -306,7 +365,9 @@ private:
 
     size_t const definitions_size = _definitions.size();
     _definitions.resize(definitions_size + max_size);
-    char const* const end = _put_record(_definitions.data() + definitions_size, record, site_id, payload);
+    bool can_have_magic{false};
+    char const* const end =
+      _put_record(_definitions.data() + definitions_size, record, site_id, payload, can_have_magic);
     _definitions.resize(static_cast<size_t>(end - _definitions.data()));
     _escape_last_entry(definitions_size);
 
@@ -332,9 +393,14 @@ private:
     {
       SiteSlot const& slot = _site_slots[_hash(record.log_metadata) % site_slot_count];
 
-      if (QUILL_LIKELY(slot.metadata == record.log_metadata && slot.signature == payload.signature &&
-                       slot.flush_count == _flush_count && _context && _context->matches(record)))
+      if (QUILL_LIKELY(slot.metadata == record.log_metadata &&
+                       slot.signature == payload.signature && slot.flush_count == _flush_count))
       {
+        if (!_context->matches(record))
+        {
+          _change_context(record);
+        }
+
         return slot.site_id;
       }
     }
@@ -466,6 +532,15 @@ private:
     return entry->second;
   }
 
+  /** For a known site, as when several threads log at the same time */
+  QUILL_NOINLINE void _change_context(LogRecord const& record)
+  {
+    // After an exception, e.g. of an allocation, the next record starts a segment
+    _segment_file_state = 0;
+    _use_context(record);
+    _segment_file_state = _file_state;
+  }
+
   /** Makes the context of the record the current one, which the following records are of */
   void _use_context(LogRecord const& record)
   {
@@ -553,13 +628,18 @@ private:
   {
     std::string_view const entry = std::string_view{_definitions}.substr(begin);
 
-    if (QUILL_UNLIKELY(entry.find(detail::compact_log_magic_start) != std::string_view::npos))
+    if (QUILL_UNLIKELY(_has_magic(entry)))
     {
       std::string const escaped = detail::escape_compact_entry(entry);
       _definitions.resize(begin);
       _append_varint(_definitions, detail::CompactLogEntry::Escaped);
       _append_string(_definitions, escaped);
     }
+  }
+
+  QUILL_NODISCARD static bool _has_magic(std::string_view entry) noexcept
+  {
+    return entry.find(detail::compact_log_magic_start) != std::string_view::npos;
   }
 
   /** @return the position of the text in `out` */
