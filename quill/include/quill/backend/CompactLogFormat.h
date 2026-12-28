@@ -199,6 +199,9 @@ struct CompactDecimal
 
 inline constexpr CompactDecimal compact_decimals[7]{{2, 2}, {2, 3}, {2, 4}, {3, 3},
                                                     {3, 4}, {5, 3}, {5, 4}};
+static_assert(compact_decimals[0].exponent == 2 && compact_decimals[3].exponent == 3 &&
+                compact_decimals[5].exponent == 5,
+              "CompactArgWriter::decimal() has these positions");
 
 /**
  * @return a power of ten. It is read as volatile, so that a build with -ffast-math cannot replace
@@ -210,9 +213,18 @@ QUILL_NODISCARD inline double compact_decimal_scale(uint8_t exponent) noexcept
   return static_cast<double const volatile*>(scales)[exponent];
 }
 
-/** @return the end of the varint, at most 10 bytes after `out` */
+/** @return the end of the varint, at most 10 bytes after `out`. It can write a byte past the end */
 QUILL_ATTRIBUTE_HOT inline char* put_varint(char* out, uint64_t value) noexcept
 {
+  if (QUILL_LIKELY(value < 0x4000u))
+  {
+    // Without a branch between one and two bytes, which is hard to predict for the site and the time
+    auto const has_second_byte = static_cast<unsigned>(value >= 0x80u);
+    out[0] = static_cast<char>(static_cast<unsigned char>(value | (has_second_byte << 7u)));
+    out[1] = static_cast<char>(static_cast<unsigned char>(value >> 7u));
+    return out + 1 + has_second_byte;
+  }
+
   while (value >= 0x80u)
   {
     *out++ = static_cast<char>(static_cast<unsigned char>(value | 0x80u));
@@ -223,32 +235,44 @@ QUILL_ATTRIBUTE_HOT inline char* put_varint(char* out, uint64_t value) noexcept
   return out;
 }
 
-/** The bytes after an entry that must_escape_compact_entry() can read */
-inline constexpr size_t compact_escape_slack{32};
+/**
+ * The zero bytes after the encoded arguments of a record, which are not in the file. Writing an
+ * argument also uses some of this room past its end
+ */
+inline constexpr size_t compact_args_padding{32};
 
 /**
- * @param data the entry, followed by compact_escape_slack initialized bytes
- * @return true if it has compact_log_magic_start, see CompactLogEntry::Escaped
+ * Copies the arguments of a record and looks for the magic. Reading them back from the record, just
+ * after its other bytes were written, would wait for the writes to complete
+ * @param out room for the arguments and compact_args_padding bytes
+ * @param data the arguments, followed by compact_args_padding initialized bytes
+ * @return true if they have the last two bytes of compact_log_magic_start, so that the record can
+ * have all of it
  */
-QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline bool must_escape_compact_entry(char const* data, size_t size) noexcept
+QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline bool copy_compact_args(char* out, char const* data, size_t size) noexcept
 {
-  // Few entries have the third byte of the magic, and many have the first one. Most are shorter
-  // than 32 bytes: the same number of steps for all of them avoids branch mispredictions
   constexpr uint64_t third_byte{byte_ones * static_cast<unsigned char>(compact_log_magic_start[2])};
+  constexpr uint64_t fourth_byte{byte_ones * static_cast<unsigned char>(compact_log_magic_start[3])};
   uint64_t found{0};
   size_t position{0};
 
+  // Most are shorter than the padding: the same number of steps for all of them avoids branch
+  // mispredictions
   do
   {
-    for (size_t i = 0; i < 4; ++i)
+    for (size_t i = 0; i < compact_args_padding; i += sizeof(uint64_t))
     {
-      uint64_t const word = load_unaligned<uint64_t>(data + position + (i * sizeof(uint64_t))) ^ third_byte;
+      char const* const bytes = data + position + i;
+      uint64_t const word = (load_unaligned<uint64_t>(bytes) ^ third_byte) |
+        (load_unaligned<uint64_t>(bytes + 1) ^ fourth_byte);
       found |= (word - byte_ones) & ~word & byte_high_bits;
     }
-    position += compact_escape_slack;
+
+    std::memcpy(out + position, data + position, compact_args_padding);
+    position += compact_args_padding;
   } while (position < size);
 
-  return found != 0 && std::string_view{data, size}.find(compact_log_magic_start) != std::string_view::npos;
+  return found != 0;
 }
 
 /** @return the bytes that CompactLogEntry::Escaped has for an entry */
@@ -328,9 +352,6 @@ QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline unsigned count_high_bytes(uint64_t va
 /** Writes the bytes of an argument, and returns its 4 bits */
 struct CompactArgWriter
 {
-  /** The most bytes written past the end of an argument */
-  static constexpr size_t slack{16};
-
   /** The most bytes of an argument that long_string() does not write */
   static constexpr size_t max_size{14};
 
@@ -383,7 +404,7 @@ struct CompactArgWriter
     // The buffer was reserved for the other arguments only
     auto const used = static_cast<size_t>(out - buffer.data());
     buffer.try_resize(used);
-    buffer.try_reserve(used + text.size() + (max_compact_args * max_size) + slack);
+    buffer.try_reserve(used + text.size() + (max_compact_args * max_size) + compact_args_padding);
 
     out = put_varint(buffer.data() + used, text.size());
     std::memcpy(out, text.data(), text.size());
@@ -416,41 +437,45 @@ struct CompactArgWriter
   /** @return 0 if the value is not a decimal that is shorter than `size` bytes */
   QUILL_NODISCARD unsigned decimal(double value, uint64_t bits, unsigned size) noexcept
   {
-    unsigned index{0};
+    // A decimal with fewer than 5 digits after the point is one with zeros at the end
+    double const scale = compact_decimal_scale(5);
+    auto integer = static_cast<int64_t>((value * scale) + (value < 0 ? -0.5 : 0.5));
+    double const decoded = static_cast<double>(integer) / scale;
 
-    while (index < 7u)
+    uint64_t decoded_bits;
+    std::memcpy(&decoded_bits, &decoded, sizeof(decoded_bits));
+
+    if (decoded_bits != bits)
     {
-      uint8_t const exponent = compact_decimals[index].exponent;
-      double const scale = compact_decimal_scale(exponent);
-      auto const integer = static_cast<int64_t>((value * scale) + (value < 0 ? -0.5 : 0.5));
-      double const decoded = static_cast<double>(integer) / scale;
-
-      uint64_t decoded_bits;
-      std::memcpy(&decoded_bits, &decoded, sizeof(decoded_bits));
-      bool const is_exact = decoded_bits == bits;
-
-      uint64_t const encoded = zigzag_encode(integer);
-      unsigned const encoded_size = count_low_bytes(encoded);
-
-      for (; index < 7u && compact_decimals[index].exponent == exponent; ++index)
-      {
-        unsigned const decimal_size = compact_decimals[index].size;
-        if (is_exact && encoded_size <= decimal_size && decimal_size < size)
-        {
-          std::memcpy(out, &encoded, sizeof(encoded));
-          out += decimal_size;
-          return 9u + index;
-        }
-      }
-
-      if (is_exact)
-      {
-        // More digits do not make it shorter
-        break;
-      }
+      return 0;
     }
 
-    return 0;
+    // The first one in compact_decimals with the lowest exponent
+    unsigned index{5};
+
+    if (integer % 1000 == 0)
+    {
+      index = 0;
+      integer /= 1000;
+    }
+    else if (integer % 100 == 0)
+    {
+      index = 3;
+      integer /= 100;
+    }
+
+    uint64_t const encoded = zigzag_encode(integer);
+    unsigned const min_size = compact_decimals[index].size;
+    unsigned const decimal_size = (std::max)(count_low_bytes(encoded), min_size);
+
+    if (decimal_size > 4 || decimal_size >= size)
+    {
+      return 0;
+    }
+
+    std::memcpy(out, &encoded, sizeof(encoded));
+    out += decimal_size;
+    return 9u + index + (decimal_size - min_size);
   }
 
   unsigned operator()(int value) noexcept { return integer(zigzag_encode(value)); }
@@ -493,7 +518,7 @@ struct CompactArgWriter
 
 /**
  * Encodes the arguments as described above, after 8 bytes with their number and types, 4 bits
- * each, which the sink uses to find the site of the record
+ * each, which the sink uses to find the site of the record, and before compact_args_padding zeros
  */
 class CompactArgsEncoder final : public ArgsEncoder
 {
@@ -545,7 +570,7 @@ public:
     size_t const begin = out.size();
     size_t const codes_size = static_cast<size_t>(arg_count + 1) / 2;
     out.try_reserve(begin + sizeof(signature) + codes_size +
-                    (static_cast<size_t>(arg_count) * CompactArgWriter::max_size) + CompactArgWriter::slack);
+                    (static_cast<size_t>(arg_count) * CompactArgWriter::max_size) + compact_args_padding);
 
     CompactArgWriter writer{out, out.data() + begin + sizeof(signature) + codes_size};
     uint64_t codes{0};
@@ -568,7 +593,8 @@ public:
       data[sizeof(signature) + i] = static_cast<char>(static_cast<unsigned char>(codes >> (8 * i)));
     }
 
-    out.try_resize(static_cast<size_t>(writer.out - out.data()));
+    std::memset(writer.out, 0, compact_args_padding);
+    out.try_resize(static_cast<size_t>(writer.out - out.data()) + compact_args_padding);
     return true;
   }
 
