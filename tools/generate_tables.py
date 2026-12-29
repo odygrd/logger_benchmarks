@@ -608,7 +608,7 @@ def format_throughput_table(results: dict, threads: int, binary: bool) -> str:
     return f"**{title}**\n\n" + render_table(columns, cells, 74, [18, 12, 14, 10])
 
 
-def results_json(latency_results: dict, backend_results: dict, stat: str) -> dict:
+def results_json(latency_results: dict, backend_results: dict, stat: str, throughput_stat: str) -> dict:
     """
     Every table as data: the rows of each latency table by scenario, payload and threads, and of each
     throughput table by kind of log file and producer threads
@@ -628,7 +628,8 @@ def results_json(latency_results: dict, backend_results: dict, stat: str) -> dic
             if rows:
                 throughput.append({"output": "binary" if binary else "text", "threads": threads, "rows": rows})
 
-    return {"stat": stat, "percentiles": list(PERCENTILES), "latency": latency, "throughput": throughput}
+    return {"stat": stat, "throughput_stat": throughput_stat, "percentiles": list(PERCENTILES), "latency": latency,
+            "throughput": throughput}
 
 
 def main() -> None:
@@ -640,6 +641,8 @@ def main() -> None:
         help="how the runs of each library are combined: the mean or median of every value, or its best run "
         "(the lowest 90th, then 95th, 99th and 99.9th percentile for latency, the highest msg/s for throughput)",
     )
+    parser.add_argument("--throughput-stat", choices=("mean", "median", "best"),
+                        help="how the throughput runs are combined, when not as --stat says")
     parser.add_argument("--best-of-runs", action="store_true", help="the same as --stat best")
     parser.add_argument("--format", choices=("markdown", "rst", "json"), default="markdown",
                         help="markdown tables, reStructuredText list-tables, or json: every table's rows, which "
@@ -648,12 +651,13 @@ def main() -> None:
     global OUTPUT_FORMAT
     OUTPUT_FORMAT = args.format
     stat = "best" if args.best_of_runs else args.stat
+    throughput_stat = args.throughput_stat or stat
 
     latency_results = collect_latency_results(stat)
-    backend_results = collect_backend_results(stat)
+    backend_results = collect_backend_results(throughput_stat)
 
     if OUTPUT_FORMAT == "json":
-        print(json.dumps(results_json(latency_results, backend_results, stat), indent=1))
+        print(json.dumps(results_json(latency_results, backend_results, stat, throughput_stat), indent=1))
         return
 
     for scenario, scenario_title in SCENARIOS.items():

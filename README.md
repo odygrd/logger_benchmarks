@@ -263,7 +263,8 @@ python3 tools/generate_tables.py --stat median > tables.md
 - `best` (or `--best-of-runs`): each library's best run, the lowest 90th percentile (then 95th, 99th and 99.9th)
   for latency and the highest msg/s for throughput.
 
-The same rule applies to every library.
+`--throughput-stat` takes the same values and combines the throughput runs differently from the latency runs. The
+same rule applies to every library.
 
 `--format rst` prints reStructuredText `list-table` blocks instead, as the
 [Quill benchmarks page](https://quillcpp.readthedocs.io/en/latest/benchmarks.html) uses:
@@ -273,10 +274,11 @@ python3 tools/generate_tables.py --stat median --format rst > tables.rst
 ```
 
 `--format json` prints every table's rows as data. The Quill documentation builds its benchmark pages, with
-the Linux and Windows results side by side, from one such file per platform:
+the Linux and Windows results side by side, from one such file per platform. They show the best run for latency
+and the median for throughput, as the binary logs of a few libraries vary a lot between runs with several producers:
 
 ```bash
-python3 tools/generate_tables.py --stat best --format json > results_linux.json
+python3 tools/generate_tables.py --stat best --throughput-stat median --format json > results_linux.json
 ```
 
 ## Linux ARM64
