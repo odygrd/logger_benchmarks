@@ -484,7 +484,12 @@ struct CompactArgWriter
   unsigned operator()(bool value) noexcept { return static_cast<unsigned>(value); }
   unsigned operator()(double value) noexcept { return number(value); }
   unsigned operator()(fmtquill::string_view value) { return string(value.data(), value.size()); }
-  unsigned operator()(char const* value) { return string(value, std::strlen(value)); }
+
+  unsigned operator()(char const* value)
+  {
+    std::string_view const text{value};
+    return string(text.data(), text.size());
+  }
 
   unsigned operator()(char value) noexcept
   {
