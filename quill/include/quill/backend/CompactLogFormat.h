@@ -368,24 +368,23 @@ struct CompactArgWriter
     return size;
   }
 
-  QUILL_NODISCARD unsigned string(std::string_view text)
+  /** Not a string view: MSVC passes it in memory when it does not inline the function */
+  QUILL_NODISCARD unsigned string(char const* text, size_t size)
   {
-    size_t const size = text.size();
-
     if (size > 14)
     {
-      return long_string(text);
+      return long_string({text, size});
     }
 
     if (size >= 8)
     {
-      std::memcpy(out, text.data(), 8);
-      std::memcpy(out + size - 8, text.data() + size - 8, 8);
+      std::memcpy(out, text, 8);
+      std::memcpy(out + size - 8, text + size - 8, 8);
     }
     else if (size >= 4)
     {
-      std::memcpy(out, text.data(), 4);
-      std::memcpy(out + size - 4, text.data() + size - 4, 4);
+      std::memcpy(out, text, 4);
+      std::memcpy(out + size - 4, text + size - 4, 4);
     }
     else
     {
@@ -484,8 +483,8 @@ struct CompactArgWriter
   unsigned operator()(unsigned long long value) noexcept { return integer(value); }
   unsigned operator()(bool value) noexcept { return static_cast<unsigned>(value); }
   unsigned operator()(double value) noexcept { return number(value); }
-  unsigned operator()(fmtquill::string_view value) { return string({value.data(), value.size()}); }
-  unsigned operator()(char const* value) { return string(value); }
+  unsigned operator()(fmtquill::string_view value) { return string(value.data(), value.size()); }
+  unsigned operator()(char const* value) { return string(value, std::strlen(value)); }
 
   unsigned operator()(char value) noexcept
   {
@@ -579,7 +578,7 @@ public:
     {
       Text const& text = _texts[static_cast<size_t>(i)];
       unsigned const code = (has_text && text.is_set)
-        ? writer.string({_text_buffer.data() + text.begin, text.size})
+        ? writer.string(_text_buffer.data() + text.begin, text.size)
         : args[i].visit([&writer](auto value) { return writer(value); });
       codes |= static_cast<uint64_t>(code) << (4 * i);
     }
