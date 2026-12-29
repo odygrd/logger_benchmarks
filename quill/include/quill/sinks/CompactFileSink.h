@@ -491,7 +491,7 @@ private:
     MacroMetadata const& metadata = *record.log_metadata;
     bool const has_message = signature == message_signature;
 
-    unsigned flags{0};
+    uint32_t flags{0};
 
     if (metadata.is_rate_limited())
     {
