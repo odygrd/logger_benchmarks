@@ -729,7 +729,11 @@ public:
 
     bool flushed{false};
 
-    QUILL_TRY { flushed = _flush_records(); }
+    QUILL_TRY
+    {
+      // _flush_stream() clears _write_occurred
+      flushed = _flush_native_write_buffer() && _flush_stream();
+    }
 #if !defined(QUILL_NO_EXCEPTIONS)
     QUILL_CATCH_ALL()
     {
@@ -1159,7 +1163,7 @@ protected:
 
     QUILL_TRY
     {
-      if (_flush_records())
+      if (_flush_native_write_buffer() && _flush_stream())
       {
         fsync_file(true);
       }
@@ -1296,31 +1300,6 @@ protected:
     }
 
     return true;
-  }
-
-  /**
-   * Writes the records since the last flush to the file, and clears _write_occurred
-   * @return false if the flush failed, which is only returned without exceptions
-   */
-  QUILL_NODISCARD bool _flush_records()
-  {
-    // The records in the write buffer do not go through the stream, which then has nothing to flush,
-    // unless a callback wrote to it, or the buffer is disabled and only has what a failed write left
-    bool const is_stream_unused = (_native_write_pos != 0) && (_config.write_buffer_size() != 0) &&
-      !_file_event_notifier.after_open;
-
-    if (!_flush_native_write_buffer())
-    {
-      return false;
-    }
-
-    if (is_stream_unused)
-    {
-      _write_occurred = false;
-      return true;
-    }
-
-    return _flush_stream();
   }
 
   /** @return false if the file did not take the records, which is only returned without exceptions */

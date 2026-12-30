@@ -1310,8 +1310,13 @@ private:
     uint64_t const next_write = _started_writes.fetch_add(0) + 1;
     uint32_t attempt{0};
 
-    while ((_finished_write.load() < next_write) && !try_lock())
+    while (_finished_write.load() < next_write)
     {
+      if (try_lock())
+      {
+        break;
+      }
+
       // Not marked while it waits: a signal handler on this thread can then stop the backend, e.g.
       // with exit()
       LoggerBase::set_current_thread_is_backend_thread(false);
