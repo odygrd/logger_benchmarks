@@ -166,6 +166,24 @@ BACKEND_LOGGER_MAP = {
 # Not published: it has no call that waits until every message is written
 UNPUBLISHED_THROUGHPUT_LOGGERS = {"Iyengar NanoLog"}
 
+# The binaries of the benchmarks of synchronous logging, such as benchmark_spdlog_sync_call_site_latency_multi_str_burst and
+# BENCHMARK_spdlog_throughput_sync_buffered_4_threads
+SYNC_BINARY = re.compile(r"benchmark_(\w+?)(?:_throughput)?_sync(_buffered)?", re.IGNORECASE)
+
+# Their libraries, by the name in the binary. The buffered ones keep the library's default of collecting messages in a
+# buffer. The others hand every message to the operating system before the log call returns, as Quill always does.
+SYNC_LOGGER_MAP = {
+    "quill": {"name": "Quill", "url": "https://github.com/odygrd/quill"},
+    "spdlog": {"name": "spdlog", "url": "https://github.com/gabime/spdlog"},
+    "spdlog_buffered": {"name": "spdlog (buffered)", "url": "https://github.com/gabime/spdlog"},
+    "bqlog": {"name": "BqLog", "url": "https://github.com/Tencent/BqLog"},
+    "boost_log": {"name": "Boost.Log", "url": "https://www.boost.org"},
+    "boost_log_buffered": {"name": "Boost.Log (buffered)", "url": "https://www.boost.org"},
+    "cpplogging": {"name": "CppLogging", "url": "https://github.com/chronoxor/CppLogging"},
+    "cpplogging_buffered": {"name": "CppLogging (buffered)", "url": "https://github.com/chronoxor/CppLogging"},
+    "lwlog": {"name": "lwlog", "url": "https://github.com/ChristianPanov/lwlog"},
+}
+
 LATENCY_SECTION_METADATA = {
     "int_int_double": {
         "title": "Logging Numbers",
@@ -307,6 +325,14 @@ def bench_name(bench_path: str) -> str:
     return name[: -len(".exe")] if name.endswith(".exe") else name
 
 
+def sync_logger(name: str) -> str | None:
+    """
+    The key in SYNC_LOGGER_MAP of a benchmark of synchronous logging, None for the others
+    """
+    match = SYNC_BINARY.match(name)
+    return match.group(1) + (match.group(2) or "") if match else None
+
+
 def payload_of(name: str) -> str:
     if "many_sites" in name:
         return "many_sites"
@@ -336,9 +362,9 @@ def parse_latency_bench(bench_path: str, content: str) -> list[dict]:
         # Results written before the scenarios existed are the burst scenario
         scenario = scenario or "burst"
         logger = logger_raw.strip()
-        logger_key = logger
+        logger_key = sync_logger(name) or logger
 
-        if logger == "Quill":
+        if logger_key == "Quill":
             if "with_functions" in name:
                 logger_key = QUILL_MACRO_FREE_MODE
             elif "quill_unbounded" in name:
@@ -373,7 +399,7 @@ def parse_backend_bench(bench_path: str, content: str) -> dict | None:
         threads = 4
         name = name[: -len("_4_threads")]
 
-    logger_info = BACKEND_LOGGER_MAP.get(name)
+    logger_info = BACKEND_LOGGER_MAP.get(name) or SYNC_LOGGER_MAP.get(sync_logger(name))
     if not logger_info:
         return None
 
@@ -417,13 +443,14 @@ def combine(results_list: list[dict], keys: tuple[str, ...], stat: str, best) ->
     return combined
 
 
-def collect_latency_results(stat: str = "mean") -> dict:
+def collect_latency_results(stat: str, synchronous: bool) -> dict:
     samples = defaultdict(lambda: defaultdict(list))
     sweeps = defaultdict(set)
 
     for filepath in sorted(repo_root().glob("bench_results_*.txt")):
         bench_path, content = read_bench_file(filepath)
-        if "call_site_latency" not in bench_path:
+        name = bench_name(bench_path)
+        if not name.startswith("benchmark_") or bool(sync_logger(name)) != synchronous:
             continue
 
         for result in parse_latency_bench(bench_path, content):
@@ -457,12 +484,13 @@ def collect_latency_results(stat: str = "mean") -> dict:
     return combined
 
 
-def collect_backend_results(stat: str = "mean") -> dict:
+def collect_backend_results(stat: str, synchronous: bool) -> dict:
     samples = defaultdict(lambda: defaultdict(list))
 
     for filepath in sorted(repo_root().glob("bench_results_*.txt")):
         bench_path, content = read_bench_file(filepath)
-        if "backend_total_time" not in bench_path:
+        name = bench_name(bench_path)
+        if not name.startswith("BENCHMARK_") or bool(sync_logger(name)) != synchronous:
             continue
 
         result = parse_backend_bench(bench_path, content)
@@ -527,10 +555,11 @@ def latency_rows(results: dict, scenario: str, payload: str, thread_count: int) 
 
     rows = []
     for logger, data in logger_results.items():
-        if logger not in allowed_loggers:
+        # The benchmarks of synchronous logging are only built with payloads that the library can log
+        if logger not in allowed_loggers and logger not in SYNC_LOGGER_MAP:
             continue
 
-        logger_info = LATENCY_LOGGER_MAP.get(logger)
+        logger_info = LATENCY_LOGGER_MAP.get(logger) or SYNC_LOGGER_MAP.get(logger)
         if not logger_info:
             continue
 
@@ -582,7 +611,7 @@ def throughput_rows(results: dict, threads: int, binary: bool) -> list[dict]:
     """
     The rows of one throughput table, fastest first
     """
-    urls = {info["name"]: info["url"] for info in BACKEND_LOGGER_MAP.values()}
+    urls = {info["name"]: info["url"] for info in [*BACKEND_LOGGER_MAP.values(), *SYNC_LOGGER_MAP.values()]}
     keys = ("throughput", "elapsed_ms", "producers_ms", "file_bytes", "runs")
 
     rows = [{"name": logger, "url": urls[logger], **{key: data[key] for key in keys}}
@@ -644,6 +673,8 @@ def main() -> None:
     parser.add_argument("--throughput-stat", choices=("mean", "median", "best"),
                         help="how the throughput runs are combined, when not as --stat says")
     parser.add_argument("--best-of-runs", action="store_true", help="the same as --stat best")
+    parser.add_argument("--sync", action="store_true",
+                        help="the results of synchronous logging, run_all.py --sync, instead of the asynchronous ones")
     parser.add_argument("--format", choices=("markdown", "rst", "json"), default="markdown",
                         help="markdown tables, reStructuredText list-tables, or json: every table's rows, which "
                         "the Quill docs build their benchmark pages from")
@@ -653,8 +684,8 @@ def main() -> None:
     stat = "best" if args.best_of_runs else args.stat
     throughput_stat = args.throughput_stat or stat
 
-    latency_results = collect_latency_results(stat)
-    backend_results = collect_backend_results(throughput_stat)
+    latency_results = collect_latency_results(stat, args.sync)
+    backend_results = collect_backend_results(throughput_stat, args.sync)
 
     if OUTPUT_FORMAT == "json":
         print(json.dumps(results_json(latency_results, backend_results, stat, throughput_stat), indent=1))

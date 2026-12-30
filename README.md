@@ -203,6 +203,32 @@ write text and the ones that write a binary log in separate tables. The statemen
 `tools/gen_many_statements.py` into `benchmarks/backend_total_time/many_statements/`, one file per call style:
 `{fmt}` format strings, C conversions for PlatformLab NanoLog and haclog, Reckless's conversions, and streams.
 
+### Synchronous Logging
+
+`benchmarks/call_site_latency_sync` and `benchmarks/throughput_sync` measure the libraries that can also log without a
+background thread: Quill, spdlog, BqLog, Boost.Log, CppLogging and lwlog. The log call formats the message and writes it
+to the file itself.
+
+- The harness, the log statements and the messages are those of the asynchronous benchmarks. The latency is measured for
+  `int_int_double`, `int_int_largestr` and `multi_str` in the `single` and `burst` scenarios. Only the setup of each
+  library is different.
+- Every library hands each message to the operating system before the log call returns, one `write` per message, and none
+  waits for the disk. Quill, BqLog and lwlog do this by default. For spdlog it is `flush_on(trace)`, for Boost.Log
+  `auto_flush(true)`, and for CppLogging an appender without a buffer (`benchmarks/cpplogging_file_appender.h`), as its
+  own flush also calls `fsync`.
+- spdlog, Boost.Log and CppLogging collect messages in a buffer by default. They are also built with that default, as
+  `<library>_sync_buffered` and `<library>_throughput_sync_buffered`: faster, but a crash loses the messages in the buffer.
+- lwlog runs with one thread only. Its synchronous logger crashes with four, as the threads share its message buffer
+  without a lock.
+
+They are not part of a normal run. Run them and generate their tables with `--sync`. Their results files have `_sync_` in
+their name, so they do not replace those of a normal run:
+
+```bash
+python3 tools/run_all.py --sync --passes 3
+python3 tools/generate_tables.py --sync --stat best --throughput-stat median
+```
+
 ### Known Problem In lwlog
 
 The asynchronous logger of lwlog 1.3.0 writes messages with the arguments of other messages:

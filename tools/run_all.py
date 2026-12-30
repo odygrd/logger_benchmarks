@@ -38,10 +38,13 @@ WINDOWS_EXCLUDED_LIBRARIES = ["xtr", "platformlab", "nanolog_backend", "iyengar"
 NOT_LOGS = re.compile(r"^bench_results_.*\.txt$|^run-all.*\.log$|^build.*\.log$")
 
 
-def find_benchmarks(build_dir: Path, scenarios: list[str] | None, include_huge_pages: bool) -> list[Path]:
+def find_benchmarks(build_dir: Path, synchronous: bool, scenarios: list[str] | None,
+                    include_huge_pages: bool) -> list[Path]:
     suffix = ".exe" if IS_WINDOWS else ""
-    call_site = sorted((build_dir / "benchmarks" / "call_site_latency").glob(f"benchmark_*_call_site_latency_*{suffix}"))
-    throughput = sorted((build_dir / "benchmarks" / "backend_total_time").glob(f"BENCHMARK_*_backend_total_time*{suffix}"))
+    latency_dir, throughput_dir = (("call_site_latency_sync", "throughput_sync") if synchronous
+                                   else ("call_site_latency", "backend_total_time"))
+    call_site = sorted((build_dir / "benchmarks" / latency_dir).glob(f"benchmark_*_call_site_latency_*{suffix}"))
+    throughput = sorted((build_dir / "benchmarks" / throughput_dir).glob(f"BENCHMARK_*_{throughput_dir}*{suffix}"))
 
     paths = [path for path in call_site + throughput if path.is_file() and os.access(path, os.X_OK)]
 
@@ -50,7 +53,7 @@ def find_benchmarks(build_dir: Path, scenarios: list[str] | None, include_huge_p
 
     if scenarios:
         def scenario_of(path: Path) -> str:
-            if "backend_total_time" in path.name:
+            if path.name.startswith("BENCHMARK_"):
                 return "throughput"
             # benchmark_<library>_call_site_latency_disabled_argument is a disabled scenario too
             stem = path.stem[: -len("_argument")] if path.stem.endswith("_disabled_argument") else path.stem
@@ -217,6 +220,8 @@ def main() -> int:
     parser.add_argument("--passes", type=int, default=5, help="number of passes over all binaries")
     parser.add_argument("--first-pass", type=int, default=1, help="number of the first pass, to resume a run")
     parser.add_argument("--seed", type=int, default=None, help="seed of the run order, random by default")
+    parser.add_argument("--sync", action="store_true",
+                        help="run the benchmarks of synchronous logging instead of the asynchronous ones")
     parser.add_argument("--scenarios", nargs="*", default=None,
                         help="only these scenarios: burst single cold disabled throughput")
     parser.add_argument("--include-huge-pages", action="store_true", help="also run the Quill huge pages variants")
@@ -242,7 +247,7 @@ def main() -> int:
 
         environment["BENCH_CPUS"] = ",".join(map(str, args.producer_cpus + [args.backend_cpu]))
 
-    benchmarks = find_benchmarks(args.build_dir, args.scenarios, args.include_huge_pages)
+    benchmarks = find_benchmarks(args.build_dir, args.sync, args.scenarios, args.include_huge_pages)
     if args.only:
         benchmarks = [bench for bench in benchmarks if re.search(args.only, bench.name)]
     if IS_WINDOWS:
@@ -259,13 +264,14 @@ def main() -> int:
     fingerprint = system_fingerprint(args.producer_cpus, args.backend_cpu)
     run_dir = repo_root()
     TRACKED_FILES.update(tracked_files(run_dir))
+    tag = ("sync_" if args.sync else "") + args.tag
 
     for pass_number in range(args.first_pass, args.first_pass + args.passes):
         order = list(benchmarks)
         random.Random(seed + pass_number).shuffle(order)
 
         for index, bench in enumerate(order):
-            output_path = run_dir / f"bench_results_run{pass_number}_{args.tag}{index}.txt"
+            output_path = run_dir / f"bench_results_run{pass_number}_{tag}{index}.txt"
             print(f"[pass {pass_number} {index + 1}/{len(order)}] {bench.name}")
 
             if hasattr(os, "sync"):

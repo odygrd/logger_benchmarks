@@ -15,8 +15,14 @@
 #include <string_view>
 #include <vector>
 
+#ifdef BENCH_SYNCHRONOUS
+using logger_t = spdlog::logger;
+#else
+using logger_t = spdlog::async_logger;
+#endif
+
 // Starts the backend and creates the logger
-std::shared_ptr<spdlog::async_logger> bench_setup();
+std::shared_ptr<logger_t> bench_setup();
 
 /***/
 void spdlog_benchmark(std::vector<int32_t> thread_count_array, size_t num_iterations_per_thread)

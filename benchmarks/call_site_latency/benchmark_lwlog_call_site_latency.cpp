@@ -63,5 +63,11 @@ int main(int argc, char* argv[])
 {
   // The main thread shares the first caller's CPU, and creates the logger on it
   set_thread_affinity(1);
+
+#ifdef BENCH_SYNCHRONOUS
+  // With several threads the synchronous logger crashes: they share its message buffer without a lock
+  lwlog_benchmark({1}, ITERATIONS);
+#else
   lwlog_benchmark(THREAD_LIST_COUNT, ITERATIONS);
+#endif
 }

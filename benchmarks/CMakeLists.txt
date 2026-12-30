@@ -1,2 +1,4 @@
 add_subdirectory(call_site_latency)
+add_subdirectory(call_site_latency_sync)
 add_subdirectory(backend_total_time)
+add_subdirectory(throughput_sync)
