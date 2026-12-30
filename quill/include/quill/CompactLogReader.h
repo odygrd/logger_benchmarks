@@ -151,8 +151,9 @@ public:
   CompactLogReader& operator=(CompactLogReader const&) = delete;
 
   /**
-   * Adds the next bytes to a reader without a file. They can end anywhere, also inside a record.
-   * Call next() after it until it returns nullptr
+   * Adds the next bytes to a reader without a file. Call next() after it until it returns nullptr.
+   * They can end anywhere, also inside a record, except inside the header that follows a record
+   * that was cut short, as the first bytes of the header would complete that record
    */
   void append(std::string_view bytes) { _appended.append(bytes.data(), bytes.size()); }
 
@@ -328,7 +329,7 @@ private:
       {
         std::memcpy(&value, text.data(), text.size());
       }
-      return value;
+      return detail::to_little_endian(value);
     }
 
     QUILL_NODISCARD std::string_view string() noexcept { return bytes(varint()); }
@@ -805,6 +806,14 @@ private:
     if (result != Result::Definition)
     {
       return result;
+    }
+
+    // After a power cut the last bytes of a file can be zeros, and so the end of this record. No
+    // entry starts with two of them
+    if (input.end - input.position >= 2 &&
+        std::string_view{input.position - 1, 3} == std::string_view{"\0\0\0", 3})
+    {
+      return Result::Damaged;
     }
 
     _timestamp = time_goes_back ? (_timestamp - elapsed) : (_timestamp + elapsed);

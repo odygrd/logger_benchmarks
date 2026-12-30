@@ -9,7 +9,6 @@
 #include "quill/core/Attributes.h"
 #include "quill/core/LogLevel.h"
 #include "quill/core/PatternFormatterOptions.h"
-#include "quill/core/QuillError.h"
 #include "quill/sinks/BinaryRecord.h"
 #include "quill/sinks/LogRecord.h"
 #include "quill/sinks/StreamSink.h" // IWYU pragma: export
@@ -181,9 +180,10 @@ public:
   /**
    * @brief Colours only the log level instead of the whole statement.
    *
-   * The sink looks for the name of the log level in the statement, and skips the name of the
-   * logger. A statement that does not have it, e.g. as its pattern has %(log_level_short_code)
-   * instead of %(log_level), is coloured as a whole.
+   * The sink colours the first place in the statement that has the name of the log level, and
+   * skips the name of the logger, so put %(log_level) before %(message) in the pattern. A statement
+   * that does not have it, e.g. as its pattern has %(log_level_short_code) instead of %(log_level),
+   * is coloured as a whole.
    *
    * The default value is false.
    *
@@ -250,7 +250,7 @@ public:
    */
   QUILL_ATTRIBUTE_COLD explicit ConsoleSink(ConsoleSinkConfig const& config = ConsoleSinkConfig{},
                                             FileEventNotifier file_event_notifier = FileEventNotifier{})
-    : StreamSink{_validated_stream(config.stream()), nullptr,
+    : StreamSink{detail::validated_console_stream(config.stream()), nullptr,
                  config.override_pattern_formatter_options(), std::move(file_event_notifier)},
       _config(config)
   {
@@ -333,21 +333,6 @@ protected:
   ConsoleSinkConfig _config;
 
 private:
-  /**
-   * Checked before the StreamSink is constructed, which takes any other name for the path of a
-   * file and creates its directories
-   */
-  QUILL_NODISCARD static std::string const& _validated_stream(std::string const& stream)
-  {
-    if (QUILL_UNLIKELY(stream != "stdout" && stream != "stderr"))
-    {
-      QUILL_THROW(
-        QuillError{"Invalid stream name in ConsoleSink constructor, must be 'stdout' or 'stderr'"});
-    }
-
-    return stream;
-  }
-
   /***/
   void _append_coloured(std::string_view text, LogLevel log_level)
   {

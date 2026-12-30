@@ -548,9 +548,11 @@ public:
 
   /**
    * Starts the backend worker thread
+   * @param options the options of the backend
+   * @param run_backend called by each log call with BackendOptions::synchronous
    * @throws std::runtime_error, std::system_error on failures
    */
-  QUILL_ATTRIBUTE_COLD void run(BackendOptions const& options)
+  QUILL_ATTRIBUTE_COLD void run(BackendOptions const& options, RunBackendFunction run_backend = nullptr)
   {
     _ensure_linker_retains_symbols();
 
@@ -580,8 +582,12 @@ public:
       // Initialization can invoke callbacks
       BackendThreadScope const scope;
       _init(synchronous_options, true);
-      _worker_thread_id.store(synchronous_backend_thread_id);
       _backend_worker_lock = std::move(backend_worker_lock);
+
+      // Published as running last: a thread that waits for Backend::is_running() then finds its
+      // first message written, and a signal handler on this thread does not wait for the start
+      _set_synchronous(run_backend);
+      _worker_thread_id.store(synchronous_backend_thread_id);
       _is_worker_running.store(true);
       return;
     }
@@ -727,6 +733,7 @@ public:
       // inside a DLL.
       // Drain any remaining log messages on this thread, in the latter case as a best-effort fallback
       BackendThreadScope const scope;
+      _set_synchronous(nullptr); // in the scope, or a signal handler on this thread waits forever
       std::lock_guard<std::mutex> const lock{_synchronous_mutex};
       _run_guarded([&]() { _exit(); });
       _clear_backend_running_flag();
@@ -752,8 +759,9 @@ public:
   /**
    * With BackendOptions::synchronous, writes the queued records of every thread and flushes the
    * sinks on the calling thread
+   * @param is_retry see LoggerBase::run_synchronous_backend()
    */
-  void run_on_calling_thread()
+  void run_on_calling_thread(bool is_retry)
   {
     if (LoggerBase::is_current_thread_backend_thread())
     {
@@ -769,7 +777,7 @@ public:
       // Another thread can have stopped the backend meanwhile, and started one with a thread
       if (lock && synchronous_backend().load())
       {
-        _write_logged_records();
+        _write_logged_records(is_retry);
       }
     }
 
@@ -885,6 +893,7 @@ public:
 
     _update_thread_id();
 
+    _set_synchronous(nullptr);
     LoggerBase::set_backend_running(false);
     _backend_worker_lock.reset();
 
@@ -1287,19 +1296,22 @@ private:
   {
     std::unique_lock<std::mutex> lock{_synchronous_mutex, std::defer_lock};
 
+    // A fork() goes first. It would wait too long for threads that log all the time
+    auto const try_lock = [this, &lock]()
+    { return (_fork_state.load() == ForkState::None) && lock.try_lock(); };
+
+    if (try_lock())
+    {
+      return lock;
+    }
+
     // The number of the next write to start, which includes the records of this thread. Read with
     // fetch_add(), as after a load that write could still miss them
     uint64_t const next_write = _started_writes.fetch_add(0) + 1;
     uint32_t attempt{0};
 
-    while (_finished_write.load() < next_write)
+    while ((_finished_write.load() < next_write) && !try_lock())
     {
-      // A fork() goes first. It would wait too long for threads that log all the time
-      if ((_fork_state.load() == ForkState::None) && lock.try_lock())
-      {
-        break;
-      }
-
       // Not marked while it waits: a signal handler on this thread can then stop the backend, e.g.
       // with exit()
       LoggerBase::set_current_thread_is_backend_thread(false);
@@ -1321,19 +1333,29 @@ private:
     return lock;
   }
 
+  /** Makes the log calls of every logger call `run_backend`, or ends that with nullptr */
+  void _set_synchronous(RunBackendFunction run_backend) noexcept
+  {
+    synchronous_backend().store(run_backend);
+    _logger_manager.set_synchronous(run_backend != nullptr);
+  }
+
   /**
    * The poll of BackendOptions::synchronous: writes the records that the threads have logged so far
    * and flushes the sinks. It does not wait for empty queues, as other threads can keep logging.
+   * @param is_retry see LoggerBase::run_synchronous_backend()
    */
-  void _write_logged_records()
+  void _write_logged_records(bool is_retry = false)
   {
 #if defined(QUILL_NO_EXCEPTIONS)
     ErrorReceiverScope const error_receiver_scope{*this};
 #endif
 
     // The second pass is for what the sinks logged in the first one, which is in the queue of this
-    // thread
-    for (uint32_t pass = 0; pass < 2; ++pass)
+    // thread. A retry does not flush the sinks again
+    uint32_t const number_of_passes{is_retry ? 0u : 2u};
+
+    for (uint32_t pass = 0; pass < number_of_passes; ++pass)
     {
       _run_guarded(
         [this, pass]()
@@ -1351,18 +1373,23 @@ private:
           bool const run_periodic_tasks{pass == 0};
           _flush_and_run_active_sinks(run_periodic_tasks, std::chrono::milliseconds{0},
                                       SinkFlushReason::AfterRecord, true);
-          _finished_write.store(write_number);
+          _finished_write.store(write_number, std::memory_order_release);
 
-          _check_failure_counter(nullptr, true);
+          if (_has_failed_events())
+          {
+            // Checked first, as the call reads the clock
+            _check_failure_counter(nullptr, true);
+          }
+
           _try_shrink_empty_transit_event_buffers();
 
           _cleanup_invalidated_loggers();
           _new_thread_contexts.clear(); // Only a batch needs them
 
-          if (current_thread_context())
+          if (!finishing_thread_flag())
           {
-            // Not without a context: a thread that finishes has none, and can log again from the
-            // destructor of another thread-local object
+            // Not on a thread that finishes: when the destructor of another thread-local object
+            // logs, it still uses the context that it has given up
             _cleanup_invalidated_thread_contexts();
           }
         });
@@ -1376,11 +1403,16 @@ private:
 
     // What the sinks logged in the second one is only written, as a log call can wait for the space
     // in the queue, and the next call flushes it: a sink that logs about each flush, or fails each
-    // time with an error_notifier that logs, would never let this one return
+    // time with an error_notifier that logs, would never let this one return.
+    //
+    // A retry writes only the queue of this thread: a sink that logs about each record of a busy
+    // thread would never let it return. A thread that finishes has no context and writes them all
+    ThreadContext const* const only_thread{is_retry ? current_thread_context() : nullptr};
+
     _run_guarded(
-      [this]()
+      [this, only_thread]()
       {
-        _mark_logged_records();
+        _mark_logged_records(only_thread);
         _write_marked_records();
       });
   }
@@ -1762,6 +1794,9 @@ private:
    * starts, and it ends also while threads keep logging, e.g. with the clock of a replay, whose
    * records are older than every record of the system clock and would be written before it for
    * as long as they come.
+   *
+   * Cold, although each log call with BackendOptions::synchronous runs it: otherwise GCC inlines
+   * the processing of an event here too, and compiles the poll of the backend thread differently.
    */
   QUILL_ATTRIBUTE_COLD void _write_marked_records()
   {
@@ -1824,7 +1859,7 @@ private:
    * transit_events_hard_limit events. MDC events are applied on the way and add no event
    */
   template <typename TFrontendQueue>
-  QUILL_ATTRIBUTE_COLD void _read_marked_records(TFrontendQueue& frontend_queue, ThreadContext& thread_context)
+  void _read_marked_records(TFrontendQueue& frontend_queue, ThreadContext& thread_context)
   {
     bool has_read{false};
 
@@ -1874,12 +1909,9 @@ private:
 
     if constexpr (std::is_same_v<TFrontendQueue, UnboundedSPSCQueue>)
     {
-      if (!thread_context.is_valid())
-      {
-        // The queue of a thread that has finished is freed when it is empty. This skips an empty
-        // node at its end, see Frontend::shrink_thread_local_queue()
-        (void)_read_unbounded_frontend_queue(frontend_queue, &thread_context);
-      }
+      // Frees a node that Frontend::shrink_thread_local_queue() has replaced: the thread can have
+      // finished, or not log again for long
+      (void)_read_unbounded_frontend_queue(frontend_queue, &thread_context);
     }
   }
 
@@ -1923,8 +1955,8 @@ private:
 
     write_signal_handler_messages(
       messages,
-      [this, logger_base, request_time](MacroMetadata const& macro_metadata, uint32_t thread_id,
-                                        auto const&... args) {
+      [this, logger_base, request_time](MacroMetadata const& macro_metadata, uint32_t thread_id, auto const&... args)
+      {
         _write_signal_handler_message(*logger_base, macro_metadata, thread_id, request_time, args...);
       });
 
@@ -2328,7 +2360,7 @@ private:
    */
   QUILL_ATTRIBUTE_COLD QUILL_NOINLINE uint64_t _time_since_epoch_without_clock(uint64_t rdtsc_value)
   {
-    return _options.synchronous ? RdtscClock::system_time_at(rdtsc_value)
+    return _options.synchronous ? RdtscClock::system_time_at(rdtsc_value, _synchronous_clock_base)
                                 : _init_rdtsc_clock()->time_since_epoch(rdtsc_value);
   }
 
@@ -3690,6 +3722,14 @@ private:
     sink.flush_sink(SinkFlushReason::AfterRecord);
   }
 
+  /** @return true if a thread has dropped an event or waited for space since the last report */
+  QUILL_NODISCARD bool _has_failed_events() const noexcept
+  {
+    return std::any_of(_active_thread_contexts_cache.begin(), _active_thread_contexts_cache.end(),
+                       [](ThreadContext const* thread_context)
+                       { return thread_context->has_failed_events(); });
+  }
+
   /**
    * Check for dropped or blocked events
    * @param retiring_context check only this context before retirement, or all contexts when null
@@ -4168,15 +4208,19 @@ private:
    * _has_processed_marked_records(), and answering a signal handler writes them, see
    * _write_marked_records(). Neither waits for empty queues: the threads can keep logging in the
    * meantime, which never leaves every queue empty at the same moment
+   * @param only_thread marks only this thread, the others keep their marks. nullptr marks them all
    */
-  QUILL_ATTRIBUTE_COLD void _mark_logged_records()
+  void _mark_logged_records(ThreadContext const* only_thread = nullptr)
   {
     // For the queue of a thread that has just started
     _update_active_thread_contexts_cache();
 
     for (ThreadContext* thread_context : _active_thread_contexts_cache)
     {
-      thread_context->_marked_records_target = _queue_bytes_written(*thread_context);
+      if (!only_thread || (thread_context == only_thread))
+      {
+        thread_context->_marked_records_target = _queue_bytes_written(*thread_context);
+      }
     }
 
     _marked_records_in_queues = true;
@@ -5051,6 +5095,7 @@ private:
   // end of a program with Quill in a DLL, Windows first ends the other threads. It then also ends a
   // process that waits for the mutex of such a thread, while a Spinlock would stay locked
   std::mutex _synchronous_mutex;
+  RdtscClock::SystemTimeTsc _synchronous_clock_base; /** See RdtscClock::system_time_at() */
   std::atomic<uint64_t> _started_writes{0}; /** Of _write_logged_records(), which numbers them */
   std::atomic<uint64_t> _finished_write{0}; /** The last one that has written and flushed its records */
 };

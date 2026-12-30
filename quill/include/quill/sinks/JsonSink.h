@@ -160,7 +160,8 @@ public:
   /**
    * @brief Sets whether the named arguments that are numbers or bools are written without quotes,
    * e.g. "status":200 rather than "status":"200". True by default.
-   * @note Only a precision and the types d, e, f and g keep a value a number, e.g. "{ratio:.2f}".
+   * @note Only a precision and the types d, e, f, g, E, F and G keep a value a number, e.g.
+   * "{ratio:.2f}".
    * With any other format, e.g. "{status:x}" or "{status:04}", it stays a string, and so do "nan"
    * and "inf", and the named arguments after the first 64 of a statement.
    * @param typed_values False to write every value as a string.
@@ -1004,9 +1005,8 @@ private:
       if (record.named_args)
       {
         _append_json_named_args(
-          json_message, *record.named_args,
-          [this](std::string_view key) { return _is_field_key(key); },
-          _typed_values ? record.unquoted_named_args : 0);
+          json_message, *record.named_args, [this](std::string_view key)
+          { return _is_field_key(key); }, _typed_values ? record.unquoted_named_args : 0);
       }
     }
 
@@ -1137,15 +1137,25 @@ protected:
 class JsonConsoleSink : public detail::JsonSink<StreamSink>
 {
 public:
-  JsonConsoleSink() : detail::JsonSink<StreamSink>("stdout", nullptr) {}
+  /** Writes the records to stdout */
+  JsonConsoleSink() : JsonConsoleSink("stdout") {}
 
   /**
-   * Writes the records to stdout with the keys, the log level names and the timestamp of
-   * `json_config`
-   * @throws QuillError if two fields that the sink writes have the same key, or if the message key
-   * is empty
+   * @param stream "stdout" or "stderr", e.g. for a program that writes its results to stdout
+   * @throws QuillError if the stream has another name
    */
-  explicit JsonConsoleSink(JsonSinkConfig const& json_config) : JsonConsoleSink()
+  explicit JsonConsoleSink(std::string const& stream)
+    : detail::JsonSink<StreamSink>(detail::validated_console_stream(stream), nullptr)
+  {
+  }
+
+  /**
+   * Writes the records with the keys, the log level names and the timestamp of `json_config`
+   * @throws QuillError if two fields that the sink writes have the same key, if the message key is
+   * empty, or if the stream is not "stdout" or "stderr"
+   */
+  explicit JsonConsoleSink(JsonSinkConfig const& json_config, std::string const& stream = "stdout")
+    : JsonConsoleSink(stream)
   {
     _set_json_sink_config(json_config);
   }

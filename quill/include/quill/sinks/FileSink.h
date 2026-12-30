@@ -639,7 +639,7 @@ struct DiscardedErrorsScope
  * was removed, or renamed and another regular file was created at its path, e.g. by logrotate
  * without copytruncate, the sink closes it and reopens the path with the configured open mode and
  * callbacks. Retargeting a symbolic link keeps the sink attached to its original file. When it is
- * flushed after each record, see SinkFlushReason::AfterRecord, it checks this every 10 ms at most.
+ * flushed after each record, see SinkFlushReason::AfterRecord, it checks this every 200 ms at most.
  *
  * The two platforms differ in the functions of the last section of the class only. They share
  * this class and not a base class: a previous attempt to share a base class across all platforms
@@ -729,11 +729,7 @@ public:
 
     bool flushed{false};
 
-    QUILL_TRY
-    {
-      // _flush_stream() clears _write_occurred
-      flushed = _flush_native_write_buffer() && _flush_stream();
-    }
+    QUILL_TRY { flushed = _flush_records(); }
 #if !defined(QUILL_NO_EXCEPTIONS)
     QUILL_CATCH_ALL()
     {
@@ -1163,7 +1159,7 @@ protected:
 
     QUILL_TRY
     {
-      if (_flush_native_write_buffer() && _flush_stream())
+      if (_flush_records())
       {
         fsync_file(true);
       }
@@ -1300,6 +1296,31 @@ protected:
     }
 
     return true;
+  }
+
+  /**
+   * Writes the records since the last flush to the file, and clears _write_occurred
+   * @return false if the flush failed, which is only returned without exceptions
+   */
+  QUILL_NODISCARD bool _flush_records()
+  {
+    // The records in the write buffer do not go through the stream, which then has nothing to flush,
+    // unless a callback wrote to it, or the buffer is disabled and only has what a failed write left
+    bool const is_stream_unused = (_native_write_pos != 0) && (_config.write_buffer_size() != 0) &&
+      !_file_event_notifier.after_open;
+
+    if (!_flush_native_write_buffer())
+    {
+      return false;
+    }
+
+    if (is_stream_unused)
+    {
+      _write_occurred = false;
+      return true;
+    }
+
+    return _flush_stream();
   }
 
   /** @return false if the file did not take the records, which is only returned without exceptions */
@@ -2031,18 +2052,14 @@ protected:
   /** @return true if nothing was written to the open file yet. A pipe or a device has no size */
   QUILL_NODISCARD static bool _is_empty_file(FILE* file) noexcept
   {
-    struct stat file_stat
-    {
-    };
+    struct stat file_stat{};
     return (::fstat(fileno(file), &file_stat) == 0) && (file_stat.st_size == 0);
   }
 
   /** @return the size of the open file, without what is in its write buffer */
   QUILL_NODISCARD static uint64_t _opened_file_size(FILE* file) noexcept
   {
-    struct stat file_stat
-    {
-    };
+    struct stat file_stat{};
     return (::fstat(fileno(file), &file_stat) == 0) ? static_cast<uint64_t>(file_stat.st_size) : 0;
   }
 
@@ -2071,9 +2088,7 @@ protected:
    */
   QUILL_NODISCARD bool _is_file_removed() const
   {
-    struct stat path_status
-    {
-    };
+    struct stat path_status{};
     if (::stat(_filename.c_str(), &path_status) != 0)
     {
       // Another error, e.g. a directory that cannot be searched, does not cause a reopen
@@ -2081,9 +2096,7 @@ protected:
         (_is_open_file_unlinked() || _can_reopen_replacement());
     }
 
-    struct stat file_status
-    {
-    };
+    struct stat file_status{};
     return (::fstat(fileno(_file), &file_status) == 0) &&
       ((file_status.st_dev != path_status.st_dev) || (file_status.st_ino != path_status.st_ino)) &&
       ((file_status.st_nlink == 0) || _can_reopen_replacement());
@@ -2091,9 +2104,7 @@ protected:
 
   QUILL_NODISCARD bool _is_open_file_unlinked() const noexcept
   {
-    struct stat file_status
-    {
-    };
+    struct stat file_status{};
     return (::fstat(fileno(_file), &file_status) == 0) && (file_status.st_nlink == 0);
   }
 
@@ -2213,7 +2224,7 @@ protected:
 
 private:
   static constexpr std::chrono::seconds replacement_retry_interval{1};
-  static constexpr std::chrono::milliseconds removal_check_interval{10};
+  static constexpr std::chrono::milliseconds removal_check_interval{200};
 
   fs::path _opened_target;
   std::chrono::steady_clock::time_point _next_replacement_attempt{};

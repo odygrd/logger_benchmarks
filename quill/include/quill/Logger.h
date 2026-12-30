@@ -196,7 +196,8 @@ QUILL_BEGIN_EXPORT
 /**
  * @brief Thread safe logger.
  *
- * Logger must be obtained from create_or_get_logger(), therefore, constructors are private
+ * Logger must be obtained from Frontend, e.g. with create_or_get_logger(), therefore, constructors
+ * are private
  */
 template <typename TFrontendOptions>
 class LoggerImpl : public detail::LoggerBase
@@ -262,15 +263,24 @@ public:
    * One spsc queue per caller thread.
    * This is the fastest way possible to log
    * @note This function is thread-safe.
+   * @tparam NumFields the least number of arguments that the format string needs. The logging
+   * macros pass MacroMetadata::num_fields()
    * @param macro_metadata metadata of the log message
    * @param fmt_args arguments
    *
    * @return true if the message is written to the queue, false if it is dropped
    */
-#if !defined(_MSC_VER) || defined(__clang__)
-  template <typename... Args>
+  template <size_t NumFields = 0, typename... Args>
   QUILL_ATTRIBUTE_HOT bool log_statement(MacroMetadata const* macro_metadata, Args&&... fmt_args)
   {
+    static_assert(
+      NumFields <= sizeof...(Args),
+      "\n\n"
+      "The format string of a log statement has more {} fields than the statement has arguments.\n"
+      "Add the missing arguments, or write {{ and }} for braces that are part of the text.\n");
+
+    // MSVC inlines small records only when the writer is in this function
+#if !defined(_MSC_VER) || defined(__clang__)
     if constexpr (!detail::framed_record_v<Args...>)
     {
       return _log_statement<typename detail::log_statement_arg<Args>::hot_type...>(
@@ -286,12 +296,9 @@ public:
 private:
   template <typename... Args>
   QUILL_ATTRIBUTE_HOT bool _log_statement(MacroMetadata const* macro_metadata, Args... fmt_args)
-#else
-  // Keep the writer in the public entry point so MSVC can inline small records.
-  template <typename... Args>
-  QUILL_ATTRIBUTE_HOT bool log_statement(MacroMetadata const* macro_metadata, Args&&... fmt_args)
-#endif
   {
+#endif
+
     QUILL_ASSERT(
       macro_metadata->event() != MacroMetadata::Event::LogWithRuntimeMetadataDeepCopy &&
         macro_metadata->event() != MacroMetadata::Event::LogWithRuntimeMetadataShallowCopy &&
@@ -646,6 +653,8 @@ public:
   /**
    * Sets key/value pairs as in set_mdc(). Keep the guard on this thread and destroy it
    * before removing the logger. Nested scopes restore the entire previous context.
+   * @note Not for sinks and other backend callbacks, where a full bounded queue loses the event
+   * that restores the context. Add the values to the message there.
    */
   template <typename... Args>
   QUILL_NODISCARD ScopedMdc scoped_mdc(Args&&... args)
@@ -1141,7 +1150,7 @@ public:
         return;
       }
 
-      detail::LoggerBase::wait_for_backend(attempt, sleep_duration_ns);
+      detail::LoggerBase::wait_for_queue_space(attempt, sleep_duration_ns);
     }
 
     // The caller thread keeps checking the flag until the backend thread flushes. The queued
@@ -1185,7 +1194,7 @@ private:
       }
 
       // The backend can be slow to make room, e.g. while a sink waits for its file or console
-      detail::LoggerBase::wait_for_backend(attempt, 100);
+      detail::LoggerBase::wait_for_queue_space(attempt, 100);
     }
     return true;
   }
@@ -1721,6 +1730,8 @@ private:
       (void)macro_metadata;
       thread_context->increment_failure_counter();
 
+      bool is_retry{false};
+
       do
       {
         if (detail::synchronous_backend().load(std::memory_order_acquire))
@@ -1732,7 +1743,8 @@ private:
           saved_size_cache.append_bytes(size_cache.data(),
                                         size_cache.size() * sizeof(SizeCacheVector::value_type));
 
-          detail::LoggerBase::run_synchronous_backend();
+          detail::LoggerBase::run_synchronous_backend(is_retry);
+          is_retry = true;
 
           size_cache.clear();
           size_cache.append_bytes(saved_size_cache.data(),

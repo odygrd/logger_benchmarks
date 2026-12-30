@@ -13,6 +13,7 @@
 #ifndef QUILL_MODULE
   #include <cstddef>
   #include <cstdint>
+  #include <string>
   #include <string_view>
 #endif
 
@@ -47,6 +48,22 @@ QUILL_NODISCARD constexpr std::string_view c_string_view(char const* str) noexce
   }
 #endif
   return std::string_view{str};
+}
+
+/**
+ * @return true if a JSON string escapes a '"' or '\\' of `str`, which ends with a null character. In a
+ * constant evaluation a loop over the characters costs far more than the builtin, see c_string_view()
+ */
+QUILL_NODISCARD constexpr bool needs_json_escape(char const* str, size_t size) noexcept
+{
+#if defined(__GNUC__) || defined(__clang__)
+  if (__builtin_constant_p(__builtin_strchr(str, '"') == nullptr))
+  {
+    return (__builtin_strchr(str, '"') != nullptr) || (__builtin_strchr(str, '\\') != nullptr);
+  }
+#endif
+  return (std::char_traits<char>::find(str, size, '"') != nullptr) ||
+    (std::char_traits<char>::find(str, size, '\\') != nullptr);
 }
 
 /**
@@ -94,6 +111,16 @@ public:
     MdcPop
   };
 
+  /**
+   * The Event::Log of the logging macros. A type of its own, so that only a macro with a std::string
+   * format string gets the compile error below, and code that builds a MacroMetadata from one does not
+   */
+  enum MacroEvent : uint8_t
+  {
+    MacroLog,
+    RateLimitedMacroLog
+  };
+
   constexpr MacroMetadata() = default;
 
   constexpr MacroMetadata(char const* source_location, char const* caller_function,
@@ -102,6 +129,47 @@ public:
     : MacroMetadata(detail::c_string_view(source_location), caller_function,
                     detail::c_string_view(message_format), tags, log_level, event, is_rate_limited)
   {
+  }
+
+  /** Constructs the metadata of a logging macro */
+  constexpr MacroMetadata(char const* source_location, char const* caller_function, char const* message_format,
+                          char const* tags, LogLevel log_level, MacroEvent event) noexcept
+    : MacroMetadata{detail::c_string_view(source_location),
+                    caller_function,
+                    detail::c_string_view(message_format),
+                    tags,
+                    log_level,
+                    Event::Log,
+                    event == RateLimitedMacroLog}
+  {
+  }
+
+  /**
+   * For a logging macro whose format string is a constexpr std::string_view. A template, as the
+   * compiler would otherwise look for a conversion of each format string that is a literal
+   */
+  template <typename TTraits>
+  constexpr MacroMetadata(char const* source_location, char const* caller_function,
+                          std::basic_string_view<char, TTraits> message_format, char const* tags,
+                          LogLevel log_level, MacroEvent event) noexcept
+    : MacroMetadata{detail::c_string_view(source_location), caller_function, message_format, tags, log_level, Event::Log, event == RateLimitedMacroLog}
+  {
+  }
+
+  /**
+   * For a logging macro whose format string is a std::string, to say what to write instead
+   */
+  template <typename TTraits, typename TAllocator>
+  constexpr MacroMetadata(char const*, char const*, std::basic_string<char, TTraits, TAllocator> const&,
+                          char const*, LogLevel, MacroEvent) noexcept
+  {
+    static_assert(
+      sizeof(TAllocator) == 0,
+      "\n\n"
+      "The format string of a log statement must be a string literal, not a std::string.\n"
+      "To log a std::string, write LOG_INFO(logger, \"{}\", text).\n"
+      "For a format string that is known only at run time, use QUILL_LOG_RUNTIME_METADATA with "
+      "format.c_str().\n");
   }
 
   QUILL_NODISCARD char const* source_location() const noexcept { return _source_location; }
@@ -198,9 +266,9 @@ public:
   }
 
   /**
-   * @return true for the metadata that the backend builds for a record of a macro-free call. Its
-   * address and strings are the ones of another record after that, while the metadata of a logging
-   * macro is the same until its library is unloaded
+   * @return true for the metadata built for one record, e.g. of a macro-free call, LOG_DYNAMIC, or
+   * CompactLogReader. Its address and strings are the ones of another record after that, while the
+   * metadata of the other logging macros is the same until their library is unloaded
    */
   QUILL_NODISCARD bool is_temporary() const noexcept
   {
@@ -212,6 +280,13 @@ public:
   {
     _format_flags = static_cast<uint8_t>(_format_flags | _temporary_flag);
   }
+
+  /**
+   * @return the number of fields of message_format() that take the next argument, e.g. "{}",
+   * "{:.2f}" or "{name}". It is found only for metadata constructed at compile time, and leaves out
+   * the fields with an index and the ones inside a field, e.g. the width in "{:{}}"
+   */
+  QUILL_NODISCARD constexpr uint8_t num_fields() const noexcept { return _num_fields; }
 
   QUILL_NODISCARD Event event() const noexcept { return _event; }
 
@@ -264,7 +339,7 @@ public:
       _log_level(log_level),
       _event(event),
       _is_rate_limited(is_rate_limited),
-      _format_flags(_scan_format(message_format))
+      _format_flags(_scan_format(message_format, _num_fields))
   {
   }
 
@@ -279,21 +354,23 @@ private:
 
   /**
    * Detect named arguments, formats with only "{}" fields and formats without braces in one
-   * pass. For positional formats, also check for printable ASCII. Check JSON safety only at
-   * compile time, as the macro-free functions can construct metadata for every record.
+   * pass. For positional formats, also check for printable ASCII. Check JSON safety and count the
+   * fields only at compile time, as the macro-free functions can construct metadata for every record.
    */
-  QUILL_NODISCARD static constexpr uint8_t _scan_format(std::string_view fmt) noexcept
+  QUILL_NODISCARD static constexpr uint8_t _scan_format(std::string_view fmt, uint8_t& num_fields) noexcept
   {
     // Index the characters through a pointer: a constant evaluation calls each std::string_view
     // member as a function, for every character of every log statement
     char const* const data = fmt.data();
     size_t const size = fmt.size();
     // Not const: the initializer of a const bool is itself a constant evaluation, where
-    // is_constant_evaluated() is always true. It starts false at run time, which never looks for it
-    bool is_json_safe{detail::is_constant_evaluated()};
+    // is_constant_evaluated() is always true
+    bool is_compile_time{detail::is_constant_evaluated()};
+    bool const is_json_safe = is_compile_time && !detail::needs_json_escape(data, size);
     bool has_named_args{false};
     uint8_t field_flags{_only_empty_fields_flag | _no_braces_flag};
     bool is_printable_ascii{true};
+    size_t depth{0};
     size_t pos{0};
 
     while (pos < size)
@@ -305,11 +382,6 @@ private:
       // costs much more in a constant evaluation, which runs for every log statement
       if ((c >= ' ') && (c < '{'))
       {
-        // The JSON sinks escape these two
-        if (is_json_safe && ((c == '"') || (c == '\\')))
-        {
-          is_json_safe = false;
-        }
         continue;
       }
 
@@ -317,6 +389,11 @@ private:
       {
         // A '}' that does not close a "{}" field, escaped or not
         field_flags = 0;
+
+        if (depth != 0)
+        {
+          --depth;
+        }
         continue;
       }
 
@@ -338,6 +415,11 @@ private:
       {
         field_flags &= _only_empty_fields_flag;
         ++pos;
+
+        if (is_compile_time && (depth == 0))
+        {
+          ++num_fields;
+        }
         continue;
       }
 
@@ -345,9 +427,24 @@ private:
 
       if (fc == '{')
       {
-        // this means first '{' was escaped, so we ignore both of them
+        // this means first '{' was escaped, so we ignore both of them. Inside a field their meaning
+        // depends on its formatter: expect a '}' for each, to count too few fields and never too many
         ++pos;
+
+        if (depth != 0)
+        {
+          depth += 2;
+        }
         continue;
+      }
+
+      if (is_compile_time)
+      {
+        if ((depth == 0) && ((fc < '0') || (fc > '9')))
+        {
+          ++num_fields;
+        }
+        ++depth;
       }
 
       // Scan on from the first character instead of skipping to the closing '}', so a nested field
@@ -355,13 +452,14 @@ private:
       if ((fc >= 'a' && fc <= 'z') || (fc >= 'A' && fc <= 'Z') || (fc == '_') ||
           (static_cast<unsigned char>(fc) >= 0x80))
       {
-        // At run time, or after a '"' or '\\'
-        if (!is_json_safe)
+        // The first one is enough at run time
+        if (!is_compile_time)
         {
           return _named_args_flag;
         }
 
-        // Scan on for the JSON sinks, which write the format string of a named args message
+        // Scan on for the number of fields, and for the JSON sinks, which write the format string
+        // of a named args message
         has_named_args = true;
       }
     }
@@ -434,6 +532,7 @@ private:
   LogLevel _log_level{LogLevel::None};
   Event _event{Event::None};
   bool _is_rate_limited{false};
+  uint8_t _num_fields{0};
   uint8_t _format_flags{0};
 };
 

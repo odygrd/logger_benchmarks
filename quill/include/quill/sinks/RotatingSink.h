@@ -143,11 +143,11 @@ public:
   }
 
   /**
-   * @brief Sets the maximum number of log files to keep.
+   * @brief Sets the maximum number of rotated files to keep, without the current file.
    * When the sink starts in append mode, rotated files left behind by previous runs are also
    * counted towards this limit and the oldest ones are removed on startup, unless
    * set_overwrite_rolled_files() is set to false. A failed removal is retried on the next rotation.
-   * @param value The maximum number of log files
+   * @param value The maximum number of rotated files
    */
   QUILL_ATTRIBUTE_COLD void set_max_backup_files(uint32_t value) { _max_backup_files = value; }
 
@@ -1668,10 +1668,9 @@ private:
 
       // The list follows rotation order, which is not date_time order once local time repeats at
       // the end of daylight saving time or the clock steps back, so look for the entry everywhere
-      bool const already_tracked =
-        std::any_of(_created_files.begin(), _created_files.end(),
-                    [&date_time, index](FileInfo const& file_info)
-                    { return (file_info.date_time == date_time) && (file_info.index == index); });
+      bool const already_tracked = std::any_of(
+        _created_files.begin(), _created_files.end(), [&date_time, index](FileInfo const& file_info)
+        { return (file_info.date_time == date_time) && (file_info.index == index); });
 
       if (already_tracked || _is_pending_removal(filename))
       {
