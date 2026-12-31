@@ -1,0 +1,15 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\throughput_sync\BENCHMARK_quill_throughput_sync_4_threads.exe
+pass: 3
+seed: 867909127
+position: 4
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+throughput is 0.53 million msgs/sec average, total time elapsed: 7511 ms, producer threads: 4, producers done after: 7511 ms, log file size 432.68 MB, expected log lines: 4000006
+
+
+exit code: 0
+wall time: 8.0 s
+delivery: benchmark_quill_throughput_sync.log lines 4000006, expected == 4000006: OK
+log file: benchmark_quill_throughput_sync.log 453700172 bytes

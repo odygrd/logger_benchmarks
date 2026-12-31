@@ -1,0 +1,21 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\call_site_latency_sync\benchmark_boost_log_sync_buffered_call_site_latency_multi_str_burst.exe
+pass: 3
+seed: 1370283025
+position: 27
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Thread Count 1 - Total messages 202000 - Logger: Boost.Log - Benchmark: Caller Thread Latency, Async - [benchmark_type: multi_str] - Scenario: burst
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  2619.8  |  2796.4  |  3529.9  |  4064.3  |  5682.3  |  8314.4  |  109617.6  |
+
+Thread Count 4 - Total messages 808000 - Logger: Boost.Log - Benchmark: Caller Thread Latency, Async - [benchmark_type: multi_str] - Scenario: burst
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  8810.4  |  11083.8  |  13454.1  |  14629.0  |  16806.5  |  20568.9  |  41232.8  |
+
+
+exit code: 0
+wall time: 43.1 s
+delivery: benchmark_boost_log_sync_call_site_latency.log lines 1010005, expected >= 1010000: OK
+log file: benchmark_boost_log_sync_call_site_latency.log 185990251 bytes

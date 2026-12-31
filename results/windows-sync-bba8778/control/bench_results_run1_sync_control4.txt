@@ -1,0 +1,16 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\throughput_sync\BENCHMARK_bqlog_throughput_sync.exe
+pass: 1
+seed: 2425736706
+position: 4
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+[Bq]platform capabilities: mmap=1 multi_process=1 file_lock=1 crash_handler=0 backtrace=1 dirent=1 thread_name=1 default_base_dir=1 user_counter=1 base_dir=C:\path\to\logger_benchmarks
+throughput is 0.54 million msgs/sec average, total time elapsed: 7354 ms, producer threads: 1, producers done after: 7354 ms, log file size 436.26 MB, expected log lines: 4000003
+
+
+exit code: 0
+wall time: 7.9 s
+delivery: benchmark_bqlog_throughput_sync_20261231_1.log lines 4000003, expected == 4000003: OK
+log file: benchmark_bqlog_throughput_sync_20261231_1.log 457456719 bytes

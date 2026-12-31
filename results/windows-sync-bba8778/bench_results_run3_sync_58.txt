@@ -1,0 +1,22 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\call_site_latency_sync\benchmark_bqlog_sync_call_site_latency_int_int_double_burst.exe
+pass: 3
+seed: 1370283025
+position: 58
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+[Bq]platform capabilities: mmap=1 multi_process=1 file_lock=1 crash_handler=0 backtrace=1 dirent=1 thread_name=1 default_base_dir=1 user_counter=1 base_dir=C:\path\to\logger_benchmarks
+Thread Count 1 - Total messages 202000 - Logger: bqlog - Benchmark: Caller Thread Latency - Scenario: burst
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  1738.9  |  1815.3  |  2046.4  |  2607.5  |  3769.2  |  7071.6  |  44387.9  |
+
+Thread Count 4 - Total messages 808000 - Logger: bqlog - Benchmark: Caller Thread Latency - Scenario: burst
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  8336.3  |  9517.9  |  10167.0  |  10983.7  |  12689.5  |  18118.7  |  127396.0  |
+
+
+exit code: 0
+wall time: 42.8 s
+delivery: benchmark_bqlog_sync_call_site_latency_20261231_1.log lines 1010005, expected >= 1010000: OK
+log file: benchmark_bqlog_sync_call_site_latency_20261231_1.log 96196245 bytes

@@ -1,0 +1,21 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\call_site_latency_sync\benchmark_boost_log_sync_call_site_latency_int_int_double_burst.exe
+pass: 1
+seed: 2858256607
+position: 30
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Thread Count 1 - Total messages 202000 - Logger: Boost.Log - Benchmark: Caller Thread Latency, Async - [benchmark_type: int_int_double] - Scenario: burst
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  3882.3  |  4042.1  |  4345.2  |  4644.0  |  6195.7  |  13982.9  |  551392.8  |
+
+Thread Count 4 - Total messages 808000 - Logger: Boost.Log - Benchmark: Caller Thread Latency, Async - [benchmark_type: int_int_double] - Scenario: burst
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  29540.4  |  31787.7  |  32793.6  |  33486.8  |  35233.7  |  39451.4  |  518104.8  |
+
+
+exit code: 0
+wall time: 43.1 s
+delivery: benchmark_boost_log_sync_call_site_latency.log lines 1010005, expected >= 1010000: OK
+log file: benchmark_boost_log_sync_call_site_latency.log 82744151 bytes
