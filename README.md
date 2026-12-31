@@ -212,10 +212,11 @@ to the file itself.
 - The harness, the log statements and the messages are those of the asynchronous benchmarks. The latency is measured for
   `int_int_double`, `int_int_largestr` and `multi_str` in the `single` and `burst` scenarios. Only the setup of each
   library is different.
-- Every library hands each message to the operating system before the log call returns, one `write` per message, and none
-  waits for the disk. Quill, BqLog and lwlog do this by default. For spdlog it is `flush_on(trace)`, for Boost.Log
-  `auto_flush(true)`, and for CppLogging an appender without a buffer (`benchmarks/cpplogging_file_appender.h`), as its
-  own flush also calls `fsync`.
+- Every library hands each message to the operating system before the log call returns, and none waits for the disk.
+  Quill, BqLog and lwlog do this by default. For spdlog it is `flush_on(trace)`, for Boost.Log `auto_flush(true)`, and
+  for CppLogging an appender without a buffer (`benchmarks/cpplogging_file_appender.h`), as its own flush also calls
+  `fsync`. With one thread each message is one `write`; with four, a `write` of Quill or spdlog can hold the messages of
+  several threads.
 - spdlog, Boost.Log and CppLogging collect messages in a buffer by default. They are also built with that default, as
   `<library>_sync_buffered` and `<library>_throughput_sync_buffered`: faster, but a crash loses the messages in the buffer.
 - lwlog runs with one thread only. Its synchronous logger crashes with four, as the threads share its message buffer
