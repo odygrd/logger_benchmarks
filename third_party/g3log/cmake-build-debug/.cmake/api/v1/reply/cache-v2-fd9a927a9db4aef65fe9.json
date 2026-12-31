@@ -163,7 +163,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "/home/odygrd/CLionProjects/g3log/cmake-build-debug"
+			"value" : "/path/to/CLionProjects/g3log/cmake-build-debug"
 		},
 		{
 			"name" : "CMAKE_CACHE_MAJOR_VERSION",
@@ -223,7 +223,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/bin/cmake"
+			"value" : "/path/to/clion-2023.3.4/bin/cmake/linux/x64/bin/cmake"
 		},
 		{
 			"name" : "CMAKE_CPACK_COMMAND",
@@ -235,7 +235,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/bin/cpack"
+			"value" : "/path/to/clion-2023.3.4/bin/cmake/linux/x64/bin/cpack"
 		},
 		{
 			"name" : "CMAKE_CTEST_COMMAND",
@@ -247,7 +247,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/bin/ctest"
+			"value" : "/path/to/clion-2023.3.4/bin/cmake/linux/x64/bin/ctest"
 		},
 		{
 			"name" : "CMAKE_CXX_COMPILER",
@@ -667,7 +667,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "/home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/pkgRedirects"
+			"value" : "/path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/pkgRedirects"
 		},
 		{
 			"name" : "CMAKE_GENERATOR",
@@ -739,7 +739,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "/home/odygrd/CLionProjects/g3log"
+			"value" : "/path/to/CLionProjects/g3log"
 		},
 		{
 			"name" : "CMAKE_INSTALL_BINDIR",
@@ -1047,7 +1047,7 @@
 				}
 			],
 			"type" : "UNINITIALIZED",
-			"value" : "/home/odygrd/clion-2023.3.4/bin/ninja/linux/x64/ninja"
+			"value" : "/path/to/clion-2023.3.4/bin/ninja/linux/x64/ninja"
 		},
 		{
 			"name" : "CMAKE_MODULE_LINKER_FLAGS",
@@ -1339,7 +1339,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27"
+			"value" : "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27"
 		},
 		{
 			"name" : "CMAKE_SHARED_LINKER_FLAGS",
@@ -1927,7 +1927,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "/home/odygrd/CLionProjects/g3log/cmake-build-debug"
+			"value" : "/path/to/CLionProjects/g3log/cmake-build-debug"
 		},
 		{
 			"name" : "g3log_IS_TOP_LEVEL",
@@ -1951,7 +1951,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "/home/odygrd/CLionProjects/g3log"
+			"value" : "/path/to/CLionProjects/g3log"
 		},
 		{
 			"name" : "generated_dir",
@@ -1963,7 +1963,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "/home/odygrd/CLionProjects/g3log/cmake-build-debug/googletest-build/googletest/generated"
+			"value" : "/path/to/CLionProjects/g3log/cmake-build-debug/googletest-build/googletest/generated"
 		},
 		{
 			"name" : "gmock_BINARY_DIR",
@@ -1975,7 +1975,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "/home/odygrd/CLionProjects/g3log/cmake-build-debug/googletest-build/googlemock"
+			"value" : "/path/to/CLionProjects/g3log/cmake-build-debug/googletest-build/googlemock"
 		},
 		{
 			"name" : "gmock_IS_TOP_LEVEL",
@@ -1999,7 +1999,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "/home/odygrd/CLionProjects/g3log/cmake-build-debug/googletest-src/googlemock"
+			"value" : "/path/to/CLionProjects/g3log/cmake-build-debug/googletest-src/googlemock"
 		},
 		{
 			"name" : "gmock_build_tests",
@@ -2027,7 +2027,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "/home/odygrd/CLionProjects/g3log/cmake-build-debug/googletest-build"
+			"value" : "/path/to/CLionProjects/g3log/cmake-build-debug/googletest-build"
 		},
 		{
 			"name" : "googletest-distribution_IS_TOP_LEVEL",
@@ -2051,7 +2051,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "/home/odygrd/CLionProjects/g3log/cmake-build-debug/googletest-src"
+			"value" : "/path/to/CLionProjects/g3log/cmake-build-debug/googletest-src"
 		},
 		{
 			"name" : "gtest_BINARY_DIR",
@@ -2063,7 +2063,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "/home/odygrd/CLionProjects/g3log/cmake-build-debug/googletest-build/googletest"
+			"value" : "/path/to/CLionProjects/g3log/cmake-build-debug/googletest-build/googletest"
 		},
 		{
 			"name" : "gtest_IS_TOP_LEVEL",
@@ -2087,7 +2087,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "/home/odygrd/CLionProjects/g3log/cmake-build-debug/googletest-src/googletest"
+			"value" : "/path/to/CLionProjects/g3log/cmake-build-debug/googletest-src/googletest"
 		},
 		{
 			"name" : "gtest_build_samples",

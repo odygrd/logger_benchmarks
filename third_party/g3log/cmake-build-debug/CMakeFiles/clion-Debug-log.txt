@@ -1,4 +1,4 @@
-/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/bin/cmake -DCMAKE_BUILD_TYPE=Debug -DCMAKE_MAKE_PROGRAM=/home/odygrd/clion-2023.3.4/bin/ninja/linux/x64/ninja -DCMAKE_CXX_COMPILER=clang++ -G Ninja -S /home/odygrd/CLionProjects/g3log -B /home/odygrd/CLionProjects/g3log/cmake-build-debug
+/path/to/clion-2023.3.4/bin/cmake/linux/x64/bin/cmake -DCMAKE_BUILD_TYPE=Debug -DCMAKE_MAKE_PROGRAM=/path/to/clion-2023.3.4/bin/ninja/linux/x64/ninja -DCMAKE_CXX_COMPILER=clang++ -G Ninja -S /path/to/CLionProjects/g3log -B /path/to/CLionProjects/g3log/cmake-build-debug
 CMake Deprecation Warning at CMakeLists.txt:42 (cmake_minimum_required):
   Compatibility with CMake < 3.5 will be removed from a future version of
   CMake.
@@ -38,7 +38,7 @@ CMake Deprecation Warning at CMakeLists.txt:42 (cmake_minimum_required):
 -- COMPILE_DEFINITIONS:
 	[G3LOG_DEBUG DEBUG]
 -- 
--- Generated /home/odygrd/CLionProjects/g3log/cmake-build-debug/include/g3log/generated_definitions.hpp
+-- Generated /path/to/CLionProjects/g3log/cmake-build-debug/include/g3log/generated_definitions.hpp
 -- ******************** START *************************
 // AUTO GENERATED MACRO DEFINITIONS FOR G3LOG
 
@@ -85,7 +85,7 @@ CMake Deprecation Warning at CMakeLists.txt:1 (cmake_minimum_required):
   CMake that the project does not need compatibility with older versions.
 
 
-CMake Warning (dev) at /home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/ExternalProject.cmake:3136 (message):
+CMake Warning (dev) at /path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/ExternalProject.cmake:3136 (message):
   The DOWNLOAD_EXTRACT_TIMESTAMP option was not given and policy CMP0135 is
   not set.  The policy's OLD behavior will be used.  When using a URL
   download, the timestamps of extracted files should preferably be that of
@@ -96,24 +96,24 @@ CMake Warning (dev) at /home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cma
   DOWNLOAD_EXTRACT_TIMESTAMP option with a value of true to avoid this
   robustness issue.
 Call Stack (most recent call first):
-  /home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/ExternalProject.cmake:4345 (_ep_add_download_command)
+  /path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/ExternalProject.cmake:4345 (_ep_add_download_command)
   CMakeLists.txt:6 (ExternalProject_Add)
 This warning is for project developers.  Use -Wno-dev to suppress it.
 
 -- Configuring done (0.0s)
 -- Generating done (0.0s)
--- Build files have been written to: /home/odygrd/CLionProjects/g3log/cmake-build-debug/googletest-download
+-- Build files have been written to: /path/to/CLionProjects/g3log/cmake-build-debug/googletest-download
 [1/9] Creating directories for 'googletest'
 [2/9] Performing download step (download, verify and extract) for 'googletest'
 -- Downloading...
-   dst='/home/odygrd/CLionProjects/g3log/cmake-build-debug/googletest-download/googletest-prefix/src/main.zip'
+   dst='/path/to/CLionProjects/g3log/cmake-build-debug/googletest-download/googletest-prefix/src/main.zip'
    timeout='none'
    inactivity timeout='none'
 -- Using src='https://github.com/google/googletest/archive/refs/heads/main.zip'
 -- Downloading... done
 -- extracting...
-     src='/home/odygrd/CLionProjects/g3log/cmake-build-debug/googletest-download/googletest-prefix/src/main.zip'
-     dst='/home/odygrd/CLionProjects/g3log/cmake-build-debug/googletest-src'
+     src='/path/to/CLionProjects/g3log/cmake-build-debug/googletest-download/googletest-prefix/src/main.zip'
+     dst='/path/to/CLionProjects/g3log/cmake-build-debug/googletest-src'
 -- extracting... [tar xfz]
 -- extracting... [analysis]
 -- extracting... [rename]
@@ -160,4 +160,4 @@ Option to install using 'make install'
        
 -- Configuring done (1.1s)
 -- Generating done (0.0s)
--- Build files have been written to: /home/odygrd/CLionProjects/g3log/cmake-build-debug
+-- Build files have been written to: /path/to/CLionProjects/g3log/cmake-build-debug

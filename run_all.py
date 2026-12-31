@@ -1,6 +1,6 @@
 import subprocess
 
-root_dir = "/home/odygrd/CLionProjects/logger_benchmarks/cmake-build-release/benchmarks/call_site_latency/"
+root_dir = "/path/to/CLionProjects/logger_benchmarks/cmake-build-release/benchmarks/call_site_latency/"
 
 benchmark_quillv3_unbounded_int_int_double = root_dir + "benchmark_quillv3_unbounded_call_site_latency_int_int_double"
 benchmark_quill_unbounded_call_site_latency_int_int_double = root_dir + "benchmark_quill_unbounded_call_site_latency_int_int_double"

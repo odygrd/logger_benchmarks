@@ -142,19 +142,19 @@
 			[
 				{
 					"backtrace" : 8,
-					"path" : "/home/odygrd/CLionProjects/g3log/src"
+					"path" : "/path/to/CLionProjects/g3log/src"
 				},
 				{
 					"backtrace" : 8,
-					"path" : "/home/odygrd/CLionProjects/g3log/cmake-build-debug/include"
+					"path" : "/path/to/CLionProjects/g3log/cmake-build-debug/include"
 				},
 				{
 					"backtrace" : 11,
-					"path" : "/home/odygrd/CLionProjects/g3log/example"
+					"path" : "/path/to/CLionProjects/g3log/example"
 				},
 				{
 					"backtrace" : 14,
-					"path" : "/home/odygrd/CLionProjects/g3log/test_unit"
+					"path" : "/path/to/CLionProjects/g3log/test_unit"
 				}
 			],
 			"language" : "CXX",

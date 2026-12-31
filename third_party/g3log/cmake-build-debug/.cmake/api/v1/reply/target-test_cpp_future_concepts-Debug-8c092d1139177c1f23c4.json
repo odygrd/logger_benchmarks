@@ -112,29 +112,29 @@
 			[
 				{
 					"backtrace" : 10,
-					"path" : "/home/odygrd/CLionProjects/g3log/example"
+					"path" : "/path/to/CLionProjects/g3log/example"
 				},
 				{
 					"backtrace" : 11,
-					"path" : "/home/odygrd/CLionProjects/g3log/test_unit"
+					"path" : "/path/to/CLionProjects/g3log/test_unit"
 				},
 				{
 					"backtrace" : 4,
-					"path" : "/home/odygrd/CLionProjects/g3log/src"
+					"path" : "/path/to/CLionProjects/g3log/src"
 				},
 				{
 					"backtrace" : 4,
-					"path" : "/home/odygrd/CLionProjects/g3log/cmake-build-debug/include"
-				},
-				{
-					"backtrace" : 4,
-					"isSystem" : true,
-					"path" : "/home/odygrd/CLionProjects/g3log/cmake-build-debug/googletest-src/googletest/include"
+					"path" : "/path/to/CLionProjects/g3log/cmake-build-debug/include"
 				},
 				{
 					"backtrace" : 4,
 					"isSystem" : true,
-					"path" : "/home/odygrd/CLionProjects/g3log/cmake-build-debug/googletest-src/googletest"
+					"path" : "/path/to/CLionProjects/g3log/cmake-build-debug/googletest-src/googletest/include"
+				},
+				{
+					"backtrace" : 4,
+					"isSystem" : true,
+					"path" : "/path/to/CLionProjects/g3log/cmake-build-debug/googletest-src/googletest"
 				}
 			],
 			"language" : "CXX",
@@ -184,7 +184,7 @@
 				"role" : "flags"
 			},
 			{
-				"fragment" : "-Wl,-rpath,/home/odygrd/CLionProjects/g3log/cmake-build-debug",
+				"fragment" : "-Wl,-rpath,/path/to/CLionProjects/g3log/cmake-build-debug",
 				"role" : "libraries"
 			},
 			{

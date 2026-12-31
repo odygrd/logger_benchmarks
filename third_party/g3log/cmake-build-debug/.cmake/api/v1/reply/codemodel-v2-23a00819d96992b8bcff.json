@@ -290,8 +290,8 @@
 	"kind" : "codemodel",
 	"paths" : 
 	{
-		"build" : "/home/odygrd/CLionProjects/g3log/cmake-build-debug",
-		"source" : "/home/odygrd/CLionProjects/g3log"
+		"build" : "/path/to/CLionProjects/g3log/cmake-build-debug",
+		"source" : "/path/to/CLionProjects/g3log"
 	},
 	"version" : 
 	{

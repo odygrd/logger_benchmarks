@@ -8,10 +8,10 @@
 		},
 		"paths" : 
 		{
-			"cmake" : "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/bin/cmake",
-			"cpack" : "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/bin/cpack",
-			"ctest" : "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/bin/ctest",
-			"root" : "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27"
+			"cmake" : "/path/to/clion-2023.3.4/bin/cmake/linux/x64/bin/cmake",
+			"cpack" : "/path/to/clion-2023.3.4/bin/cmake/linux/x64/bin/cpack",
+			"ctest" : "/path/to/clion-2023.3.4/bin/cmake/linux/x64/bin/ctest",
+			"root" : "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27"
 		},
 		"version" : 
 		{

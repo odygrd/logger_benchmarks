@@ -1,4 +1,4 @@
-# Install script for directory: /home/odygrd/CLionProjects/g3log/cmake-build-debug/googletest-src
+# Install script for directory: /path/to/CLionProjects/g3log/cmake-build-debug/googletest-src
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
@@ -44,7 +44,7 @@ endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for each subdirectory.
-  include("/home/odygrd/CLionProjects/g3log/cmake-build-debug/googletest-build/googlemock/cmake_install.cmake")
+  include("/path/to/CLionProjects/g3log/cmake-build-debug/googletest-build/googlemock/cmake_install.cmake")
 
 endif()
 

@@ -4,16 +4,16 @@ events:
   -
     kind: "message-v1"
     backtrace:
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineSystem.cmake:211 (message)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineSystem.cmake:211 (message)"
       - "CMakeLists.txt:44 (project)"
     message: |
       The system is: Linux - 5.14.0-362.8.1.el9_3.x86_64 - x86_64
   -
     kind: "message-v1"
     backtrace:
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineCompilerId.cmake:17 (message)"
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineCompilerId.cmake:64 (__determine_compiler_id_test)"
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineCXXCompiler.cmake:126 (CMAKE_DETERMINE_COMPILER_ID)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineCompilerId.cmake:17 (message)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineCompilerId.cmake:64 (__determine_compiler_id_test)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineCXXCompiler.cmake:126 (CMAKE_DETERMINE_COMPILER_ID)"
       - "CMakeLists.txt:44 (project)"
     message: |
       Compiling the CXX compiler identification source file "CMakeCXXCompilerId.cpp" succeeded.
@@ -28,19 +28,19 @@ events:
       Compilation of the CXX compiler identification source "CMakeCXXCompilerId.cpp" produced "a.out"
       
       The CXX compiler identification is Clang, found in:
-        /home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/3.27.8/CompilerIdCXX/a.out
+        /path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/3.27.8/CompilerIdCXX/a.out
       
   -
     kind: "try_compile-v1"
     backtrace:
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineCompilerABI.cmake:57 (try_compile)"
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeTestCXXCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineCompilerABI.cmake:57 (try_compile)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeTestCXXCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
       - "CMakeLists.txt:44 (project)"
     checks:
       - "Detecting CXX compiler ABI info"
     directories:
-      source: "/home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-PchZXK"
-      binary: "/home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-PchZXK"
+      source: "/path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-PchZXK"
+      binary: "/path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-PchZXK"
     cmakeVariables:
       CMAKE_CXX_FLAGS: ""
       CMAKE_EXE_LINKER_FLAGS: ""
@@ -48,10 +48,10 @@ events:
       variable: "CMAKE_CXX_ABI_COMPILED"
       cached: true
       stdout: |
-        Change Dir: '/home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-PchZXK'
+        Change Dir: '/path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-PchZXK'
         
-        Run Build Command(s): /home/odygrd/clion-2023.3.4/bin/ninja/linux/x64/ninja -v cmTC_e20bd
-        [1/2] /usr/bin/clang++   -fcolor-diagnostics   -v -MD -MT CMakeFiles/cmTC_e20bd.dir/CMakeCXXCompilerABI.cpp.o -MF CMakeFiles/cmTC_e20bd.dir/CMakeCXXCompilerABI.cpp.o.d -o CMakeFiles/cmTC_e20bd.dir/CMakeCXXCompilerABI.cpp.o -c /home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeCXXCompilerABI.cpp
+        Run Build Command(s): /path/to/clion-2023.3.4/bin/ninja/linux/x64/ninja -v cmTC_e20bd
+        [1/2] /usr/bin/clang++   -fcolor-diagnostics   -v -MD -MT CMakeFiles/cmTC_e20bd.dir/CMakeCXXCompilerABI.cpp.o -MF CMakeFiles/cmTC_e20bd.dir/CMakeCXXCompilerABI.cpp.o.d -o CMakeFiles/cmTC_e20bd.dir/CMakeCXXCompilerABI.cpp.o -c /path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeCXXCompilerABI.cpp
         clang version 16.0.6 (Red Hat 16.0.6-1.el9)
         Target: x86_64-redhat-linux-gnu
         Thread model: posix
@@ -62,7 +62,7 @@ events:
         Candidate multilib: 32;@m32
         Selected multilib: .;@m64
          (in-process)
-         "/usr/bin/clang-16" -cc1 -triple x86_64-redhat-linux-gnu -emit-obj -mrelax-all -disable-free -clear-ast-before-backend -disable-llvm-verifier -discard-value-names -main-file-name CMakeCXXCompilerABI.cpp -mrelocation-model static -mframe-pointer=all -fmath-errno -ffp-contract=on -fno-rounding-math -mconstructor-aliases -funwind-tables=2 -target-cpu x86-64 -tune-cpu generic -mllvm -treat-scalable-fixed-error-as-warning -debugger-tuning=gdb -v -fcoverage-compilation-dir=/home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-PchZXK -resource-dir /usr/lib64/clang/16 -dependency-file CMakeFiles/cmTC_e20bd.dir/CMakeCXXCompilerABI.cpp.o.d -MT CMakeFiles/cmTC_e20bd.dir/CMakeCXXCompilerABI.cpp.o -sys-header-deps -internal-isystem /opt/rh/gcc-toolset-13/root/usr/lib/gcc/x86_64-redhat-linux/13/../../../../include/c++/13 -internal-isystem /opt/rh/gcc-toolset-13/root/usr/lib/gcc/x86_64-redhat-linux/13/../../../../include/c++/13/x86_64-redhat-linux -internal-isystem /opt/rh/gcc-toolset-13/root/usr/lib/gcc/x86_64-redhat-linux/13/../../../../include/c++/13/backward -internal-isystem /usr/lib64/clang/16/include -internal-isystem /usr/local/include -internal-isystem /opt/rh/gcc-toolset-13/root/usr/lib/gcc/x86_64-redhat-linux/13/../../../../x86_64-redhat-linux/include -internal-externc-isystem /include -internal-externc-isystem /usr/include -fdeprecated-macro -fdebug-compilation-dir=/home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-PchZXK -ferror-limit 19 -fgnuc-version=4.2.1 -fcxx-exceptions -fexceptions -fcolor-diagnostics -faddrsig -D__GCC_HAVE_DWARF2_CFI_ASM=1 -o CMakeFiles/cmTC_e20bd.dir/CMakeCXXCompilerABI.cpp.o -x c++ /home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeCXXCompilerABI.cpp
+         "/usr/bin/clang-16" -cc1 -triple x86_64-redhat-linux-gnu -emit-obj -mrelax-all -disable-free -clear-ast-before-backend -disable-llvm-verifier -discard-value-names -main-file-name CMakeCXXCompilerABI.cpp -mrelocation-model static -mframe-pointer=all -fmath-errno -ffp-contract=on -fno-rounding-math -mconstructor-aliases -funwind-tables=2 -target-cpu x86-64 -tune-cpu generic -mllvm -treat-scalable-fixed-error-as-warning -debugger-tuning=gdb -v -fcoverage-compilation-dir=/path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-PchZXK -resource-dir /usr/lib64/clang/16 -dependency-file CMakeFiles/cmTC_e20bd.dir/CMakeCXXCompilerABI.cpp.o.d -MT CMakeFiles/cmTC_e20bd.dir/CMakeCXXCompilerABI.cpp.o -sys-header-deps -internal-isystem /opt/rh/gcc-toolset-13/root/usr/lib/gcc/x86_64-redhat-linux/13/../../../../include/c++/13 -internal-isystem /opt/rh/gcc-toolset-13/root/usr/lib/gcc/x86_64-redhat-linux/13/../../../../include/c++/13/x86_64-redhat-linux -internal-isystem /opt/rh/gcc-toolset-13/root/usr/lib/gcc/x86_64-redhat-linux/13/../../../../include/c++/13/backward -internal-isystem /usr/lib64/clang/16/include -internal-isystem /usr/local/include -internal-isystem /opt/rh/gcc-toolset-13/root/usr/lib/gcc/x86_64-redhat-linux/13/../../../../x86_64-redhat-linux/include -internal-externc-isystem /include -internal-externc-isystem /usr/include -fdeprecated-macro -fdebug-compilation-dir=/path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-PchZXK -ferror-limit 19 -fgnuc-version=4.2.1 -fcxx-exceptions -fexceptions -fcolor-diagnostics -faddrsig -D__GCC_HAVE_DWARF2_CFI_ASM=1 -o CMakeFiles/cmTC_e20bd.dir/CMakeCXXCompilerABI.cpp.o -x c++ /path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeCXXCompilerABI.cpp
         clang -cc1 version 16.0.6 based upon LLVM 16.0.6 default target x86_64-redhat-linux-gnu
         ignoring nonexistent directory "/opt/rh/gcc-toolset-13/root/usr/lib/gcc/x86_64-redhat-linux/13/../../../../x86_64-redhat-linux/include"
         ignoring nonexistent directory "/include"
@@ -91,8 +91,8 @@ events:
   -
     kind: "message-v1"
     backtrace:
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineCompilerABI.cmake:127 (message)"
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeTestCXXCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineCompilerABI.cmake:127 (message)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeTestCXXCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
       - "CMakeLists.txt:44 (project)"
     message: |
       Parsed CXX implicit include dir info: rv=done
@@ -117,16 +117,16 @@ events:
   -
     kind: "message-v1"
     backtrace:
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineCompilerABI.cmake:152 (message)"
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeTestCXXCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineCompilerABI.cmake:152 (message)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeTestCXXCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
       - "CMakeLists.txt:44 (project)"
     message: |
       Parsed CXX implicit link information:
         link line regex: [^( *|.*[/\\])(ld\\.lld|CMAKE_LINK_STARTFILE-NOTFOUND|([^/\\]+-)?ld|collect2)[^/\\]*( |$)]
-        ignore line: [Change Dir: '/home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-PchZXK']
+        ignore line: [Change Dir: '/path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-PchZXK']
         ignore line: []
-        ignore line: [Run Build Command(s): /home/odygrd/clion-2023.3.4/bin/ninja/linux/x64/ninja -v cmTC_e20bd]
-        ignore line: [[1/2] /usr/bin/clang++   -fcolor-diagnostics   -v -MD -MT CMakeFiles/cmTC_e20bd.dir/CMakeCXXCompilerABI.cpp.o -MF CMakeFiles/cmTC_e20bd.dir/CMakeCXXCompilerABI.cpp.o.d -o CMakeFiles/cmTC_e20bd.dir/CMakeCXXCompilerABI.cpp.o -c /home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeCXXCompilerABI.cpp]
+        ignore line: [Run Build Command(s): /path/to/clion-2023.3.4/bin/ninja/linux/x64/ninja -v cmTC_e20bd]
+        ignore line: [[1/2] /usr/bin/clang++   -fcolor-diagnostics   -v -MD -MT CMakeFiles/cmTC_e20bd.dir/CMakeCXXCompilerABI.cpp.o -MF CMakeFiles/cmTC_e20bd.dir/CMakeCXXCompilerABI.cpp.o.d -o CMakeFiles/cmTC_e20bd.dir/CMakeCXXCompilerABI.cpp.o -c /path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeCXXCompilerABI.cpp]
         ignore line: [clang version 16.0.6 (Red Hat 16.0.6-1.el9)]
         ignore line: [Target: x86_64-redhat-linux-gnu]
         ignore line: [Thread model: posix]
@@ -140,7 +140,7 @@ events:
         ignore line: [Selected multilib: .]
         ignore line: [@m64]
         ignore line: [ (in-process)]
-        ignore line: [ "/usr/bin/clang-16" -cc1 -triple x86_64-redhat-linux-gnu -emit-obj -mrelax-all -disable-free -clear-ast-before-backend -disable-llvm-verifier -discard-value-names -main-file-name CMakeCXXCompilerABI.cpp -mrelocation-model static -mframe-pointer=all -fmath-errno -ffp-contract=on -fno-rounding-math -mconstructor-aliases -funwind-tables=2 -target-cpu x86-64 -tune-cpu generic -mllvm -treat-scalable-fixed-error-as-warning -debugger-tuning=gdb -v -fcoverage-compilation-dir=/home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-PchZXK -resource-dir /usr/lib64/clang/16 -dependency-file CMakeFiles/cmTC_e20bd.dir/CMakeCXXCompilerABI.cpp.o.d -MT CMakeFiles/cmTC_e20bd.dir/CMakeCXXCompilerABI.cpp.o -sys-header-deps -internal-isystem /opt/rh/gcc-toolset-13/root/usr/lib/gcc/x86_64-redhat-linux/13/../../../../include/c++/13 -internal-isystem /opt/rh/gcc-toolset-13/root/usr/lib/gcc/x86_64-redhat-linux/13/../../../../include/c++/13/x86_64-redhat-linux -internal-isystem /opt/rh/gcc-toolset-13/root/usr/lib/gcc/x86_64-redhat-linux/13/../../../../include/c++/13/backward -internal-isystem /usr/lib64/clang/16/include -internal-isystem /usr/local/include -internal-isystem /opt/rh/gcc-toolset-13/root/usr/lib/gcc/x86_64-redhat-linux/13/../../../../x86_64-redhat-linux/include -internal-externc-isystem /include -internal-externc-isystem /usr/include -fdeprecated-macro -fdebug-compilation-dir=/home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-PchZXK -ferror-limit 19 -fgnuc-version=4.2.1 -fcxx-exceptions -fexceptions -fcolor-diagnostics -faddrsig -D__GCC_HAVE_DWARF2_CFI_ASM=1 -o CMakeFiles/cmTC_e20bd.dir/CMakeCXXCompilerABI.cpp.o -x c++ /home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeCXXCompilerABI.cpp]
+        ignore line: [ "/usr/bin/clang-16" -cc1 -triple x86_64-redhat-linux-gnu -emit-obj -mrelax-all -disable-free -clear-ast-before-backend -disable-llvm-verifier -discard-value-names -main-file-name CMakeCXXCompilerABI.cpp -mrelocation-model static -mframe-pointer=all -fmath-errno -ffp-contract=on -fno-rounding-math -mconstructor-aliases -funwind-tables=2 -target-cpu x86-64 -tune-cpu generic -mllvm -treat-scalable-fixed-error-as-warning -debugger-tuning=gdb -v -fcoverage-compilation-dir=/path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-PchZXK -resource-dir /usr/lib64/clang/16 -dependency-file CMakeFiles/cmTC_e20bd.dir/CMakeCXXCompilerABI.cpp.o.d -MT CMakeFiles/cmTC_e20bd.dir/CMakeCXXCompilerABI.cpp.o -sys-header-deps -internal-isystem /opt/rh/gcc-toolset-13/root/usr/lib/gcc/x86_64-redhat-linux/13/../../../../include/c++/13 -internal-isystem /opt/rh/gcc-toolset-13/root/usr/lib/gcc/x86_64-redhat-linux/13/../../../../include/c++/13/x86_64-redhat-linux -internal-isystem /opt/rh/gcc-toolset-13/root/usr/lib/gcc/x86_64-redhat-linux/13/../../../../include/c++/13/backward -internal-isystem /usr/lib64/clang/16/include -internal-isystem /usr/local/include -internal-isystem /opt/rh/gcc-toolset-13/root/usr/lib/gcc/x86_64-redhat-linux/13/../../../../x86_64-redhat-linux/include -internal-externc-isystem /include -internal-externc-isystem /usr/include -fdeprecated-macro -fdebug-compilation-dir=/path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-PchZXK -ferror-limit 19 -fgnuc-version=4.2.1 -fcxx-exceptions -fexceptions -fcolor-diagnostics -faddrsig -D__GCC_HAVE_DWARF2_CFI_ASM=1 -o CMakeFiles/cmTC_e20bd.dir/CMakeCXXCompilerABI.cpp.o -x c++ /path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeCXXCompilerABI.cpp]
         ignore line: [clang -cc1 version 16.0.6 based upon LLVM 16.0.6 default target x86_64-redhat-linux-gnu]
         ignore line: [ignoring nonexistent directory "/opt/rh/gcc-toolset-13/root/usr/lib/gcc/x86_64-redhat-linux/13/../../../../x86_64-redhat-linux/include"]
         ignore line: [ignoring nonexistent directory "/include"]
@@ -216,17 +216,17 @@ events:
   -
     kind: "try_compile-v1"
     backtrace:
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/Internal/CheckSourceCompiles.cmake:101 (try_compile)"
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CheckCXXSourceCompiles.cmake:52 (cmake_check_source_compiles)"
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/FindThreads.cmake:99 (CHECK_CXX_SOURCE_COMPILES)"
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/FindThreads.cmake:163 (_threads_check_libc)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/Internal/CheckSourceCompiles.cmake:101 (try_compile)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CheckCXXSourceCompiles.cmake:52 (cmake_check_source_compiles)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/FindThreads.cmake:99 (CHECK_CXX_SOURCE_COMPILES)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/FindThreads.cmake:163 (_threads_check_libc)"
       - "Build.cmake:101 (FIND_PACKAGE)"
       - "CMakeLists.txt:121 (include)"
     checks:
       - "Performing Test CMAKE_HAVE_LIBC_PTHREAD"
     directories:
-      source: "/home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-X4JFmo"
-      binary: "/home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-X4JFmo"
+      source: "/path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-X4JFmo"
+      binary: "/path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-X4JFmo"
     cmakeVariables:
       CMAKE_CXX_FLAGS: ""
       CMAKE_EXE_LINKER_FLAGS: ""
@@ -234,26 +234,26 @@ events:
       variable: "CMAKE_HAVE_LIBC_PTHREAD"
       cached: true
       stdout: |
-        Change Dir: '/home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-X4JFmo'
+        Change Dir: '/path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-X4JFmo'
         
-        Run Build Command(s): /home/odygrd/clion-2023.3.4/bin/ninja/linux/x64/ninja -v cmTC_b740f
-        [1/2] /usr/bin/clang++ -DCMAKE_HAVE_LIBC_PTHREAD  -fcolor-diagnostics -MD -MT CMakeFiles/cmTC_b740f.dir/src.cxx.o -MF CMakeFiles/cmTC_b740f.dir/src.cxx.o.d -o CMakeFiles/cmTC_b740f.dir/src.cxx.o -c /home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-X4JFmo/src.cxx
+        Run Build Command(s): /path/to/clion-2023.3.4/bin/ninja/linux/x64/ninja -v cmTC_b740f
+        [1/2] /usr/bin/clang++ -DCMAKE_HAVE_LIBC_PTHREAD  -fcolor-diagnostics -MD -MT CMakeFiles/cmTC_b740f.dir/src.cxx.o -MF CMakeFiles/cmTC_b740f.dir/src.cxx.o.d -o CMakeFiles/cmTC_b740f.dir/src.cxx.o -c /path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-X4JFmo/src.cxx
         [2/2] : && /usr/bin/clang++  -rdynamic CMakeFiles/cmTC_b740f.dir/src.cxx.o -o cmTC_b740f   && :
         
       exitCode: 0
   -
     kind: "try_compile-v1"
     backtrace:
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CheckSymbolExists.cmake:140 (try_compile)"
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CheckSymbolExists.cmake:70 (__CHECK_SYMBOL_EXISTS_IMPL)"
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/FindBacktrace.cmake:62 (check_symbol_exists)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CheckSymbolExists.cmake:140 (try_compile)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CheckSymbolExists.cmake:70 (__CHECK_SYMBOL_EXISTS_IMPL)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/FindBacktrace.cmake:62 (check_symbol_exists)"
       - "Build.cmake:107 (FIND_PACKAGE)"
       - "CMakeLists.txt:121 (include)"
     checks:
       - "Looking for backtrace"
     directories:
-      source: "/home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-91Px9V"
-      binary: "/home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-91Px9V"
+      source: "/path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-91Px9V"
+      binary: "/path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-91Px9V"
     cmakeVariables:
       CMAKE_CXX_FLAGS: ""
       CMAKE_EXE_LINKER_FLAGS: ""
@@ -261,25 +261,25 @@ events:
       variable: "_Backtrace_SYM_FOUND"
       cached: true
       stdout: |
-        Change Dir: '/home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-91Px9V'
+        Change Dir: '/path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-91Px9V'
         
-        Run Build Command(s): /home/odygrd/clion-2023.3.4/bin/ninja/linux/x64/ninja -v cmTC_9877d
-        [1/2] /usr/bin/clang++   -fcolor-diagnostics -MD -MT CMakeFiles/cmTC_9877d.dir/CheckSymbolExists.cxx.o -MF CMakeFiles/cmTC_9877d.dir/CheckSymbolExists.cxx.o.d -o CMakeFiles/cmTC_9877d.dir/CheckSymbolExists.cxx.o -c /home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-91Px9V/CheckSymbolExists.cxx
+        Run Build Command(s): /path/to/clion-2023.3.4/bin/ninja/linux/x64/ninja -v cmTC_9877d
+        [1/2] /usr/bin/clang++   -fcolor-diagnostics -MD -MT CMakeFiles/cmTC_9877d.dir/CheckSymbolExists.cxx.o -MF CMakeFiles/cmTC_9877d.dir/CheckSymbolExists.cxx.o.d -o CMakeFiles/cmTC_9877d.dir/CheckSymbolExists.cxx.o -c /path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-91Px9V/CheckSymbolExists.cxx
         [2/2] : && /usr/bin/clang++  -rdynamic CMakeFiles/cmTC_9877d.dir/CheckSymbolExists.cxx.o -o cmTC_9877d   && :
         
       exitCode: 0
   -
     kind: "try_compile-v1"
     backtrace:
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CheckSymbolExists.cmake:140 (try_compile)"
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CheckCXXSymbolExists.cmake:72 (__CHECK_SYMBOL_EXISTS_IMPL)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CheckSymbolExists.cmake:140 (try_compile)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CheckCXXSymbolExists.cmake:72 (__CHECK_SYMBOL_EXISTS_IMPL)"
       - "Build.cmake:120 (CHECK_CXX_SYMBOL_EXISTS)"
       - "CMakeLists.txt:121 (include)"
     checks:
       - "Looking for abi::__cxa_demangle"
     directories:
-      source: "/home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-ztQjfH"
-      binary: "/home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-ztQjfH"
+      source: "/path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-ztQjfH"
+      binary: "/path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-ztQjfH"
     cmakeVariables:
       CMAKE_CXX_FLAGS: ""
       CMAKE_EXE_LINKER_FLAGS: ""
@@ -287,19 +287,19 @@ events:
       variable: "DEMANGLE_EXISTS"
       cached: true
       stdout: |
-        Change Dir: '/home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-ztQjfH'
+        Change Dir: '/path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-ztQjfH'
         
-        Run Build Command(s): /home/odygrd/clion-2023.3.4/bin/ninja/linux/x64/ninja -v cmTC_8ca42
-        [1/2] /usr/bin/clang++   -fcolor-diagnostics -MD -MT CMakeFiles/cmTC_8ca42.dir/CheckSymbolExists.cxx.o -MF CMakeFiles/cmTC_8ca42.dir/CheckSymbolExists.cxx.o.d -o CMakeFiles/cmTC_8ca42.dir/CheckSymbolExists.cxx.o -c /home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-ztQjfH/CheckSymbolExists.cxx
+        Run Build Command(s): /path/to/clion-2023.3.4/bin/ninja/linux/x64/ninja -v cmTC_8ca42
+        [1/2] /usr/bin/clang++   -fcolor-diagnostics -MD -MT CMakeFiles/cmTC_8ca42.dir/CheckSymbolExists.cxx.o -MF CMakeFiles/cmTC_8ca42.dir/CheckSymbolExists.cxx.o.d -o CMakeFiles/cmTC_8ca42.dir/CheckSymbolExists.cxx.o -c /path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-ztQjfH/CheckSymbolExists.cxx
         [2/2] : && /usr/bin/clang++  -rdynamic CMakeFiles/cmTC_8ca42.dir/CheckSymbolExists.cxx.o -o cmTC_8ca42   && :
         
       exitCode: 0
   -
     kind: "message-v1"
     backtrace:
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineCompilerId.cmake:17 (message)"
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineCompilerId.cmake:64 (__determine_compiler_id_test)"
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineCCompiler.cmake:123 (CMAKE_DETERMINE_COMPILER_ID)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineCompilerId.cmake:17 (message)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineCompilerId.cmake:64 (__determine_compiler_id_test)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineCCompiler.cmake:123 (CMAKE_DETERMINE_COMPILER_ID)"
       - "cmake-build-debug/googletest-src/CMakeLists.txt:6 (project)"
     message: |
       Compiling the C compiler identification source file "CMakeCCompilerId.c" succeeded.
@@ -314,19 +314,19 @@ events:
       Compilation of the C compiler identification source "CMakeCCompilerId.c" produced "a.out"
       
       The C compiler identification is GNU, found in:
-        /home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/3.27.8/CompilerIdC/a.out
+        /path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/3.27.8/CompilerIdC/a.out
       
   -
     kind: "try_compile-v1"
     backtrace:
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineCompilerABI.cmake:57 (try_compile)"
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeTestCCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineCompilerABI.cmake:57 (try_compile)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeTestCCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
       - "cmake-build-debug/googletest-src/CMakeLists.txt:6 (project)"
     checks:
       - "Detecting C compiler ABI info"
     directories:
-      source: "/home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-BEIpZ5"
-      binary: "/home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-BEIpZ5"
+      source: "/path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-BEIpZ5"
+      binary: "/path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-BEIpZ5"
     cmakeVariables:
       CMAKE_C_FLAGS: ""
       CMAKE_C_FLAGS_DEBUG: "-g"
@@ -335,10 +335,10 @@ events:
       variable: "CMAKE_C_ABI_COMPILED"
       cached: true
       stdout: |
-        Change Dir: '/home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-BEIpZ5'
+        Change Dir: '/path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-BEIpZ5'
         
-        Run Build Command(s): /home/odygrd/clion-2023.3.4/bin/ninja/linux/x64/ninja -v cmTC_2d932
-        [1/2] /usr/bin/cc   -fdiagnostics-color=always   -v -o CMakeFiles/cmTC_2d932.dir/CMakeCCompilerABI.c.o -c /home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeCCompilerABI.c
+        Run Build Command(s): /path/to/clion-2023.3.4/bin/ninja/linux/x64/ninja -v cmTC_2d932
+        [1/2] /usr/bin/cc   -fdiagnostics-color=always   -v -o CMakeFiles/cmTC_2d932.dir/CMakeCCompilerABI.c.o -c /path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeCCompilerABI.c
         Using built-in specs.
         COLLECT_GCC=/usr/bin/cc
         OFFLOAD_TARGET_NAMES=nvptx-none
@@ -349,7 +349,7 @@ events:
         Supported LTO compression algorithms: zlib zstd
         gcc version 11.4.1 20230605 (Red Hat 11.4.1-2) (GCC) 
         COLLECT_GCC_OPTIONS='-fdiagnostics-color=always' '-v' '-o' 'CMakeFiles/cmTC_2d932.dir/CMakeCCompilerABI.c.o' '-c' '-mtune=generic' '-march=x86-64-v2' '-dumpdir' 'CMakeFiles/cmTC_2d932.dir/'
-         /usr/libexec/gcc/x86_64-redhat-linux/11/cc1 -quiet -v /home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeCCompilerABI.c -quiet -dumpdir CMakeFiles/cmTC_2d932.dir/ -dumpbase CMakeCCompilerABI.c.c -dumpbase-ext .c -mtune=generic -march=x86-64-v2 -version -fdiagnostics-color=always -o /tmp/ccWrcEsJ.s
+         /usr/libexec/gcc/x86_64-redhat-linux/11/cc1 -quiet -v /path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeCCompilerABI.c -quiet -dumpdir CMakeFiles/cmTC_2d932.dir/ -dumpbase CMakeCCompilerABI.c.c -dumpbase-ext .c -mtune=generic -march=x86-64-v2 -version -fdiagnostics-color=always -o /tmp/ccWrcEsJ.s
         GNU C17 (GCC) version 11.4.1 20230605 (Red Hat 11.4.1-2) (x86_64-redhat-linux)
         	compiled by GNU C version 11.4.1 20230605 (Red Hat 11.4.1-2), GMP version 6.2.0, MPFR version 4.1.0-p9, MPC version 1.2.1, isl version none
         GGC heuristics: --param ggc-min-expand=100 --param ggc-min-heapsize=131072
@@ -392,8 +392,8 @@ events:
   -
     kind: "message-v1"
     backtrace:
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineCompilerABI.cmake:127 (message)"
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeTestCCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineCompilerABI.cmake:127 (message)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeTestCCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
       - "cmake-build-debug/googletest-src/CMakeLists.txt:6 (project)"
     message: |
       Parsed C implicit include dir info: rv=done
@@ -412,16 +412,16 @@ events:
   -
     kind: "message-v1"
     backtrace:
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineCompilerABI.cmake:152 (message)"
-      - "/home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeTestCCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeDetermineCompilerABI.cmake:152 (message)"
+      - "/path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeTestCCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
       - "cmake-build-debug/googletest-src/CMakeLists.txt:6 (project)"
     message: |
       Parsed C implicit link information:
         link line regex: [^( *|.*[/\\])(ld\\.lld|CMAKE_LINK_STARTFILE-NOTFOUND|([^/\\]+-)?ld|collect2)[^/\\]*( |$)]
-        ignore line: [Change Dir: '/home/odygrd/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-BEIpZ5']
+        ignore line: [Change Dir: '/path/to/CLionProjects/g3log/cmake-build-debug/CMakeFiles/CMakeScratch/TryCompile-BEIpZ5']
         ignore line: []
-        ignore line: [Run Build Command(s): /home/odygrd/clion-2023.3.4/bin/ninja/linux/x64/ninja -v cmTC_2d932]
-        ignore line: [[1/2] /usr/bin/cc   -fdiagnostics-color=always   -v -o CMakeFiles/cmTC_2d932.dir/CMakeCCompilerABI.c.o -c /home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeCCompilerABI.c]
+        ignore line: [Run Build Command(s): /path/to/clion-2023.3.4/bin/ninja/linux/x64/ninja -v cmTC_2d932]
+        ignore line: [[1/2] /usr/bin/cc   -fdiagnostics-color=always   -v -o CMakeFiles/cmTC_2d932.dir/CMakeCCompilerABI.c.o -c /path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeCCompilerABI.c]
         ignore line: [Using built-in specs.]
         ignore line: [COLLECT_GCC=/usr/bin/cc]
         ignore line: [OFFLOAD_TARGET_NAMES=nvptx-none]
@@ -432,7 +432,7 @@ events:
         ignore line: [Supported LTO compression algorithms: zlib zstd]
         ignore line: [gcc version 11.4.1 20230605 (Red Hat 11.4.1-2) (GCC) ]
         ignore line: [COLLECT_GCC_OPTIONS='-fdiagnostics-color=always' '-v' '-o' 'CMakeFiles/cmTC_2d932.dir/CMakeCCompilerABI.c.o' '-c' '-mtune=generic' '-march=x86-64-v2' '-dumpdir' 'CMakeFiles/cmTC_2d932.dir/']
-        ignore line: [ /usr/libexec/gcc/x86_64-redhat-linux/11/cc1 -quiet -v /home/odygrd/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeCCompilerABI.c -quiet -dumpdir CMakeFiles/cmTC_2d932.dir/ -dumpbase CMakeCCompilerABI.c.c -dumpbase-ext .c -mtune=generic -march=x86-64-v2 -version -fdiagnostics-color=always -o /tmp/ccWrcEsJ.s]
+        ignore line: [ /usr/libexec/gcc/x86_64-redhat-linux/11/cc1 -quiet -v /path/to/clion-2023.3.4/bin/cmake/linux/x64/share/cmake-3.27/Modules/CMakeCCompilerABI.c -quiet -dumpdir CMakeFiles/cmTC_2d932.dir/ -dumpbase CMakeCCompilerABI.c.c -dumpbase-ext .c -mtune=generic -march=x86-64-v2 -version -fdiagnostics-color=always -o /tmp/ccWrcEsJ.s]
         ignore line: [GNU C17 (GCC) version 11.4.1 20230605 (Red Hat 11.4.1-2) (x86_64-redhat-linux)]
         ignore line: [	compiled by GNU C version 11.4.1 20230605 (Red Hat 11.4.1-2)  GMP version 6.2.0  MPFR version 4.1.0-p9  MPC version 1.2.1  isl version none]
         ignore line: [GGC heuristics: --param ggc-min-expand=100 --param ggc-min-heapsize=131072]

@@ -5,8 +5,8 @@ cmake_minimum_required(VERSION 3.5)
 
 # Make file names absolute:
 #
-get_filename_component(filename "/home/odygrd/CLionProjects/g3log/cmake-build-debug/googletest-download/googletest-prefix/src/main.zip" ABSOLUTE)
-get_filename_component(directory "/home/odygrd/CLionProjects/g3log/cmake-build-debug/googletest-src" ABSOLUTE)
+get_filename_component(filename "/path/to/CLionProjects/g3log/cmake-build-debug/googletest-download/googletest-prefix/src/main.zip" ABSOLUTE)
+get_filename_component(directory "/path/to/CLionProjects/g3log/cmake-build-debug/googletest-src" ABSOLUTE)
 
 message(STATUS "extracting...
      src='${filename}'
