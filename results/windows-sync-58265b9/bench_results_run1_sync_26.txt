@@ -1,0 +1,21 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\call_site_latency_sync\benchmark_spdlog_sync_call_site_latency_multi_str_burst.exe
+pass: 1
+seed: 1370283025
+position: 26
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Thread Count 1 - Total messages 202000 - Logger: Spdlog - Benchmark: Caller Thread Latency - Scenario: burst
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  3765.9  |  4019.9  |  4734.3  |  5252.9  |  6875.7  |  11143.7  |  20963.7  |
+
+Thread Count 4 - Total messages 808000 - Logger: Spdlog - Benchmark: Caller Thread Latency - Scenario: burst
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  19587.2  |  22948.8  |  25281.0  |  26568.7  |  29286.9  |  34346.4  |  638761.5  |
+
+
+exit code: 0
+wall time: 43.0 s
+delivery: benchmark_spdlog_sync_call_site_latency.log lines 1010005, expected >= 1010000: OK
+log file: benchmark_spdlog_sync_call_site_latency.log 219017513 bytes

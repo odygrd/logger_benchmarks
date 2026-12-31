@@ -1,0 +1,17 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\call_site_latency_sync\benchmark_lwlog_sync_call_site_latency_int_int_double_burst.exe
+pass: 3
+seed: 1370283025
+position: 49
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Thread Count 1 - Total messages 202000 - Logger: lwlog - Benchmark: Caller Thread Latency - Scenario: burst
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  4171.8  |  4366.6  |  4986.3  |  5623.8  |  7300.6  |  10876.6  |  92433.1  |
+
+
+exit code: 0
+wall time: 22.4 s
+delivery: benchmark_lwlog_sync_call_site_latency.log lines 202001, expected >= 202000: OK
+log file: benchmark_lwlog_sync_call_site_latency.log 23033082 bytes

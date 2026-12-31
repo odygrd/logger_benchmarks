@@ -1,0 +1,15 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\throughput_sync\BENCHMARK_spdlog_throughput_sync_buffered_4_threads.exe
+pass: 1
+seed: 1370283025
+position: 63
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+throughput is 1.29 million msgs/sec average, total time elapsed: 3089 ms, producer threads: 4, producers done after: 3089 ms, log file size 438.40 MB, expected log lines: 4000006
+
+
+exit code: 0
+wall time: 3.6 s
+delivery: benchmark_spdlog_throughput_sync.log lines 4000006, expected == 4000006: OK
+log file: benchmark_spdlog_throughput_sync.log 459700186 bytes

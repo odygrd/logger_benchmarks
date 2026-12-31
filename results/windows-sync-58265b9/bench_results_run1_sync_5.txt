@@ -1,0 +1,21 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\call_site_latency_sync\benchmark_cpplogging_sync_call_site_latency_multi_str_single.exe
+pass: 1
+seed: 1370283025
+position: 5
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Thread Count 1 - Total messages 101000 - Logger: CppLogging - Benchmark: Caller Thread Latency - Scenario: single
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  2364.9  |  2711.1  |  3241.1  |  3677.9  |  6202.8  |  36547.0  |  1258834.4  |
+
+Thread Count 4 - Total messages 404000 - Logger: CppLogging - Benchmark: Caller Thread Latency - Scenario: single
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  16834.9  |  26564.8  |  31242.0  |  32308.6  |  46906.7  |  104080.9  |  1339290.1  |
+
+
+exit code: 0
+wall time: 40.8 s
+delivery: benchmark_cpplogging_sync_call_site_latency.log lines 505005, expected >= 505000: OK
+log file: benchmark_cpplogging_sync_call_site_latency.log 91531465 bytes

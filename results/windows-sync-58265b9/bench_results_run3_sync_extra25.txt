@@ -1,0 +1,21 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\call_site_latency_sync\benchmark_cpplogging_sync_call_site_latency_int_int_double_burst.exe
+pass: 3
+seed: 2858256607
+position: 25
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Thread Count 1 - Total messages 202000 - Logger: CppLogging - Benchmark: Caller Thread Latency - Scenario: burst
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  2174.7  |  2285.1  |  2625.9  |  3221.9  |  4700.1  |  85343.5  |  199903.1  |
+
+Thread Count 4 - Total messages 808000 - Logger: CppLogging - Benchmark: Caller Thread Latency - Scenario: burst
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  12574.2  |  13322.9  |  14335.5  |  15219.1  |  17240.2  |  33042.8  |  269884.6  |
+
+
+exit code: 0
+wall time: 42.8 s
+delivery: benchmark_cpplogging_sync_call_site_latency.log lines 1010005, expected >= 1010000: OK
+log file: benchmark_cpplogging_sync_call_site_latency.log 79815235 bytes

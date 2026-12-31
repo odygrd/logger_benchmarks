@@ -1,0 +1,30 @@
+Windows benchmark machine, logger_benchmarks 58265b9 (vendors Quill f1d57d9b), synchronous logging benchmarks
+
+OS:          Windows 11 Home, version 26H2, build 26300.10253 (10.0.26300)
+CPU:         12th Gen Intel Core i5-12600K (6 P-cores + 4 E-cores, 16 logical processors), untuned, no isolated CPUs
+Memory:      2 x 16 GB DDR5 Kingston KF552C40-16, running at 4800 MT/s
+Disk:        Samsung SSD 970 EVO Plus 2TB, NTFS, Windows Defender active
+Power plan:  Balanced (381b4222-f694-41f0-9685-ff5bb260df2e)
+Compiler:    MSVC 19.44.35217 for x64 (Visual Studio Community 2022, toolset 14.44.35207)
+Build:       CMake 3.31 and Ninja of Visual Studio, Release, /DWIN32 /D_WINDOWS /EHsc /GR /utf-8 /arch:AVX2 /O2 /Ob2 /DNDEBUG
+             cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl
+             The 71 synchronous targets only, no source changes. Boost 1.93.0
+Python:      3.12.15 (run_all.py, generate_tables.py)
+
+Run:         python tools/run_all.py --sync --passes 3, seed 1370283025, one uninterrupted run, 71 binaries
+             start 2026-12-31T00:15:47Z, end 2026-12-31T02:12:40Z, exit 0
+Extra:       python tools/run_all.py --sync --only "_(int_int_double_burst|int_int_largestr_burst|multi_str_burst|multi_str_single)\.exe$" --tag extra --passes 3
+             seed 2858256607, 36 binaries (all nine libraries of the four tables, same build)
+             start 2026-12-31T02:14:02Z, end 2026-12-31T03:26:22Z, exit 0
+             The tables use the best of six runs for these 36 binaries, the best of three for the other 18 latency
+             binaries and the median of three for throughput.
+Tables:      python tools/generate_tables.py --sync --stat best --throughput-stat median [--format json], nothing on stderr
+
+Idle state:  total CPU 5.8 % on average before the run (3.8 to 10.2 %), 4.6 % before the extra passes (max 6.7 %).
+             Desktop session, not stopped: Microsoft Edge, Outlook, T3 Code, NordVPN, Razer Synapse, NVIDIA Share,
+             JetBrains Toolbox, Nahimic, java. No game, compiler or other build ran.
+             No keyboard or mouse input during either run, recorded every 5 minutes. The script that recorded it also held
+             a keep-awake request (the plan sleeps after 30 minutes).
+Disturbance: pass 3, about 01:56:35Z to 01:57:41Z: spdlog (buffered) int_int_largestr burst, its four thread part, and
+             CppLogging (buffered) multi_str single are 2.5 to 7 times slower than in every other pass. The Background
+             Intelligent Transfer Service was active in that period, which is the probable but not proven cause.

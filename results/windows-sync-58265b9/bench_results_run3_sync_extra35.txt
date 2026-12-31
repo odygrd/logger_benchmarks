@@ -1,0 +1,21 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\call_site_latency_sync\benchmark_boost_log_sync_call_site_latency_multi_str_single.exe
+pass: 3
+seed: 2858256607
+position: 35
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+Thread Count 1 - Total messages 101000 - Logger: Boost.Log - Benchmark: Caller Thread Latency, Async - [benchmark_type: multi_str] - Scenario: single
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  4132.0  |  5843.1  |  6353.7  |  7440.9  |  18190.2  |  56079.9  |  10291813.5  |
+
+Thread Count 4 - Total messages 404000 - Logger: Boost.Log - Benchmark: Caller Thread Latency, Async - [benchmark_type: multi_str] - Scenario: single
+ |  50th | 75th | 90th | 95th | 99th | 99.9th | Worst |
+ |  17619.4  |  25886.6  |  29386.0  |  31420.5  |  51723.9  |  94761.2  |  8995531.6  |
+
+
+exit code: 0
+wall time: 41.1 s
+delivery: benchmark_boost_log_sync_call_site_latency.log lines 505005, expected >= 505000: OK
+log file: benchmark_boost_log_sync_call_site_latency.log 92935375 bytes

@@ -1,0 +1,15 @@
+bench: C:\path\to\logger_benchmarks\cmake-build-release\benchmarks\throughput_sync\BENCHMARK_boost_log_throughput_sync.exe
+pass: 3
+seed: 1370283025
+position: 15
+platform: Windows-11-10.0.26300-SP0
+python: 3.12.15
+processor: Intel64 Family 6 Model 151 Stepping 2, GenuineIntel
+
+throughput is 0.25 million msgs/sec average, total time elapsed: 16204 ms, producer threads: 1, producers done after: 16204 ms, log file size 420.21 MB, expected log lines: 4000003
+
+
+exit code: 0
+wall time: 16.7 s
+delivery: benchmark_boost_log_throughput_sync.log lines 4000003, expected == 4000003: OK
+log file: benchmark_boost_log_throughput_sync.log 440624265 bytes
